@@ -3,7 +3,7 @@ package defaults
 import (
 	"strings"
 
-	"github.com/opencloud-eu/opencloud-music/pkg/config"
+	"github.com/dschmidt/opencloud-music/pkg/config"
 	"github.com/opencloud-eu/opencloud/pkg/shared"
 )
 
@@ -28,9 +28,7 @@ func DefaultConfig() *config.Config {
 			Name: "music",
 		},
 		HTTP: config.HTTP{
-			Addr:      "0.0.0.0:9111",
-			Root:      "/",
-			Namespace: "eu.opencloud.music",
+			Addr: "0.0.0.0:9111",
 			CORS: config.CORS{
 				AllowedOrigins:   []string{"*"},
 				AllowedMethods:   []string{"GET", "POST", "HEAD"},
@@ -44,19 +42,11 @@ func DefaultConfig() *config.Config {
 	}
 }
 
-// EnsureDefaults fills in any dependent defaults. Runs BEFORE env-var
-// binding — only use it for fields that don't depend on other
-// user-configurable values.
+// EnsureDefaults runs before the environment variables are read.
 func EnsureDefaults(_ *config.Config) {}
 
-// Sanitize normalises the config (trims trailing slashes). Does NOT
-// derive InternalURL from URL — that fallback lives in
-// command/server.go, where it can run exactly once, after env-var
-// binding, without fighting a second Sanitize pass.
+// Sanitize runs after the environment variables have been read.
 func Sanitize(cfg *config.Config) {
-	if cfg.HTTP.Root != "/" {
-		cfg.HTTP.Root = strings.TrimSuffix(cfg.HTTP.Root, "/")
-	}
 	cfg.OpenCloud.URL = strings.TrimRight(cfg.OpenCloud.URL, "/")
 	cfg.OpenCloud.InternalURL = strings.TrimRight(cfg.OpenCloud.InternalURL, "/")
 }

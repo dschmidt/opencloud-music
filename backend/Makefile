@@ -20,7 +20,7 @@ build: generate
 
 build-linux-%:
 	CGO_ENABLED=0 GOOS=linux GOARCH=$* go build \
-		-ldflags "-X github.com/opencloud-eu/opencloud-music/pkg/version.String=$(VERSION)" \
+		-ldflags "-X github.com/dschmidt/opencloud-music/pkg/version.String=$(VERSION)" \
 		-o bin/linux-$*/opencloud-music ./cmd/music
 
 run: build

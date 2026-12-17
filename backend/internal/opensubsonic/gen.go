@@ -1,16 +1,9 @@
-// Package model holds the oapi-codegen output for the OpenSubsonic API.
+// Package opensubsonic holds what the OpenSubsonic API specifies: the generated
+// types and routes, the envelope of every answer, and the error codes.
 //
-// It's split off from the parent `subsonic` package so that non-handler
-// code (the response-envelope writer in subsonic/proto, the auth
-// middleware that emits failure envelopes) can import the generated
-// types without recreating the import cycle those packages exist to
-// avoid.
-//
-// The file `generated.go` is NOT committed — run `make backend-generate`
-// (which executes `go generate ./...`) after checkout or whenever the
-// commit pin below is bumped. Renovate's custom manager in
-// renovate.json5 keeps the commit in sync with upstream main.
-package model
+// The file `generated.go` is not committed: run `make backend-generate` after a
+// checkout, and whenever the commit below changes. Renovate keeps it up to date.
+package opensubsonic
 
 // The spec is split across many files (endpoints/, responses/, schemas/)
 // via $ref, so we fetch the whole repo tarball at the pinned commit.
@@ -24,5 +17,5 @@ package model
 // self-contained JSON first so the generator sees named component
 // types.
 //
-//go:generate go run ../../tools/bundle-openapi .cache/openapi/openapi.json .cache/openapi-bundled.json
+//go:generate go run ../tools/bundle-openapi .cache/openapi/openapi.json .cache/openapi-bundled.json
 //go:generate go tool oapi-codegen -config oapi-codegen.yaml .cache/openapi-bundled.json

@@ -7,8 +7,8 @@ import (
 	"github.com/opencloud-eu/opencloud/pkg/config/binder"
 	"github.com/opencloud-eu/opencloud/pkg/config/envdecode"
 
-	"github.com/opencloud-eu/opencloud-music/pkg/config"
-	"github.com/opencloud-eu/opencloud-music/pkg/config/defaults"
+	"github.com/dschmidt/opencloud-music/pkg/config"
+	"github.com/dschmidt/opencloud-music/pkg/config/defaults"
 )
 
 // ParseConfig loads configuration from known sources (config files, env vars).

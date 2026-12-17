@@ -1,11 +1,13 @@
-package: model
+package: opensubsonic
 output: generated.go
 generate:
   models: true
   chi-server: true
 output-options:
   # The endpoints we support. ServerInterface has a method for each of them, any
-  # other one gets the NotFound answer. POST requests are turned into GET.
+  # other one gets the NotFound answer. The specification also has a POST variant
+  # of each endpoint. We don't need those, because formToQuery turns every POST
+  # request into GET.
   include-operation-ids:
     - download
     - getAlbum

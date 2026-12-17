@@ -1,0 +1,94 @@
+// Package server serves the Subsonic API with the files of an OpenCloud.
+package server
+
+import (
+	"maps"
+	"net/http"
+	"path"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/opencloud-eu/opencloud/pkg/log"
+
+	"github.com/dschmidt/opencloud-music/internal/auth"
+	"github.com/dschmidt/opencloud-music/internal/opencloud"
+	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
+)
+
+// NewHandler returns the handler for all endpoints. Every answer is a Subsonic
+// envelope, players fail to parse anything else.
+func NewHandler(client *opencloud.Client, logger log.Logger) http.Handler {
+	r := chi.NewRouter()
+	r.Use(formToQuery, shortenPath, auth.Middleware, requireCredentials, allowEmptySearch)
+	opensubsonic.HandlerWithOptions(&Server{opencloud: client, logger: logger}, opensubsonic.ChiServerOptions{
+		BaseRouter: r,
+		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
+			opensubsonic.WriteError(w, r, opensubsonic.ErrMissingParam, err.Error())
+		},
+	})
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
+		opensubsonic.WriteError(w, r, opensubsonic.ErrNotFound, "no such endpoint: "+r.URL.Path)
+	})
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "method not allowed for "+r.URL.Path)
+	})
+	return r
+}
+
+// formToQuery turns a POST request into the GET request with the same parameters.
+func formToQuery(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			if err := r.ParseForm(); err != nil {
+				opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "could not parse form body")
+				return
+			}
+			params := r.URL.Query()
+			maps.Copy(params, r.PostForm)
+			r = r.Clone(r.Context())
+			r.Method = http.MethodGet
+			r.URL.RawQuery = params.Encode()
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// shortenPath removes the prefix that OpenCloud Web uses, and the suffix from the
+// original Subsonic API.
+func shortenPath(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.Clone(r.Context())
+		r.URL.Path = strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/music"), ".view")
+		r.URL.RawPath = ""
+		next.ServeHTTP(w, r)
+	})
+}
+
+// requireCredentials lets players look for a server without credentials, but
+// nothing else.
+func requireCredentials(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch path.Base(r.URL.Path) {
+		case "ping", "getOpenSubsonicExtensions":
+		default:
+			if _, ok := auth.FromContext(r.Context()); !ok {
+				opensubsonic.WriteError(w, r, opensubsonic.ErrMissingParam, "u (username) and p (app token) are required")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// allowEmptySearch adds the query that some players leave out until the user
+// types something.
+func allowEmptySearch(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if params := r.URL.Query(); path.Base(r.URL.Path) == "search3" && !params.Has("query") {
+			params.Set("query", "")
+			r = r.Clone(r.Context())
+			r.URL.RawQuery = params.Encode()
+		}
+		next.ServeHTTP(w, r)
+	})
+}

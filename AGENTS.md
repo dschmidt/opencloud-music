@@ -17,17 +17,18 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - **User-level APIs only**: every call to OpenCloud has to work with a regular account. People run the service standalone against an OpenCloud they don't administer.
 - **Errors** always go out as a Subsonic envelope, unknown endpoints included: clients parse every response and choke on plain text.
 - **Unsupported features** (playlists, stars, scrobbling, …) answer with empty or ok envelopes from `handlers_stubs.go` and persist nothing.
-- **`internal/subsonic/proto`** is separate from the handlers so that the auth middleware can write Subsonic errors without an import cycle.
+- **`internal/opensubsonic`** holds what the API specifies (generated types, envelope, error codes), **`internal/server`** our implementation. They are separate, because the auth middleware writes Subsonic errors too.
 - **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deployments/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched.
 
 ## Backend dev workflow
 
 - The Go service lives under `backend/` (self-contained `go.mod`), the Vue 3 extension under `frontend/`. The root `Makefile` delegates to `backend/Makefile` via `backend-*` targets; you can also run `make -C backend …` directly.
-- Subsonic server stubs (`backend/internal/subsonic/model/generated.go`) are generated from a pinned OpenSubsonic OpenAPI commit and **not committed**. Run `make backend-generate` after checkout or whenever the pin in `backend/internal/subsonic/model/gen.go` is bumped.
+- Subsonic server stubs (`backend/internal/opensubsonic/generated.go`) are generated from a pinned OpenSubsonic OpenAPI commit and **not committed**. Run `make backend-generate` after checkout or whenever the pin in `backend/internal/opensubsonic/gen.go` is bumped.
 - `backend/Makefile` targets (`build`, `test`, `lint`) all depend on `generate`, so you normally don't invoke `generate` directly.
-- `backend/internal/subsonic/model/oapi-codegen.yaml` lists the supported endpoints. Add a new one there first, then implement its method.
-- Handlers implement the generated `ServerInterface`. Route wiring lives in `backend/internal/subsonic/router.go`.
-- The Graph client lives in `internal/graph/`. It uses nested aggregations (artist → album → `sum(duration)`) to avoid N+1 round trips against OpenCloud. If those return empty where they shouldn't, check whether the OpenCloud instance actually has the upstream sub-aggregation support built in.
+- `backend/internal/opensubsonic/oapi-codegen.yaml` lists the supported endpoints. Add a new one there first, then implement its method.
+- Handlers implement the generated `ServerInterface`. Route wiring lives in `backend/internal/server/router.go`.
+- `internal/opencloud/` is the only code that talks to OpenCloud: search, `/me` and single files over the Graph API, file contents and covers over WebDAV.
+- `internal/server/library.go` gets artists and albums with one nested aggregation (artist, album, `sum(duration)`), so that a library of any size needs one request.
 
 ## Local stack
 

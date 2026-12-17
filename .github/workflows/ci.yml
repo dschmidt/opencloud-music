@@ -65,7 +65,7 @@ jobs:
           cache-dependency-path: backend/go.*
 
       # The Subsonic server stubs are generated from the pinned OpenSubsonic
-      # OpenAPI spec (SHA lives in backend/internal/subsonic/model/gen.go, managed
+      # OpenAPI spec (SHA lives in backend/internal/opensubsonic/gen.go, managed
       # by the renovate customManager). NOT committed.
       - name: Generate Subsonic server stubs
         run: go generate ./...
