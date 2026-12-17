@@ -21,13 +21,6 @@ const coverPreviewDefaultSize = 256
 //
 // (GET /rest/getCoverArt)
 func (s *Server) GetCoverArt(w http.ResponseWriter, r *http.Request, params model.GetCoverArtParams) {
-	if !s.requireAuth(w, r) {
-		return
-	}
-	if params.Id == "" {
-		proto.WriteError(w, proto.ErrMissingParam, "id is required")
-		return
-	}
 	size := coverPreviewDefaultSize
 	if params.Size != nil && *params.Size > 0 {
 		size = *params.Size
@@ -35,8 +28,7 @@ func (s *Server) GetCoverArt(w http.ResponseWriter, r *http.Request, params mode
 
 	song, err := s.coverSong(r.Context(), params.Id)
 	if err != nil {
-		s.logger.Warn().Err(err).Str("id", params.Id).Msg("getCoverArt: resolution failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to resolve cover art")
+		s.writeError(w, r, err)
 		return
 	}
 	if song == "" {

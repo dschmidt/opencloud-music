@@ -3,6 +3,7 @@ package subsonic
 import (
 	"maps"
 	"net/http"
+	"path"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -15,7 +16,7 @@ import (
 // Mount registers the Subsonic endpoints. Every answer is a Subsonic envelope,
 // players fail to parse anything else.
 func Mount(r chi.Router, s *Server) {
-	r.Use(formToQuery, auth.Middleware, stripViewSuffix, fillSearch3Query)
+	r.Use(formToQuery, stripViewSuffix, auth.Middleware, requireCredentials, fillSearch3Query)
 	model.HandlerWithOptions(s, model.ChiServerOptions{
 		BaseRouter: r,
 		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
@@ -27,6 +28,22 @@ func Mount(r chi.Router, s *Server) {
 	})
 	r.MethodNotAllowed(func(w http.ResponseWriter, req *http.Request) {
 		proto.WriteError(w, proto.ErrGeneric, "method not allowed for "+req.URL.Path)
+	})
+}
+
+// requireCredentials lets players look for a server without credentials, but
+// nothing else.
+func requireCredentials(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch path.Base(r.URL.Path) {
+		case "ping", "getOpenSubsonicExtensions":
+		default:
+			if _, ok := auth.FromContext(r.Context()); !ok {
+				proto.WriteError(w, proto.ErrMissingParam, "u (username) and p (app token) are required")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

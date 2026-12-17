@@ -1,11 +1,9 @@
 package subsonic
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/opencloud-eu/opencloud-music/internal/auth"
-	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
@@ -31,14 +29,8 @@ func okEnvelope() model.SubsonicSuccessResponse {
 // (GET /rest/ping)
 func (s *Server) Ping(w http.ResponseWriter, r *http.Request) {
 	if _, ok := auth.FromContext(r.Context()); ok {
-		_, err := s.graph.GetMe(r.Context())
-		if errors.Is(err, graph.ErrUnauthorized) {
-			proto.WriteError(w, proto.ErrBadCredentials, "wrong username or app token")
-			return
-		}
-		if err != nil {
-			s.logger.Warn().Err(err).Msg("ping: GetMe failed")
-			proto.WriteError(w, proto.ErrGeneric, "OpenCloud did not answer")
+		if _, err := s.graph.GetMe(r.Context()); err != nil {
+			s.writeError(w, r, err)
 			return
 		}
 	}

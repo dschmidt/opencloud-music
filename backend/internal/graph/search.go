@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"net/http"
 	"strings"
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
@@ -37,6 +38,9 @@ func (c *Client) Search(ctx context.Context, req libregraph.SearchRequest) (*lib
 		status := 0
 		if httpResp != nil {
 			status = httpResp.StatusCode
+		}
+		if status == http.StatusUnauthorized {
+			return nil, ErrUnauthorized
 		}
 		return nil, fmt.Errorf("graph: search query %q (http %d): %w", query, status, err)
 	}

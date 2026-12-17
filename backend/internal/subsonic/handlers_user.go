@@ -3,7 +3,6 @@ package subsonic
 import (
 	"net/http"
 
-	"github.com/opencloud-eu/opencloud-music/internal/auth"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
@@ -16,14 +15,9 @@ import (
 //
 // (GET /rest/tokenInfo)
 func (s *Server) TokenInfo(w http.ResponseWriter, r *http.Request) {
-	if _, ok := auth.FromContext(r.Context()); !ok {
-		proto.WriteError(w, proto.ErrMissingParam, "u (username) and p (app token) are required")
-		return
-	}
 	user, err := s.graph.GetMe(r.Context())
 	if err != nil {
-		s.logger.Warn().Err(err).Msg("tokenInfo: GetMe failed")
-		proto.WriteError(w, proto.ErrBadCredentials, "invalid credentials")
+		s.writeError(w, r, err)
 		return
 	}
 	proto.WriteResponse(w, model.GetTokenInfoSuccessResponse{
@@ -44,14 +38,9 @@ func (s *Server) TokenInfo(w http.ResponseWriter, r *http.Request) {
 //
 // (GET /rest/getUser)
 func (s *Server) GetUser(w http.ResponseWriter, r *http.Request, params model.GetUserParams) {
-	if _, ok := auth.FromContext(r.Context()); !ok {
-		proto.WriteError(w, proto.ErrMissingParam, "u (username) and p (app token) are required")
-		return
-	}
 	user, err := s.graph.GetMe(r.Context())
 	if err != nil {
-		s.logger.Warn().Err(err).Msg("getUser: GetMe failed")
-		proto.WriteError(w, proto.ErrBadCredentials, "invalid credentials")
+		s.writeError(w, r, err)
 		return
 	}
 	// Subsonic's getUser lets admins look up other users. We only

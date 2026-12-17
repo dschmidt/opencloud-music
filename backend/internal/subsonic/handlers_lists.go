@@ -39,9 +39,6 @@ func albumEntry(artist, album string, songCount int64, durationSeconds int64) mo
 //
 // (GET /rest/getAlbumList2)
 func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params model.GetAlbumList2Params) {
-	if !s.requireAuth(w, r) {
-		return
-	}
 	size := 20
 	if params.Size != nil && *params.Size > 0 {
 		size = *params.Size
@@ -81,8 +78,7 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params mo
 
 	out, err := s.albumList(r.Context(), query, string(params.Type), offset, size)
 	if err != nil {
-		s.logger.Warn().Err(err).Str("type", string(params.Type)).Msg("getAlbumList2: failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to list albums")
+		s.writeError(w, r, err)
 		return
 	}
 
@@ -234,9 +230,6 @@ func (s *Server) newestFirst(ctx context.Context, query string, albums []albumRo
 //
 // (GET /rest/getRandomSongs)
 func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params model.GetRandomSongsParams) {
-	if !s.requireAuth(w, r) {
-		return
-	}
 	size := 10
 	if params.Size != nil && *params.Size > 0 {
 		size = *params.Size
@@ -250,8 +243,7 @@ func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params m
 	}
 	hits, err := s.randomPage(r.Context(), query)
 	if err != nil {
-		s.logger.Warn().Err(err).Msg("getRandomSongs: search failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to list random songs")
+		s.writeError(w, r, err)
 		return
 	}
 	items := make([]*libregraph.DriveItem, 0, len(hits.Hits))
@@ -333,13 +325,6 @@ func randomArtists(query string, library *libregraph.SearchHitsContainer) (strin
 //
 // (GET /rest/getSongsByGenre)
 func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params model.GetSongsByGenreParams) {
-	if !s.requireAuth(w, r) {
-		return
-	}
-	if params.Genre == "" {
-		proto.WriteError(w, proto.ErrMissingParam, "genre is required")
-		return
-	}
 	size := 10
 	if params.Count != nil && *params.Count > 0 {
 		size = *params.Count
@@ -353,8 +338,7 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 	}
 	hits, err := s.graph.SearchHits(r.Context(), kqlAudio+" AND audio.genre:"+quote(params.Genre), offset, int32(size))
 	if err != nil {
-		s.logger.Warn().Err(err).Str("genre", params.Genre).Msg("getSongsByGenre: search failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to list songs")
+		s.writeError(w, r, err)
 		return
 	}
 	songs := make([]model.Child, 0, len(hits.Hits))
@@ -383,9 +367,6 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 //
 // (GET /rest/search3)
 func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Search3Params) {
-	if !s.requireAuth(w, r) {
-		return
-	}
 	artistCount, artistOffset := pageParam(params.ArtistCount, 20), pageParam(params.ArtistOffset, 0)
 	albumCount, albumOffset := pageParam(params.AlbumCount, 20), pageParam(params.AlbumOffset, 0)
 	songCount, songOffset := pageParam(params.SongCount, 20), pageParam(params.SongOffset, 0)
@@ -419,16 +400,14 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 		aggs, aggErr = s.graph.SearchAggregateWithOptions(r.Context(), query,
 			[]libregraph.AggregationOption{artistOpt})
 		if aggErr != nil {
-			s.logger.Warn().Err(aggErr).Msg("search3: aggregate failed")
-			proto.WriteError(w, proto.ErrGeneric, "search failed")
+			s.writeError(w, r, aggErr)
 			return
 		}
 	}
 
 	hits, hitsErr := s.graph.SearchHits(r.Context(), query, int32(songOffset), int32(songCount))
 	if hitsErr != nil {
-		s.logger.Warn().Err(hitsErr).Msg("search3: hits failed")
-		proto.WriteError(w, proto.ErrGeneric, "search failed")
+		s.writeError(w, r, hitsErr)
 		return
 	}
 

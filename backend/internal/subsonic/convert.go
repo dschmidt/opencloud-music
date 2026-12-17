@@ -8,6 +8,7 @@ import (
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 
+	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 )
 
@@ -46,7 +47,7 @@ func albumID(albumArtist, album string) string { return albumIDPrefix + encode(a
 func decodeArtistID(id string) (string, error) {
 	parts, err := decode(id, artistIDPrefix)
 	if err != nil || len(parts) != 1 {
-		return "", errors.New("invalid artist id")
+		return "", graph.ErrNotFound
 	}
 	return parts[0], nil
 }
@@ -55,7 +56,7 @@ func decodeArtistID(id string) (string, error) {
 func decodeAlbumID(id string) (artist, album string, err error) {
 	parts, err := decode(id, albumIDPrefix)
 	if err != nil || len(parts) != 2 {
-		return "", "", errors.New("invalid album id")
+		return "", "", graph.ErrNotFound
 	}
 	return parts[0], parts[1], nil
 }
