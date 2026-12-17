@@ -105,7 +105,7 @@ Specs and tickets live as GitHub issues in this repo, managed with the `gh` CLI.
 
 ### Triage labels
 
-The five default triage labels are used unchanged. See `docs/agents/triage-labels.md`.
+Labels follow the OpenCloud repo (`Type:Bug`, `Type:Enhancement`, `Status:Needs-Info`, …). For triage see `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
