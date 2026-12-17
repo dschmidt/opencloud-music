@@ -4,4 +4,5 @@ ARG TARGETARCH
 COPY --chmod=755 backend/bin/linux-$TARGETARCH/opencloud-music /usr/local/bin/opencloud-music
 COPY frontend/dist/ /web/apps/music/
 EXPOSE 9111
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s CMD ["opencloud-music", "health"]
 ENTRYPOINT ["opencloud-music", "server"]
