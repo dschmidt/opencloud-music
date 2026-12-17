@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  ready-release-go:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Update the release pull request or release
+        env:
+          CI_PIPELINE_EVENT: push
+          CI_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          CI_REPO_OWNER: ${{ github.repository_owner }}
+          CI_REPO_NAME: ${{ github.event.repository.name }}
+          PLUGIN_FORGE_TYPE: github
+          PLUGIN_FORGE_TOKEN: ${{ github.token }}
+          PLUGIN_GIT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: >
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo" -w /repo
+          -e CI_PIPELINE_EVENT -e CI_COMMIT_MESSAGE -e CI_REPO_OWNER -e CI_REPO_NAME
+          -e PLUGIN_FORGE_TYPE -e PLUGIN_FORGE_TOKEN -e PLUGIN_GIT_EMAIL
+          woodpeckerci/plugin-ready-release-go:4.2.0@sha256:4c566e2733aed9035073ef16eefe05d161ec98083f446d7928d9905e9809f627
+
+      # Pull requests and tags made with the workflow's own token don't start CI:
+      # the pull request waits for an approval, the tag needs a dispatch.
+      - name: Label the release pull request
+        if: ${{ !contains(github.event.head_commit.message, '🎉 Release') }}
+        run: gh pr edit next-release/main --repo "$GITHUB_REPOSITORY" --add-label Type:Documentation
+
+      - name: Build the released tag
+        if: contains(github.event.head_commit.message, '🎉 Release')
+        run: |
+          tag="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName')"
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"

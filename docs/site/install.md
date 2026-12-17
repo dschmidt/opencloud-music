@@ -99,7 +99,7 @@ OpenCloud restarts if there is a new version.
 To decide yourself when the version changes, set it in your `.env`:
 
 ```bash
-MUSIC_DOCKER_TAG=0.1.0-beta.1
+MUSIC_DOCKER_TAG=1.0.0
 ```
 
 ## Behind your own reverse proxy

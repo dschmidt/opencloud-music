@@ -35,6 +35,14 @@
         "image: \\$\\{[^}:]+:-(?<depName>[^}]+)\\}:\\$\\{[^}:]+:-(?<currentValue>[^@}]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\\}"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/release\\.yml$/"],
+      "matchStrings": [
+        "(?<depName>woodpeckerci/[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -91,12 +99,16 @@
     },
     {
       "matchUpdateTypes": ["major"],
-      "automerge": false,
-      "addLabels": ["Type:Breaking-Change"]
+      "automerge": false
     },
     {
       "matchUpdateTypes": ["patch"],
       "automerge": true
+    },
+    {
+      // runs with write access to the repository
+      "matchPackageNames": ["woodpeckerci/plugin-ready-release-go"],
+      "automerge": false
     },
     {
       "matchFileNames": ["deployments/**"],
