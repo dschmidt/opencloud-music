@@ -1,4 +1,4 @@
-FROM golang:1.27-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS builder
 
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./backend/
@@ -14,8 +14,9 @@ RUN test -f internal/subsonic/model/generated.go || { \
   echo "Run 'make generate' on the host before docker build."; \
   exit 1; }
 
+ARG TARGETOS TARGETARCH
 ARG VERSION=0.0.0-dev
-RUN CGO_ENABLED=0 go build \
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build \
   -ldflags "-X github.com/opencloud-eu/opencloud-music/pkg/version.String=$VERSION" \
   -o /opencloud-music ./cmd/music
 

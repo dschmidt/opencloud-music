@@ -18,8 +18,8 @@ two ways:
 
 The service only does what your own account is allowed to do, with the credentials
 your player sends. So you can run it on any machine that reaches your OpenCloud,
-such as a home server or a NAS. Nothing has to be installed or changed in
-OpenCloud.
+such as a home server or a NAS (amd64 or arm64). Nothing has to be installed or
+changed in OpenCloud.
 
 ### Check your OpenCloud
 
