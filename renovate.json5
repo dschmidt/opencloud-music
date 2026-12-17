@@ -77,7 +77,12 @@
     {
       "groupName": "Docker Images",
       "matchManagers": ["dockerfile", "docker-compose"],
-      "matchUpdateTypes": ["minor", "patch"]
+      "matchUpdateTypes": ["minor", "patch", "digest"]
+    },
+    {
+      "matchDatasources": ["docker"],
+      "extends": ["schedule:weekly"],
+      "updateNotScheduled": false
     },
     {
       "matchUpdateTypes": ["major"],
