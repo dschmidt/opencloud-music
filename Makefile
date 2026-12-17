@@ -61,6 +61,7 @@ format:
 # --- Docker ---
 
 docker-up: backend-generate frontend-install frontend-build
+	$(MAKE) -C backend build-linux-$$(go env GOARCH)
 	docker compose up -d --build
 
 docker-down:
