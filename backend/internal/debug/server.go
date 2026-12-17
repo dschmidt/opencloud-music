@@ -35,5 +35,9 @@ func NewServer(ctx context.Context, cfg *config.Config, logger log.Logger) *http
 		debug.Zpages(cfg.Debug.Zpages),
 		debug.Health(answers),
 		debug.Ready(answers),
+		debug.CorsAllowedOrigins(cfg.HTTP.CORS.AllowedOrigins),
+		debug.CorsAllowedMethods(cfg.HTTP.CORS.AllowedMethods),
+		debug.CorsAllowedHeaders(cfg.HTTP.CORS.AllowedHeaders),
+		debug.CorsAllowCredentials(cfg.HTTP.CORS.AllowCredentials),
 	)
 }
