@@ -13,6 +13,7 @@
 
 ### 🐛 Bug Fixes
 
+- fix: report a wrong app token everywhere [[#53](https://github.com/dschmidt/opencloud-music/pull/53)]
 - fix: accept every parameter by POST [[#52](https://github.com/dschmidt/opencloud-music/pull/52)]
 - fix: serve songs and covers by their ID [[#47](https://github.com/dschmidt/opencloud-music/pull/47)]
 - fix: list every song of albums without track numbers [[#48](https://github.com/dschmidt/opencloud-music/pull/48)]
