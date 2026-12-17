@@ -86,7 +86,7 @@ func driveItemToChild(item *libregraph.DriveItem) model.Child {
 		Id:       id,
 		IsDir:    false,
 		IsVideo:  ptr(false),
-		Type:     ptr(model.GenericMediaTypeMusic),
+		Type:     ptr(model.Music),
 		Title:    audioTitle(item),
 		CoverArt: ptr(id), // optimistic — getCoverArt proxies or 404s
 	}

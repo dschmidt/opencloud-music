@@ -83,13 +83,6 @@ func (s *Server) GetMusicFolders(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// PostGetMusicFolders mirrors GetMusicFolders.
-//
-// (POST /rest/getMusicFolders)
-func (s *Server) PostGetMusicFolders(w http.ResponseWriter, r *http.Request) {
-	s.GetMusicFolders(w, r)
-}
-
 // artistIndexKey returns the letter Subsonic clients group artists
 // under. Non-letter leading characters fall into "#".
 func artistIndexKey(name string) string {
@@ -184,13 +177,6 @@ func (s *Server) GetArtists(w http.ResponseWriter, r *http.Request, _ model.GetA
 	})
 }
 
-// PostGetArtists mirrors GetArtists.
-//
-// (POST /rest/getArtists)
-func (s *Server) PostGetArtists(w http.ResponseWriter, r *http.Request) {
-	s.GetArtists(w, r, model.GetArtistsParams{})
-}
-
 // GetArtist returns the albums by a single artist. The ID is the
 // reversible `ar-<base64>` form produced by getArtists.
 //
@@ -260,17 +246,6 @@ func (s *Server) GetArtist(w http.ResponseWriter, r *http.Request, params model.
 	})
 }
 
-// PostGetArtist mirrors GetArtist.
-//
-// (POST /rest/getArtist)
-func (s *Server) PostGetArtist(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	s.GetArtist(w, r, model.GetArtistParams{Id: r.PostForm.Get("id")})
-}
-
 // GetAlbum returns every track for a specific (artist, album) pair.
 //
 // (GET /rest/getAlbum)
@@ -335,17 +310,6 @@ func (s *Server) GetAlbum(w http.ResponseWriter, r *http.Request, params model.G
 	})
 }
 
-// PostGetAlbum mirrors GetAlbum.
-//
-// (POST /rest/getAlbum)
-func (s *Server) PostGetAlbum(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	s.GetAlbum(w, r, model.GetAlbumParams{Id: r.PostForm.Get("id")})
-}
-
 // GetGenres aggregates all distinct audio.genre values and surfaces
 // per-genre track count and distinct album count in a single Graph
 // round trip.
@@ -396,13 +360,6 @@ func (s *Server) GetGenres(w http.ResponseWriter, r *http.Request) {
 		OpenSubsonic:  true,
 		Genres:        model.Genres{Genre: ptr(genres)},
 	})
-}
-
-// PostGetGenres mirrors GetGenres.
-//
-// (POST /rest/getGenres)
-func (s *Server) PostGetGenres(w http.ResponseWriter, r *http.Request) {
-	s.GetGenres(w, r)
 }
 
 type trackKey struct {
@@ -488,15 +445,4 @@ func (s *Server) GetSong(w http.ResponseWriter, r *http.Request, params model.Ge
 		OpenSubsonic:  true,
 		Song:          driveItemToChild(item),
 	})
-}
-
-// PostGetSong mirrors GetSong for POST clients.
-//
-// (POST /rest/getSong)
-func (s *Server) PostGetSong(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	s.GetSong(w, r, model.GetSongParams{Id: r.PostForm.Get("id")})
 }

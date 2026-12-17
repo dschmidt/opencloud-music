@@ -36,13 +36,6 @@ func (s *Server) TokenInfo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// PostTokenInfo mirrors TokenInfo for POST clients.
-//
-// (POST /rest/tokenInfo)
-func (s *Server) PostTokenInfo(w http.ResponseWriter, r *http.Request) {
-	s.TokenInfo(w, r)
-}
-
 // GetUser returns a minimal user descriptor. Subsonic clients use this
 // to decide which features to surface (stream, download, share, …).
 // Flags that depend on server state we don't manage yet (coverArtRole,
@@ -91,15 +84,4 @@ func (s *Server) GetUser(w http.ResponseWriter, r *http.Request, params model.Ge
 			ScrobblingEnabled: false,
 		},
 	})
-}
-
-// PostGetUser mirrors GetUser for POST clients.
-//
-// (POST /rest/getUser)
-func (s *Server) PostGetUser(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err == nil {
-		s.GetUser(w, r, model.GetUserParams{Username: r.PostForm.Get("username")})
-		return
-	}
-	s.GetUser(w, r, model.GetUserParams{})
 }

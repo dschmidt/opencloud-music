@@ -47,32 +47,10 @@ func (s *Server) serveFile(w http.ResponseWriter, r *http.Request, id string, qu
 	}
 }
 
-// PostStream mirrors Stream for POST clients.
-//
-// (POST /rest/stream)
-func (s *Server) PostStream(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	s.Stream(w, r, model.StreamParams{Id: r.PostForm.Get("id")})
-}
-
 // Download is the non-transcoded equivalent of Stream. Since we don't
 // transcode anyway they share an implementation.
 //
 // (GET /rest/download)
 func (s *Server) Download(w http.ResponseWriter, r *http.Request, params model.DownloadParams) {
 	s.Stream(w, r, model.StreamParams{Id: params.Id})
-}
-
-// PostDownload mirrors Download for POST clients.
-//
-// (POST /rest/download)
-func (s *Server) PostDownload(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	s.Stream(w, r, model.StreamParams{Id: r.PostForm.Get("id")})
 }

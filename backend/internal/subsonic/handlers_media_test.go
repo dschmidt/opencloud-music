@@ -11,7 +11,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/opencloud-eu/opencloud/pkg/log"
 
-	"github.com/opencloud-eu/opencloud-music/internal/auth"
 	"github.com/opencloud-eu/opencloud-music/internal/stream"
 )
 
@@ -34,26 +33,32 @@ func TestServeFiles(t *testing.T) {
 	defer opencloud.Close()
 
 	router := chi.NewRouter()
-	router.Use(auth.Middleware)
 	Mount(router, NewServer(log.NopLogger(), nil, stream.New(opencloud.URL, false)))
 
 	for name, tc := range map[string]struct {
-		method, endpoint, id, password, byteRange string
-		status                                    int
-		body                                      string
+		method, endpoint, id, size, password, byteRange string
+		status                                          int
+		body                                            string
 	}{
-		"stream":          {"GET", "stream", song, "right", "", 200, "file "},
-		"stream by POST":  {"POST", "stream", song, "right", "", 200, "file "},
-		"part of a song":  {"GET", "stream", song, "right", "bytes=0-3", 206, "part"},
-		"download":        {"GET", "download", song, "right", "", 200, "file "},
-		"cover":           {"GET", "getCoverArt", song, "right", "", 200, "file preview=1&x=256&y=256"},
-		"unknown song":    {"GET", "stream", "storage$space!other", "right", "", 200, `"code":70`},
-		"malformed ID":    {"GET", "stream", "nonsense", "right", "", 200, `"code":70`},
-		"no cover":        {"GET", "getCoverArt", "storage$space!other", "right", "", 200, `"code":70`},
-		"wrong app token": {"GET", "stream", song, "wrong", "", 200, `"code":40`},
+		"stream":          {"GET", "stream", song, "", "right", "", 200, "file "},
+		"stream by POST":  {"POST", "stream", song, "", "right", "", 200, "file "},
+		"part of a song":  {"GET", "stream", song, "", "right", "bytes=0-3", 206, "part"},
+		"download":        {"GET", "download", song, "", "right", "", 200, "file "},
+		"cover":           {"GET", "getCoverArt", song, "", "right", "", 200, "file preview=1&x=256&y=256"},
+		"unknown song":    {"GET", "stream", "storage$space!other", "", "right", "", 200, `"code":70`},
+		"malformed ID":    {"GET", "stream", "nonsense", "", "right", "", 200, `"code":70`},
+		"no cover":        {"GET", "getCoverArt", "storage$space!other", "", "right", "", 200, `"code":70`},
+		"wrong app token": {"GET", "stream", song, "", "wrong", "", 200, `"code":40`},
+		"unsupported":     {"GET", "getPlaylist", song, "", "right", "", 200, `"code":70`},
+		"missing ID":      {"POST", "stream", "", "", "right", "", 200, `"code":10`},
+		"cover by POST":   {"POST", "getCoverArt", song, "32", "right", "", 200, "file preview=1&x=32&y=32"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			params := url.Values{"f": {"json"}, "u": {"alan"}, "p": {tc.password}, "id": {tc.id}}.Encode()
+			values := url.Values{"f": {"json"}, "u": {"alan"}, "p": {tc.password}, "id": {tc.id}}
+			if tc.size != "" {
+				values.Set("size", tc.size)
+			}
+			params := values.Encode()
 			req := httptest.NewRequest(tc.method, "/rest/"+tc.endpoint+"?"+params, nil)
 			if tc.method == http.MethodPost {
 				req = httptest.NewRequest(tc.method, "/rest/"+tc.endpoint, strings.NewReader(params))

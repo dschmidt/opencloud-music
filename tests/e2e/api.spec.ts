@@ -98,3 +98,30 @@ test('answers with a Subsonic error if there is no file', async ({ request }) =>
     expect(error.code, `${endpoint} ${params.id}`).toBe(code)
   }
 })
+
+test('accepts parameters by POST', async ({ request }) => {
+  const post = (endpoint: string, params: Record<string, string>) =>
+    request.post(`/rest/${endpoint}`, { form: { ...credentials(), f: 'json', ...params } })
+
+  const years = { type: 'byYear', fromYear: '2026', toYear: '2026' }
+  const { albumList2 } = (await (await post('getAlbumList2', years)).json())['subsonic-response']
+  expect(albumList2.album.map((album) => album.name)).toEqual(['Test Album'])
+
+  const { coverArt } = await testAlbum(request)
+  const size = async (params: Record<string, string>) =>
+    (await (await post('getCoverArt', { id: coverArt, ...params })).body()).length
+  expect(await size({ size: '32' })).toBeLessThan(await size({ size: '300' }))
+})
+
+test('answers unsupported endpoints and missing parameters with a Subsonic error', async ({ request }) => {
+  for (const [endpoint, code] of [
+    ['getPlaylist', 70],
+    ['nonsense', 70],
+    ['getAlbum', 10],
+    ['getAlbumList2', 10]
+  ] as const) {
+    const { status, error } = await subsonic(request, endpoint)
+    expect(status, endpoint).toBe('failed')
+    expect(error.code, endpoint).toBe(code)
+  }
+})

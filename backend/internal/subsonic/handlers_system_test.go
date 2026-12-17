@@ -9,7 +9,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/opencloud-eu/opencloud/pkg/log"
 
-	"github.com/opencloud-eu/opencloud-music/internal/auth"
 	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
@@ -33,7 +32,6 @@ func TestPingChecksTheCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	router := chi.NewRouter()
-	router.Use(auth.Middleware)
 	Mount(router, NewServer(log.NopLogger(), g, nil))
 
 	for name, tc := range map[string]struct {

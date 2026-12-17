@@ -24,19 +24,15 @@ func okStub(w http.ResponseWriter) { proto.WriteResponse(w, okEnvelope()) }
 // --- Annotation (star / unstar / setRating / scrobble) ---
 
 func (s *Server) Star(w http.ResponseWriter, r *http.Request, _ model.StarParams) { okStub(w) }
-func (s *Server) PostStar(w http.ResponseWriter, r *http.Request)                 { okStub(w) }
 func (s *Server) Unstar(w http.ResponseWriter, r *http.Request, _ model.UnstarParams) {
 	okStub(w)
 }
-func (s *Server) PostUnstar(w http.ResponseWriter, r *http.Request) { okStub(w) }
 func (s *Server) SetRating(w http.ResponseWriter, r *http.Request, _ model.SetRatingParams) {
 	okStub(w)
 }
-func (s *Server) PostSetRating(w http.ResponseWriter, r *http.Request) { okStub(w) }
 func (s *Server) Scrobble(w http.ResponseWriter, r *http.Request, _ model.ScrobbleParams) {
 	okStub(w)
 }
-func (s *Server) PostScrobble(w http.ResponseWriter, r *http.Request) { okStub(w) }
 
 // --- Now playing ---
 
@@ -49,9 +45,6 @@ func (s *Server) GetNowPlaying(w http.ResponseWriter, r *http.Request) {
 		OpenSubsonic:  true,
 		NowPlaying:    model.NowPlaying{Entry: []model.NowPlayingEntry{}},
 	})
-}
-func (s *Server) PostGetNowPlaying(w http.ResponseWriter, r *http.Request) {
-	s.GetNowPlaying(w, r)
 }
 
 // --- Playlists (deferred) ---
@@ -66,9 +59,6 @@ func (s *Server) GetPlaylists(w http.ResponseWriter, r *http.Request, _ model.Ge
 		Playlists:     model.Playlists{Playlist: ptr([]model.Playlist{})},
 	})
 }
-func (s *Server) PostGetPlaylists(w http.ResponseWriter, r *http.Request) {
-	s.GetPlaylists(w, r, model.GetPlaylistsParams{})
-}
 
 // --- Podcasts / Internet radio / Chat / Bookmarks ---
 
@@ -82,9 +72,6 @@ func (s *Server) GetPodcasts(w http.ResponseWriter, r *http.Request, _ model.Get
 		Podcasts:      model.Podcasts{Channel: ptr([]model.PodcastChannel{})},
 	})
 }
-func (s *Server) PostGetPodcasts(w http.ResponseWriter, r *http.Request) {
-	s.GetPodcasts(w, r, model.GetPodcastsParams{})
-}
 func (s *Server) GetNewestPodcasts(w http.ResponseWriter, r *http.Request, _ model.GetNewestPodcastsParams) {
 	proto.WriteResponse(w, model.GetNewestPodcastsSuccessResponse{
 		Status:         model.GetNewestPodcastsSuccessResponseStatusOk,
@@ -94,9 +81,6 @@ func (s *Server) GetNewestPodcasts(w http.ResponseWriter, r *http.Request, _ mod
 		OpenSubsonic:   true,
 		NewestPodcasts: model.NewestPodcasts{Episode: ptr([]model.PodcastEpisode{})},
 	})
-}
-func (s *Server) PostGetNewestPodcasts(w http.ResponseWriter, r *http.Request) {
-	s.GetNewestPodcasts(w, r, model.GetNewestPodcastsParams{})
 }
 func (s *Server) GetInternetRadioStations(w http.ResponseWriter, r *http.Request) {
 	proto.WriteResponse(w, model.GetInternetRadioStationsSuccessResponse{
@@ -108,9 +92,6 @@ func (s *Server) GetInternetRadioStations(w http.ResponseWriter, r *http.Request
 		InternetRadioStations: model.InternetRadioStations{InternetRadioStation: ptr([]model.InternetRadioStation{})},
 	})
 }
-func (s *Server) PostGetInternetRadioStations(w http.ResponseWriter, r *http.Request) {
-	s.GetInternetRadioStations(w, r)
-}
 func (s *Server) GetChatMessages(w http.ResponseWriter, r *http.Request, _ model.GetChatMessagesParams) {
 	proto.WriteResponse(w, model.GetChatMessagesSuccessResponse{
 		Status:        model.GetChatMessagesSuccessResponseStatusOk,
@@ -121,9 +102,6 @@ func (s *Server) GetChatMessages(w http.ResponseWriter, r *http.Request, _ model
 		ChatMessages:  model.ChatMessages{ChatMessage: ptr([]model.ChatMessage{})},
 	})
 }
-func (s *Server) PostGetChatMessages(w http.ResponseWriter, r *http.Request) {
-	s.GetChatMessages(w, r, model.GetChatMessagesParams{})
-}
 func (s *Server) GetBookmarks(w http.ResponseWriter, r *http.Request) {
 	proto.WriteResponse(w, model.GetBookmarksSuccessResponse{
 		Status:        model.GetBookmarksSuccessResponseStatusOk,
@@ -133,7 +111,4 @@ func (s *Server) GetBookmarks(w http.ResponseWriter, r *http.Request) {
 		OpenSubsonic:  true,
 		Bookmarks:     model.Bookmarks{Bookmark: ptr([]model.Bookmark{})},
 	})
-}
-func (s *Server) PostGetBookmarks(w http.ResponseWriter, r *http.Request) {
-	s.GetBookmarks(w, r)
 }
