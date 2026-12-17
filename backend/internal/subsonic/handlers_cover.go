@@ -7,6 +7,9 @@ import (
 	"strconv"
 	"strings"
 
+	libregraph "github.com/opencloud-eu/libre-graph-api-go"
+
+	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
@@ -42,26 +45,29 @@ func (s *Server) GetCoverArt(w http.ResponseWriter, r *http.Request, params mode
 // coverSong returns the ID of the song whose picture stands in for the given
 // artist, album or song, or "" if there is none.
 func (s *Server) coverSong(ctx context.Context, id string) (string, error) {
-	var query string
+	var filters []string
 	switch {
 	case strings.HasPrefix(id, artistIDPrefix):
 		name, err := decodeArtistID(id)
 		if err != nil {
 			return "", err
 		}
-		query = kqlAudio + " AND audio.artist:" + quote(name)
+		filters = []string{graph.Exactly("audio.artist", name)}
 	case strings.HasPrefix(id, albumIDPrefix):
 		artist, album, err := decodeAlbumID(id)
 		if err != nil {
 			return "", err
 		}
-		query = kqlAudio + " AND audio.artist:" + quote(artist) + " AND audio.album:" + quote(album)
+		filters = []string{graph.Exactly("audio.artist", artist), graph.Exactly("audio.album", album)}
 	default:
 		return id, nil
 	}
 	// The index doesn't know which songs embed a picture. Some albums carry it
 	// only in the first one.
-	hits, err := s.graph.SearchHits(ctx, query, 0, 1, "audio.disc", "audio.track")
+	req := graph.NewRequest(kqlAudio, 0, 1)
+	req.AggregationFilters = filters
+	req.SortProperties = []libregraph.SortProperty{{Name: "audio.disc"}, {Name: "audio.track"}}
+	hits, err := s.graph.Search(ctx, req)
 	if err != nil || len(hits.Hits) == 0 {
 		return "", err
 	}
