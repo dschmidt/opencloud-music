@@ -84,16 +84,13 @@ opencloud search index --all-spaces --force-rescan
 
 ### Route requests to the service
 
-**With a reverse proxy in front of OpenCloud**, send `/rest/` and `/api/music/` to
+In the reverse proxy in front of OpenCloud, send `/rest/` and `/api/music/` to
 port 9111. The
 [Caddy and nginx examples](../install.md#behind-your-own-reverse-proxy) work here
 as well.
 
-**Without one**, OpenCloud's built-in proxy can do it. Add the routes from
-[`opencloud.proxy.config.yaml`](https://github.com/dschmidt/opencloud-music/blob/main/dev/docker/opencloud.proxy.config.yaml)
-to the `proxy.yaml` in OpenCloud's config directory and restart OpenCloud. The
-routes are `unprotected` there so that the sign-in reaches the music service,
-which passes it on to OpenCloud with every request.
+If there is no reverse proxy, let your players connect to the service directly, as
+in [Standalone](#connect-your-player).
 
 ### Add the app to OpenCloud Web
 

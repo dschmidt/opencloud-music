@@ -1,4 +1,4 @@
-.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down docs docs-serve-prod docs-clean
+.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down acceptance-install acceptance docs docs-serve-prod docs-clean
 
 # --- Frontend ---
 
@@ -60,11 +60,20 @@ format:
 
 # --- Docker ---
 
-docker-up:
+docker-up: backend-generate frontend-install frontend-build
 	docker compose up -d --build
 
 docker-down:
 	docker compose down
+
+# --- Acceptance tests ---
+# Run against the stack from docker-up.
+
+acceptance-install:
+	cd acceptance && pnpm install && pnpm exec playwright install --only-shell chromium
+
+acceptance:
+	cd acceptance && pnpm test
 
 # --- Docs ---
 # Service reference site (env vars, example config, deprecations).

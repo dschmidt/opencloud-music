@@ -18,7 +18,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - **Errors** always go out as a Subsonic envelope, unknown endpoints included: clients parse every response and choke on plain text.
 - **Unsupported features** (playlists, stars, scrobbling, …) answer with empty or ok envelopes from `handlers_stubs.go` and persist nothing.
 - **`internal/subsonic/proto`** is separate from the handlers so that the auth middleware can write Subsonic errors without an import cycle.
-- **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deploy/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched. `dev/docker/opencloud.proxy.config.yaml` is for setups without a reverse proxy; its routes are `unprotected` so that the `Authorization` header reaches the service.
+- **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deploy/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched.
 
 ## Backend dev workflow
 
@@ -30,11 +30,15 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 
 ## Local stack
 
-`./bootstrap.sh` clones and builds OpenCloud `main`, then runs it with Tika and the music service in the background. Rerunning it rebuilds and restarts; `--stop` ends OpenCloud and the music service; `--fresh` wipes `./bootstrap/` first, including uploaded files.
+`make docker-up` builds the image and starts it with OpenCloud, Tika, Traefik, Aonsoku and Feishin. `.env` adds the unchanged modules from `deploy/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
 
-- OpenCloud listens on `https://<lan-ip>:9400` (`OC_PORT`), the music service on `http://<lan-ip>:9411` (`MUSIC_PORT`), Tika on `19998` (`TIKA_PORT`). Login is `admin` / `admin`.
-- Logs: `bootstrap/logs/{opencloud,music}.log`.
-- End-to-end check: upload audio files, give Tika a few seconds, then `curl -k -u admin:admin 'https://<lan-ip>:9400/rest/getArtists?f=json'` lists their artists.
+- OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`. Players: `https://aonsoku.localhost:9500` and `https://feishin.localhost:9500`, they need an app token.
+- App token: `docker compose exec opencloud opencloud auth-app create --user-name=admin --expiration=24h`
+- `docker compose down -v` removes the stack and its data.
+
+## Acceptance tests
+
+`acceptance/` holds Playwright tests that run against the local stack: `make acceptance-install` once, then `make acceptance`. They upload the songs in `acceptance/fixtures/` and check the API, the web extension, and that both players sign in and play. In CI they run against the freshly built image, and `latest` is only pushed when they pass.
 
 ## opencloud-compose module
 

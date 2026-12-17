@@ -33,7 +33,7 @@ jobs:
           cache: false
 
       - name: Generate Subsonic server stubs
-        run: ./bootstrap.sh --prepare
+        run: make backend-generate
 
       - id: build
         uses: dschmidt/opencloud-service-docs-action@1239a711e1f01c5ad30a140e22c3eea2761508d2 # v1.0.0
