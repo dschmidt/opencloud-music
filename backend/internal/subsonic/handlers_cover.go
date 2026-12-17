@@ -47,18 +47,6 @@ func (s *Server) GetCoverArt(w http.ResponseWriter, r *http.Request, params mode
 	s.serveFile(w, r, song, url.Values{"preview": {"1"}, "x": {edge}, "y": {edge}})
 }
 
-// PostGetCoverArt mirrors GetCoverArt.
-//
-// (POST /rest/getCoverArt)
-func (s *Server) PostGetCoverArt(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	p := model.GetCoverArtParams{Id: r.PostForm.Get("id")}
-	s.GetCoverArt(w, r, p)
-}
-
 // coverSong returns the ID of the song whose picture stands in for the given
 // artist, album or song, or "" if there is none.
 func (s *Server) coverSong(ctx context.Context, id string) (string, error) {

@@ -230,32 +230,6 @@ func (s *Server) newestFirst(ctx context.Context, query string, albums []albumRo
 	return out, nil
 }
 
-// PostGetAlbumList2 mirrors GetAlbumList2.
-//
-// (POST /rest/getAlbumList2)
-func (s *Server) PostGetAlbumList2(w http.ResponseWriter, r *http.Request) {
-	// Read required params out of the form body and delegate.
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	p := model.GetAlbumList2Params{Type: model.AlbumListType(r.PostForm.Get("type"))}
-	if v := r.PostForm.Get("size"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			p.Size = &n
-		}
-	}
-	if v := r.PostForm.Get("offset"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			p.Offset = &n
-		}
-	}
-	if v := r.PostForm.Get("genre"); v != "" {
-		p.Genre = &v
-	}
-	s.GetAlbumList2(w, r, p)
-}
-
 // GetRandomSongs returns a random subset of a random page of audio hits.
 //
 // (GET /rest/getRandomSongs)
@@ -354,26 +328,6 @@ func randomArtists(query string, library *libregraph.SearchHitsContainer) (strin
 	return query, []string{"audio.artist:or(" + strings.Join(tokens, ",") + ")"}, min(songs, maxHits)
 }
 
-// PostGetRandomSongs mirrors GetRandomSongs.
-//
-// (POST /rest/getRandomSongs)
-func (s *Server) PostGetRandomSongs(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	p := model.GetRandomSongsParams{}
-	if v := r.PostForm.Get("size"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			p.Size = &n
-		}
-	}
-	if v := r.PostForm.Get("genre"); v != "" {
-		p.Genre = &v
-	}
-	s.GetRandomSongs(w, r, p)
-}
-
 // GetSongsByGenre runs a genre-filtered audio search and returns the
 // hits as songs (order follows server defaults).
 //
@@ -418,28 +372,6 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 		OpenSubsonic:  true,
 		SongsByGenre:  model.Songs{Song: ptr(songs)},
 	})
-}
-
-// PostGetSongsByGenre mirrors GetSongsByGenre.
-//
-// (POST /rest/getSongsByGenre)
-func (s *Server) PostGetSongsByGenre(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	p := model.GetSongsByGenreParams{Genre: r.PostForm.Get("genre")}
-	if v := r.PostForm.Get("count"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			p.Count = &n
-		}
-	}
-	if v := r.PostForm.Get("offset"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			p.Offset = &n
-		}
-	}
-	s.GetSongsByGenre(w, r, p)
 }
 
 // Search3 issues two queries concurrently: one aggregation that
@@ -576,33 +508,4 @@ func pageParam(v *int, fallback int) int {
 func page[T any](items []T, offset, count int) []T {
 	start := min(offset, len(items))
 	return items[start:min(start+count, len(items))]
-}
-
-// PostSearch3 mirrors Search3.
-//
-// (POST /rest/search3)
-func (s *Server) PostSearch3(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
-		return
-	}
-	p := model.Search3Params{Query: r.PostForm.Get("query")}
-	for _, spec := range []struct {
-		key string
-		dst **int
-	}{
-		{"artistCount", &p.ArtistCount},
-		{"artistOffset", &p.ArtistOffset},
-		{"albumCount", &p.AlbumCount},
-		{"albumOffset", &p.AlbumOffset},
-		{"songCount", &p.SongCount},
-		{"songOffset", &p.SongOffset},
-	} {
-		if v := r.PostForm.Get(spec.key); v != "" {
-			if n, err := strconv.Atoi(v); err == nil {
-				*spec.dst = &n
-			}
-		}
-	}
-	s.Search3(w, r, p)
 }

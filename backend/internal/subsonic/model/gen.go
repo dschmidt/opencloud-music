@@ -25,4 +25,4 @@ package model
 // types.
 //
 //go:generate go run ../../tools/bundle-openapi .cache/openapi/openapi.json .cache/openapi-bundled.json
-//go:generate go tool oapi-codegen -package model -generate types,chi-server,spec -o generated.go .cache/openapi-bundled.json
+//go:generate go tool oapi-codegen -config oapi-codegen.yaml .cache/openapi-bundled.json

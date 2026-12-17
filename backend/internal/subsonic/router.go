@@ -1,36 +1,52 @@
 package subsonic
 
 import (
+	"maps"
 	"net/http"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/opencloud-eu/opencloud-music/internal/auth"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
 
-// Mount registers every /rest/* Subsonic route against the given chi
-// router. The classic Subsonic servlet convention exposes endpoints
-// with a `.view` suffix (e.g. `/rest/ping.view`); clients like
-// Substreamer still rely on that form, so we normalise the path with
-// stripViewSuffix before handing off to the generated chi-server.
-//
-// The generated chi-server leaves the global NotFound handler at chi's
-// default (plain-text "404 page not found") — fine for a JSON API
-// behind a browser, but Subsonic clients parse every response as JSON
-// and fail on the first unrecognised endpoint. We install our own
-// NotFound handler that emits a Subsonic failure envelope (code 70)
-// so client logs stay intact.
+// Mount registers the Subsonic endpoints. Every answer is a Subsonic envelope,
+// players fail to parse anything else.
 func Mount(r chi.Router, s *Server) {
-	r.Use(stripViewSuffix)
-	r.Use(fillSearch3Query)
-	model.HandlerFromMux(s, r)
+	r.Use(formToQuery, auth.Middleware, stripViewSuffix, fillSearch3Query)
+	model.HandlerWithOptions(s, model.ChiServerOptions{
+		BaseRouter: r,
+		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
+			proto.WriteError(w, proto.ErrMissingParam, err.Error())
+		},
+	})
 	r.NotFound(func(w http.ResponseWriter, req *http.Request) {
 		proto.WriteError(w, proto.ErrNotFound, "no such endpoint: "+req.URL.Path)
 	})
 	r.MethodNotAllowed(func(w http.ResponseWriter, req *http.Request) {
 		proto.WriteError(w, proto.ErrGeneric, "method not allowed for "+req.URL.Path)
+	})
+}
+
+// formToQuery turns a POST request into the GET request with the same parameters.
+func formToQuery(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
+			return
+		}
+		params := r.URL.Query()
+		maps.Copy(params, r.PostForm)
+		get := r.Clone(r.Context())
+		get.Method = http.MethodGet
+		get.URL.RawQuery = params.Encode()
+		next.ServeHTTP(w, get)
 	})
 }
 

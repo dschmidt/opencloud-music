@@ -45,13 +45,6 @@ func (s *Server) Ping(w http.ResponseWriter, r *http.Request) {
 	proto.WriteResponse(w, okEnvelope())
 }
 
-// PostPing mirrors Ping for POST clients.
-//
-// (POST /rest/ping)
-func (s *Server) PostPing(w http.ResponseWriter, r *http.Request) {
-	s.Ping(w, r)
-}
-
 // GetLicense always reports a valid license — OpenCloud is free software,
 // there is no trial period to honour. Navidrome and gonic behave the
 // same way.
@@ -66,13 +59,6 @@ func (s *Server) GetLicense(w http.ResponseWriter, _ *http.Request) {
 		OpenSubsonic:  true,
 		License:       model.License{Valid: true},
 	})
-}
-
-// PostGetLicense mirrors GetLicense for POST clients.
-//
-// (POST /rest/getLicense)
-func (s *Server) PostGetLicense(w http.ResponseWriter, _ *http.Request) {
-	s.GetLicense(w, nil)
 }
 
 // openSubsonicExtensions is the static list of OpenSubsonic extensions
@@ -102,11 +88,4 @@ func (s *Server) GetOpenSubsonicExtensions(w http.ResponseWriter, _ *http.Reques
 		OpenSubsonic:           true,
 		OpenSubsonicExtensions: openSubsonicExtensions,
 	})
-}
-
-// PostGetOpenSubsonicExtensions mirrors GetOpenSubsonicExtensions.
-//
-// (POST /rest/getOpenSubsonicExtensions)
-func (s *Server) PostGetOpenSubsonicExtensions(w http.ResponseWriter, _ *http.Request) {
-	s.GetOpenSubsonicExtensions(w, nil)
 }

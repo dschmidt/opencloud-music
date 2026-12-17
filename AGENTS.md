@@ -25,6 +25,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - The Go service lives under `backend/` (self-contained `go.mod`), the Vue 3 extension under `frontend/`. The root `Makefile` delegates to `backend/Makefile` via `backend-*` targets; you can also run `make -C backend …` directly.
 - Subsonic server stubs (`backend/internal/subsonic/model/generated.go`) are generated from a pinned OpenSubsonic OpenAPI commit and **not committed**. Run `make backend-generate` after checkout or whenever the pin in `backend/internal/subsonic/model/gen.go` is bumped.
 - `backend/Makefile` targets (`build`, `test`, `lint`) all depend on `generate`, so you normally don't invoke `generate` directly.
+- `backend/internal/subsonic/model/oapi-codegen.yaml` lists the supported endpoints. Add a new one there first, then implement its method.
 - Handlers implement the generated `ServerInterface`. Route wiring lives in `backend/internal/subsonic/router.go`.
 - The Graph client lives in `internal/graph/`. It uses nested aggregations (artist → album → `sum(duration)`) to avoid N+1 round trips against OpenCloud. If those return empty where they shouldn't, check whether the OpenCloud instance actually has the upstream sub-aggregation support built in.
 

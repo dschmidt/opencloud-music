@@ -12,7 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/opencloud-eu/opencloud/pkg/log"
 
-	"github.com/opencloud-eu/opencloud-music/internal/auth"
 	"github.com/opencloud-eu/opencloud-music/internal/graph"
 )
 
@@ -54,7 +53,6 @@ func searchRouter(t *testing.T) http.Handler {
 		t.Fatal(err)
 	}
 	router := chi.NewRouter()
-	router.Use(auth.Middleware)
 	Mount(router, NewServer(log.NopLogger(), g, nil))
 	return router
 }
@@ -163,7 +161,6 @@ func TestNewestAlbums(t *testing.T) {
 		t.Fatal(err)
 	}
 	router := chi.NewRouter()
-	router.Use(auth.Middleware)
 	Mount(router, NewServer(log.NopLogger(), g, nil))
 
 	for params, want := range map[string][]string{
@@ -250,7 +247,6 @@ func TestRandomSongs(t *testing.T) {
 		t.Fatal(err)
 	}
 	router := chi.NewRouter()
-	router.Use(auth.Middleware)
 	Mount(router, NewServer(log.NopLogger(), g, nil))
 	play := func() {
 		for range 600 {
