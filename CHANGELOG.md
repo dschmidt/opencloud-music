@@ -8,6 +8,7 @@
 
 ### ✨ Features
 
+- feat: announce support for POST [[#57](https://github.com/dschmidt/opencloud-music/pull/57)]
 - feat: publish the image for arm64 [[#30](https://github.com/dschmidt/opencloud-music/pull/30)]
 - feat: add an opencloud-compose module [[#12](https://github.com/dschmidt/opencloud-music/pull/12)]
 
