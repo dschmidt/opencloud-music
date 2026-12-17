@@ -11,14 +11,9 @@
 - feat: publish the image for arm64 [[#30](https://github.com/dschmidt/opencloud-music/pull/30)]
 - feat: add an opencloud-compose module [[#12](https://github.com/dschmidt/opencloud-music/pull/12)]
 
-### ✅ Tests
-
-- test: retry the sign-in of the E2E tests [[#54](https://github.com/dschmidt/opencloud-music/pull/54)]
-- chore: move the E2E tests to tests/e2e [[#46](https://github.com/dschmidt/opencloud-music/pull/46)]
-- test: add acceptance tests [[#24](https://github.com/dschmidt/opencloud-music/pull/24)]
-
 ### 🐛 Bug Fixes
 
+- fix: accept every parameter by POST [[#52](https://github.com/dschmidt/opencloud-music/pull/52)]
 - fix: serve songs and covers by their ID [[#47](https://github.com/dschmidt/opencloud-music/pull/47)]
 - fix: list every song of albums without track numbers [[#48](https://github.com/dschmidt/opencloud-music/pull/48)]
 - fix: leave album lists without data empty [[#50](https://github.com/dschmidt/opencloud-music/pull/50)]
@@ -31,6 +26,12 @@
 - fix: send the content type of songs [[#5](https://github.com/dschmidt/opencloud-music/pull/5)]
 - fix: take the album cover from the first track [[#6](https://github.com/dschmidt/opencloud-music/pull/6)]
 - fix: check the credentials on ping [[#9](https://github.com/dschmidt/opencloud-music/pull/9)]
+
+### ✅ Tests
+
+- test: retry the sign-in of the E2E tests [[#54](https://github.com/dschmidt/opencloud-music/pull/54)]
+- chore: move the E2E tests to tests/e2e [[#46](https://github.com/dschmidt/opencloud-music/pull/46)]
+- test: add acceptance tests [[#24](https://github.com/dschmidt/opencloud-music/pull/24)]
 
 ### 📚 Documentation
 
