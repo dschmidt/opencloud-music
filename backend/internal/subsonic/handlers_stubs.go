@@ -19,25 +19,25 @@ import (
 // only the envelope with no payload. The spec's response type for
 // these endpoints is a union wrapper that isn't useful for building
 // responses, so we reuse the base SubsonicSuccessResponse.
-func okStub(w http.ResponseWriter) { proto.WriteResponse(w, okEnvelope()) }
+func okStub(w http.ResponseWriter, r *http.Request) { proto.WriteResponse(w, r, okEnvelope()) }
 
 // --- Annotation (star / unstar / setRating / scrobble) ---
 
-func (s *Server) Star(w http.ResponseWriter, r *http.Request, _ model.StarParams) { okStub(w) }
+func (s *Server) Star(w http.ResponseWriter, r *http.Request, _ model.StarParams) { okStub(w, r) }
 func (s *Server) Unstar(w http.ResponseWriter, r *http.Request, _ model.UnstarParams) {
-	okStub(w)
+	okStub(w, r)
 }
 func (s *Server) SetRating(w http.ResponseWriter, r *http.Request, _ model.SetRatingParams) {
-	okStub(w)
+	okStub(w, r)
 }
 func (s *Server) Scrobble(w http.ResponseWriter, r *http.Request, _ model.ScrobbleParams) {
-	okStub(w)
+	okStub(w, r)
 }
 
 // --- Now playing ---
 
 func (s *Server) GetNowPlaying(w http.ResponseWriter, r *http.Request) {
-	proto.WriteResponse(w, model.GetNowPlayingSuccessResponse{
+	proto.WriteResponse(w, r, model.GetNowPlayingSuccessResponse{
 		Status:        model.GetNowPlayingSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -50,7 +50,7 @@ func (s *Server) GetNowPlaying(w http.ResponseWriter, r *http.Request) {
 // --- Playlists (deferred) ---
 
 func (s *Server) GetPlaylists(w http.ResponseWriter, r *http.Request, _ model.GetPlaylistsParams) {
-	proto.WriteResponse(w, model.GetPlaylistsSuccessResponse{
+	proto.WriteResponse(w, r, model.GetPlaylistsSuccessResponse{
 		Status:        model.GetPlaylistsSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -63,7 +63,7 @@ func (s *Server) GetPlaylists(w http.ResponseWriter, r *http.Request, _ model.Ge
 // --- Podcasts / Internet radio / Chat / Bookmarks ---
 
 func (s *Server) GetPodcasts(w http.ResponseWriter, r *http.Request, _ model.GetPodcastsParams) {
-	proto.WriteResponse(w, model.GetPodcastsSuccessResponse{
+	proto.WriteResponse(w, r, model.GetPodcastsSuccessResponse{
 		Status:        model.GetPodcastsSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -73,7 +73,7 @@ func (s *Server) GetPodcasts(w http.ResponseWriter, r *http.Request, _ model.Get
 	})
 }
 func (s *Server) GetNewestPodcasts(w http.ResponseWriter, r *http.Request, _ model.GetNewestPodcastsParams) {
-	proto.WriteResponse(w, model.GetNewestPodcastsSuccessResponse{
+	proto.WriteResponse(w, r, model.GetNewestPodcastsSuccessResponse{
 		Status:         model.GetNewestPodcastsSuccessResponseStatusOk,
 		Version:        proto.APIVersion,
 		Type:           proto.ServerType,
@@ -83,7 +83,7 @@ func (s *Server) GetNewestPodcasts(w http.ResponseWriter, r *http.Request, _ mod
 	})
 }
 func (s *Server) GetInternetRadioStations(w http.ResponseWriter, r *http.Request) {
-	proto.WriteResponse(w, model.GetInternetRadioStationsSuccessResponse{
+	proto.WriteResponse(w, r, model.GetInternetRadioStationsSuccessResponse{
 		Status:                model.GetInternetRadioStationsSuccessResponseStatusOk,
 		Version:               proto.APIVersion,
 		Type:                  proto.ServerType,
@@ -93,7 +93,7 @@ func (s *Server) GetInternetRadioStations(w http.ResponseWriter, r *http.Request
 	})
 }
 func (s *Server) GetChatMessages(w http.ResponseWriter, r *http.Request, _ model.GetChatMessagesParams) {
-	proto.WriteResponse(w, model.GetChatMessagesSuccessResponse{
+	proto.WriteResponse(w, r, model.GetChatMessagesSuccessResponse{
 		Status:        model.GetChatMessagesSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -103,7 +103,7 @@ func (s *Server) GetChatMessages(w http.ResponseWriter, r *http.Request, _ model
 	})
 }
 func (s *Server) GetBookmarks(w http.ResponseWriter, r *http.Request) {
-	proto.WriteResponse(w, model.GetBookmarksSuccessResponse{
+	proto.WriteResponse(w, r, model.GetBookmarksSuccessResponse{
 		Status:        model.GetBookmarksSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,

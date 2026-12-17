@@ -159,7 +159,7 @@ func usedHMACAuth(r *http.Request) bool {
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if usedHMACAuth(r) {
-			proto.WriteError(w, proto.ErrAuthNotSupported,
+			proto.WriteError(w, r, proto.ErrAuthNotSupported,
 				"token+salt HMAC auth is not supported; pass your OpenCloud app token as ?u=<user>&p=<password> (or via HTTP Basic Auth)")
 			return
 		}

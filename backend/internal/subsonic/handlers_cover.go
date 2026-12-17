@@ -32,7 +32,7 @@ func (s *Server) GetCoverArt(w http.ResponseWriter, r *http.Request, params mode
 		return
 	}
 	if song == "" {
-		proto.WriteError(w, proto.ErrNotFound, "no cover art for id")
+		proto.WriteError(w, r, proto.ErrNotFound, "no cover art for id")
 		return
 	}
 	edge := strconv.Itoa(size)

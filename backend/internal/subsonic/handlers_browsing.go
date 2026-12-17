@@ -54,7 +54,7 @@ func buildMetric(field, kind string) libregraph.AggregationOption {
 //
 // (GET /rest/getMusicFolders)
 func (s *Server) GetMusicFolders(w http.ResponseWriter, r *http.Request) {
-	proto.WriteResponse(w, model.GetMusicFoldersSuccessResponse{
+	proto.WriteResponse(w, r, model.GetMusicFoldersSuccessResponse{
 		Status:        model.GetMusicFoldersSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -145,7 +145,7 @@ func (s *Server) GetArtists(w http.ResponseWriter, r *http.Request, _ model.GetA
 			Artist: ptr(artists),
 		})
 	}
-	proto.WriteResponse(w, model.GetArtistsSuccessResponse{
+	proto.WriteResponse(w, r, model.GetArtistsSuccessResponse{
 		Status:        model.GetArtistsSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -203,7 +203,7 @@ func (s *Server) GetArtist(w http.ResponseWriter, r *http.Request, params model.
 	sort.Slice(albums, func(i, j int) bool {
 		return strings.ToLower(albums[i].Name) < strings.ToLower(albums[j].Name)
 	})
-	proto.WriteResponse(w, model.GetArtistSuccessResponse{
+	proto.WriteResponse(w, r, model.GetArtistSuccessResponse{
 		Status:        model.GetArtistSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -265,7 +265,7 @@ func (s *Server) GetAlbum(w http.ResponseWriter, r *http.Request, params model.G
 			payload.Genre = tracks[0].Audio.Genre
 		}
 	}
-	proto.WriteResponse(w, model.GetAlbumSuccessResponse{
+	proto.WriteResponse(w, r, model.GetAlbumSuccessResponse{
 		Status:        model.GetAlbumSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -313,7 +313,7 @@ func (s *Server) GetGenres(w http.ResponseWriter, r *http.Request) {
 			})
 		}
 	}
-	proto.WriteResponse(w, model.GetGenresSuccessResponse{
+	proto.WriteResponse(w, r, model.GetGenresSuccessResponse{
 		Status:        model.GetGenresSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -386,7 +386,7 @@ func (s *Server) GetSong(w http.ResponseWriter, r *http.Request, params model.Ge
 		s.writeError(w, r, err)
 		return
 	}
-	proto.WriteResponse(w, model.GetSongSuccessResponse{
+	proto.WriteResponse(w, r, model.GetSongSuccessResponse{
 		Status:        model.GetSongSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
