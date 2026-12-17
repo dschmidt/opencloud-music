@@ -39,6 +39,12 @@
   ],
   "packageRules": [
     {
+      // OpenCloud's go.mod replaces these modules with forks, ours has to use the same ones
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["replace"],
+      "enabled": false
+    },
+    {
       "groupName": "Frontend Core",
       "matchManagers": ["npm"],
       "matchPackageNames": [
