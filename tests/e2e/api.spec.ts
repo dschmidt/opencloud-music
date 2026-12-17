@@ -75,3 +75,26 @@ test('serves the album cover', async ({ request }) => {
   expect(response.status()).toBe(200)
   expect(response.headers()['content-type']).toMatch(/^image\//)
 })
+
+test('streams a song requested by POST', async ({ request }) => {
+  const { id, size } = (await testAlbum(request)).song[0]
+  const response = await request.post('/rest/stream', { form: { ...credentials(), id } })
+  expect(response.status()).toBe(200)
+  expect(await response.body()).toHaveLength(size)
+})
+
+test('answers with a Subsonic error if there is no file', async ({ request }) => {
+  const { coverArt, song } = await testAlbum(request, 'Bare Album')
+  const unknown = `${song[0].id.split('!')[0]}!00000000-0000-0000-0000-000000000000`
+  for (const [endpoint, params, code] of [
+    ['getCoverArt', { id: song[0].id }, 70],
+    ['getCoverArt', { id: coverArt }, 70],
+    ['stream', { id: unknown }, 70],
+    ['download', { id: 'nonsense' }, 70],
+    ['stream', { id: song[0].id, p: 'wrong' }, 40]
+  ] as const) {
+    const { status, error } = await subsonic(request, endpoint, params)
+    expect(status, `${endpoint} ${params.id}`).toBe('failed')
+    expect(error.code, `${endpoint} ${params.id}`).toBe(code)
+  }
+})

@@ -3,65 +3,13 @@ package subsonic
 import (
 	"encoding/base64"
 	"errors"
-	"net/url"
 	"path"
-	"strconv"
 	"strings"
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 )
-
-// driveItemDownloadURL constructs the WebDAV URL that serves a
-// DriveItem's content. OpenCloud's search endpoint does not (yet)
-// populate `webDavUrl` on search hits, so we build the URL from the
-// driveId and the parent path. If the item already carries a
-// webDavUrl we use that instead.
-//
-// TODO: trace through the OpenCloud source (search / driveItem
-// formatter) to pin down exactly which code paths populate
-// webDavUrl — once that's available on search hits we can drop the
-// manual reconstruction below.
-//
-// URL shape: https://<base>/dav/spaces/<driveId>/<path>/<name>
-// with each path segment URL-encoded independently so spaces become
-// %20 and slashes stay as separators.
-func driveItemDownloadURL(base string, item *libregraph.DriveItem) string {
-	if item == nil {
-		return ""
-	}
-	if item.WebDavUrl != nil && *item.WebDavUrl != "" {
-		return *item.WebDavUrl
-	}
-	if item.ParentReference == nil || item.ParentReference.DriveId == nil {
-		return ""
-	}
-	parts := []string{url.PathEscape(*item.ParentReference.DriveId)}
-	if item.ParentReference.Path != nil {
-		for _, seg := range strings.Split(strings.Trim(*item.ParentReference.Path, "/"), "/") {
-			if seg != "" {
-				parts = append(parts, url.PathEscape(seg))
-			}
-		}
-	}
-	if item.Name != nil {
-		parts = append(parts, url.PathEscape(*item.Name))
-	}
-	return strings.TrimRight(base, "/") + "/dav/spaces/" + strings.Join(parts, "/")
-}
-
-// driveItemPreviewURL returns the OpenCloud preview URL for an item at
-// the requested pixel size. Returns "" when the item has no resolvable
-// path (missing parentReference).
-func driveItemPreviewURL(base string, item *libregraph.DriveItem, size int) string {
-	dav := driveItemDownloadURL(base, item)
-	if dav == "" {
-		return ""
-	}
-	s := strconv.Itoa(size)
-	return dav + "?preview=1&x=" + s + "&y=" + s
-}
 
 // ID prefixes. Songs keep the bare driveItem resource ID — OpenCloud
 // returns an ID like "storageId$spaceId!opaqueId" which is already

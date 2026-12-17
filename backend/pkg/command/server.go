@@ -1,6 +1,7 @@
 package command
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	stdhttp "net/http"
@@ -42,21 +43,14 @@ func Server(cfg *config.Config) *cobra.Command {
 			}
 			ctx := cfg.Context
 
-			// Resolve the Graph/WebDAV base URL exactly once here,
-			// after env-var binding. Fall back to the public URL
-			// when OC_INTERNAL_URL is unset (the common single-host
-			// case).
-			graphURL := cfg.OpenCloud.InternalURL
-			if graphURL == "" {
-				graphURL = cfg.OpenCloud.URL
-			}
+			openCloudURL := cmp.Or(cfg.OpenCloud.InternalURL, cfg.OpenCloud.URL)
 
-			graphClient, err := graph.New(graphURL, cfg.OpenCloud.Insecure)
+			graphClient, err := graph.New(openCloudURL, cfg.OpenCloud.Insecure)
 			if err != nil {
 				return fmt.Errorf("graph client: %w", err)
 			}
 			graphClient.SetLogger(logger)
-			streamProxy := stream.New(cfg.OpenCloud.Insecure)
+			streamProxy := stream.New(openCloudURL, cfg.OpenCloud.Insecure)
 
 			mux := chi.NewMux()
 			mux.Use(
@@ -73,13 +67,7 @@ func Server(cfg *config.Config) *cobra.Command {
 				auth.Middleware,
 			)
 
-			// WebDAV URLs need the PUBLIC OpenCloud URL (what the
-			// user's browser/app sees) because our stream proxy
-			// hits it on behalf of the client. We hand that to the
-			// Subsonic server so it can synthesise WebDAV URLs when
-			// search hits don't carry one.
 			srv := subsonic.NewServer(logger, graphClient, streamProxy)
-			srv.SetPublicBaseURL(cfg.OpenCloud.URL)
 			// Subsonic clients (Symfonium, play:Sub, …) point at the
 			// service directly on /rest/*. The OpenCloud web UI hits
 			// us through the reverse proxy at /api/music/rest/*, so
@@ -100,7 +88,7 @@ func Server(cfg *config.Config) *cobra.Command {
 			logger.Info().
 				Str("addr", cfg.HTTP.Addr).
 				Str("opencloud_url", cfg.OpenCloud.URL).
-				Str("graph_url", graphURL).
+				Str("opencloud_internal_url", openCloudURL).
 				Bool("insecure", cfg.OpenCloud.Insecure).
 				Msg("opencloud-music listening")
 

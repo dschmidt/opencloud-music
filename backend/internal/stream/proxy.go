@@ -1,49 +1,50 @@
-// Package stream proxies audio bytes from an OpenCloud DriveItem's
-// WebDAV URL to the Subsonic client. It forwards conditional- and
-// range-request headers so clients can seek into tracks and avoid
-// re-downloading unchanged media.
+// Package stream serves files from OpenCloud to the player. It forwards range
+// and conditional headers, so that players can seek and don't load unchanged
+// files again.
 package stream
 
 import (
-	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/opencloud-eu/opencloud-music/internal/auth"
+	"github.com/opencloud-eu/opencloud-music/internal/graph"
 )
 
-// Proxier is configured once at server start with the TLS policy for
-// OpenCloud (dev setups use self-signed certs) and reused across every
-// /rest/stream call.
+// Proxier fetches files over WebDAV.
 type Proxier struct {
-	client *http.Client
+	client  *http.Client
+	baseURL string
 }
 
-// New constructs a Proxier. insecure enables TLS skip for self-signed
-// OpenCloud instances — do not enable in production.
-func New(insecure bool) *Proxier {
+// New constructs a Proxier for the OpenCloud at baseURL. insecure accepts
+// self-signed certificates.
+func New(baseURL string, insecure bool) *Proxier {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	if insecure {
 		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // opt-in for dev
 	}
-	return &Proxier{client: &http.Client{Transport: tr}}
+	return &Proxier{client: &http.Client{Transport: tr}, baseURL: strings.TrimRight(baseURL, "/")}
 }
 
-// Serve executes an HTTP GET against webDavURL using the caller's
-// OpenCloud credentials — Bearer for OIDC access tokens forwarded
-// from the web UI, Basic for (username, app-token) pairs — then
-// streams the response (status code, selected headers, body) back
-// through w. Range / conditional headers from r are forwarded
-// verbatim so Subsonic clients can request partial content.
-func (p *Proxier) Serve(ctx context.Context, webDavURL string, creds auth.Credentials, w http.ResponseWriter, r *http.Request) error {
-	if webDavURL == "" {
-		return errors.New("stream: empty webDavUrl")
+// Serve answers r with the file that has the given resource ID. query asks for
+// something other than the file itself, like a preview. An error means that
+// nothing has been written to w yet.
+func (p *Proxier) Serve(w http.ResponseWriter, r *http.Request, id string, query url.Values) error {
+	creds, ok := auth.FromContext(r.Context())
+	if !ok {
+		return errors.New("stream: no credentials on request context")
 	}
-
-	req, err := http.NewRequestWithContext(ctx, r.Method, webDavURL, nil)
+	if !strings.Contains(id, "!") {
+		return graph.ErrNotFound
+	}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet,
+		p.baseURL+"/dav/spaces/"+url.PathEscape(id)+"?"+query.Encode(), nil)
 	if err != nil {
 		return fmt.Errorf("stream: build request: %w", err)
 	}
@@ -52,40 +53,35 @@ func (p *Proxier) Serve(ctx context.Context, webDavURL string, creds auth.Creden
 	} else {
 		req.SetBasicAuth(creds.Username, creds.Password)
 	}
-
-	// Forward the cache/range negotiation headers the client sent.
-	// Content-Type is set on the response, not the request.
-	for _, h := range []string{"Range", "If-Range", "If-Modified-Since", "If-None-Match"} {
-		if v := r.Header.Get(h); v != "" {
-			req.Header.Set(h, v)
-		}
-	}
+	copyHeaders(req.Header, r.Header, "Range", "If-Range", "If-Modified-Since", "If-None-Match")
 
 	resp, err := p.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("stream: upstream GET: %w", err)
+		return fmt.Errorf("stream: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	// Copy the headers a media player actually cares about; skip
-	// WebDAV-specific ones like DAV:, MS-Author-Via, etc.
-	for _, h := range []string{
-		"Content-Type", "Content-Length", "Content-Range",
-		"Accept-Ranges", "ETag", "Last-Modified",
-	} {
-		if v := resp.Header.Get(h); v != "" {
-			w.Header().Set(h, v)
+	switch resp.StatusCode {
+	case http.StatusOK, http.StatusPartialContent, http.StatusNotModified, http.StatusRequestedRangeNotSatisfiable:
+	case http.StatusUnauthorized:
+		return graph.ErrUnauthorized
+	case http.StatusNotFound:
+		return graph.ErrNotFound
+	default:
+		return fmt.Errorf("stream: OpenCloud answered %s", resp.Status)
+	}
+
+	copyHeaders(w.Header(), resp.Header,
+		"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified")
+	w.WriteHeader(resp.StatusCode)
+	_, _ = io.Copy(w, resp.Body)
+	return nil
+}
+
+func copyHeaders(dst, src http.Header, names ...string) {
+	for _, name := range names {
+		if v := src.Get(name); v != "" {
+			dst.Set(name, v)
 		}
 	}
-	w.WriteHeader(resp.StatusCode)
-
-	// For HEAD responses the body is empty; io.Copy on an empty
-	// reader is a no-op so no special-case is needed.
-	if _, err := io.Copy(w, resp.Body); err != nil {
-		// The client disconnected mid-stream — not much we can do,
-		// the headers have already been flushed. Return so callers
-		// can log at debug level.
-		return fmt.Errorf("stream: copy body: %w", err)
-	}
-	return nil
 }

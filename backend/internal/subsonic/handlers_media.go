@@ -1,11 +1,13 @@
 package subsonic
 
 import (
+	"errors"
 	"net/http"
+	"net/url"
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 
-	"github.com/opencloud-eu/opencloud-music/internal/auth"
+	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
@@ -15,38 +17,33 @@ func (s *Server) resolveSong(r *http.Request, id string) (*libregraph.DriveItem,
 	return s.graph.GetDriveItem(r.Context(), id)
 }
 
-// Stream fetches the driveItem for the given song ID and proxies its
-// WebDAV bytes (with Range passthrough) to the client.
+// Stream serves the file of a song.
 //
 // (GET /rest/stream)
 func (s *Server) Stream(w http.ResponseWriter, r *http.Request, params model.StreamParams) {
-	creds, ok := auth.FromContext(r.Context())
-	if !ok {
-		proto.WriteError(w, proto.ErrMissingParam, "u (username) and p (app token) are required")
+	if !s.requireAuth(w, r) {
 		return
 	}
 	if params.Id == "" {
 		proto.WriteError(w, proto.ErrMissingParam, "id is required")
 		return
 	}
-	item, err := s.resolveSong(r, params.Id)
-	if err != nil {
-		s.logger.Warn().Err(err).Str("id", params.Id).Msg("stream: lookup failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to resolve song")
-		return
-	}
-	if item == nil {
-		proto.WriteError(w, proto.ErrNotFound, "song not found")
-		return
-	}
-	webDav := driveItemDownloadURL(s.publicBaseURL, item)
-	if webDav == "" {
-		s.logger.Warn().Str("id", params.Id).Msg("stream: could not derive WebDAV URL from driveItem")
-		proto.WriteError(w, proto.ErrGeneric, "song has no download URL")
-		return
-	}
-	if err := s.proxy.Serve(r.Context(), webDav, creds, w, r); err != nil {
-		s.logger.Debug().Err(err).Str("id", params.Id).Msg("stream: proxy ended with error")
+	s.serveFile(w, r, params.Id, nil)
+}
+
+// serveFile answers with the file that has the given resource ID, or with a
+// Subsonic error.
+func (s *Server) serveFile(w http.ResponseWriter, r *http.Request, id string, query url.Values) {
+	err := s.proxy.Serve(w, r, id, query)
+	switch {
+	case err == nil:
+	case errors.Is(err, graph.ErrNotFound):
+		proto.WriteError(w, proto.ErrNotFound, "not found")
+	case errors.Is(err, graph.ErrUnauthorized):
+		proto.WriteError(w, proto.ErrBadCredentials, "wrong username or app token")
+	default:
+		s.logger.Warn().Err(err).Str("id", id).Msg("serving a file failed")
+		proto.WriteError(w, proto.ErrGeneric, "OpenCloud did not deliver the file")
 	}
 }
 
