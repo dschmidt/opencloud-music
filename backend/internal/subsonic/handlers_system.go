@@ -1,8 +1,11 @@
 package subsonic
 
 import (
+	"errors"
 	"net/http"
 
+	"github.com/opencloud-eu/opencloud-music/internal/auth"
+	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
@@ -22,18 +25,31 @@ func okEnvelope() model.SubsonicSuccessResponse {
 	}
 }
 
-// Ping is the canonical Subsonic health/auth probe.
+// Ping is the canonical Subsonic health/auth probe. Players use it to
+// check the sign-in, so credentials are verified when there are any.
 //
 // (GET /rest/ping)
-func (s *Server) Ping(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) Ping(w http.ResponseWriter, r *http.Request) {
+	if _, ok := auth.FromContext(r.Context()); ok {
+		_, err := s.graph.GetMe(r.Context())
+		if errors.Is(err, graph.ErrUnauthorized) {
+			proto.WriteError(w, proto.ErrBadCredentials, "wrong username or app token")
+			return
+		}
+		if err != nil {
+			s.logger.Warn().Err(err).Msg("ping: GetMe failed")
+			proto.WriteError(w, proto.ErrGeneric, "OpenCloud did not answer")
+			return
+		}
+	}
 	proto.WriteResponse(w, okEnvelope())
 }
 
 // PostPing mirrors Ping for POST clients.
 //
 // (POST /rest/ping)
-func (s *Server) PostPing(w http.ResponseWriter, _ *http.Request) {
-	proto.WriteResponse(w, okEnvelope())
+func (s *Server) PostPing(w http.ResponseWriter, r *http.Request) {
+	s.Ping(w, r)
 }
 
 // GetLicense always reports a valid license — OpenCloud is free software,

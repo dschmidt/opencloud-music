@@ -2,10 +2,15 @@ package graph
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 )
+
+// ErrUnauthorized is returned when OpenCloud rejects the credentials.
+var ErrUnauthorized = errors.New("graph: unauthorized")
 
 // GetMe resolves the current user via GET /graph/v1.0/me. The app
 // token from the request context is used as the Bearer credential.
@@ -14,7 +19,10 @@ func (c *Client) GetMe(ctx context.Context) (*libregraph.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	user, _, err := c.api.MeUserApi.GetOwnUser(authed).Execute()
+	user, httpResp, err := c.api.MeUserApi.GetOwnUser(authed).Execute()
+	if httpResp != nil && httpResp.StatusCode == http.StatusUnauthorized {
+		return nil, ErrUnauthorized
+	}
 	if err != nil {
 		return nil, fmt.Errorf("graph: GET /me: %w", err)
 	}
