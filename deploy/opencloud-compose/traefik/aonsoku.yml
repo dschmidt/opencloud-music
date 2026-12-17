@@ -1,0 +1,12 @@
+---
+# Traefik routes for Aonsoku, goes with ../frontend-aonsoku.yml
+services:
+  aonsoku:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.aonsoku.loadbalancer.server.port=8080"
+      - "traefik.http.routers.aonsoku.entrypoints=https"
+      - "traefik.http.routers.aonsoku.rule=Host(`${AONSOKU_DOMAIN:-aonsoku.opencloud.test}`)"
+      - "traefik.http.routers.aonsoku.${TRAEFIK_SERVICES_TLS_CONFIG:-tls=true}"
+      - "traefik.http.routers.aonsoku.service=aonsoku"
+      - "traefik.http.routers.aonsoku.middlewares=hsts-header"

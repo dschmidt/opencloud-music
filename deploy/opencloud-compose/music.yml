@@ -1,0 +1,33 @@
+---
+# OpenCloud Music module for https://github.com/opencloud-eu/opencloud-compose
+services:
+  music:
+    image: ${MUSIC_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-music}:${MUSIC_DOCKER_TAG:-latest}
+    user: ${OC_CONTAINER_UID_GID:-1000:1000}
+    networks:
+      opencloud-net:
+    environment:
+      OC_URL: https://${OC_DOMAIN:-cloud.opencloud.test}${TRAEFIK_PORT_HTTPS:+:}${TRAEFIK_PORT_HTTPS:-}
+      OC_INSECURE: "${INSECURE:-false}"
+      OC_LOG_LEVEL: ${LOG_LEVEL:-info}
+    logging:
+      driver: ${LOG_DRIVER:-local}
+    depends_on:
+      - opencloud
+    restart: always
+
+  # copies the web extension into the apps folder of OpenCloud on every start
+  music-web-install:
+    image: ${MUSIC_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-music}:${MUSIC_DOCKER_TAG:-latest}
+    entrypoint: ["/bin/sh", "-c", "rm -rf /apps/music && cp -r /web/apps/music /apps/music"]
+    network_mode: none
+    volumes:
+      - ${OC_APPS_DIR:-./config/opencloud/apps}:/apps
+    restart: "no"
+
+  opencloud:
+    depends_on:
+      music-web-install:
+        condition: service_completed_successfully
+        # OpenCloud reads the list of web apps only on startup
+        restart: true
