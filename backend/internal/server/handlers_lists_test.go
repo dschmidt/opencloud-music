@@ -1,4 +1,4 @@
-package subsonic
+package server
 
 import (
 	"encoding/json"
@@ -8,11 +8,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/go-chi/chi/v5"
-	"github.com/opencloud-eu/opencloud/pkg/log"
-
-	"github.com/opencloud-eu/opencloud-music/internal/graph"
 )
 
 func searchRouter(t *testing.T) http.Handler {
@@ -22,7 +17,7 @@ func searchRouter(t *testing.T) http.Handler {
 		Size            *int
 		SubAggregations []aggregation `json:"@libre.graph.subAggregations"`
 	}
-	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Requests []struct {
 				From, Size   int
@@ -45,15 +40,7 @@ func searchRouter(t *testing.T) http.Handler {
 		}
 		hits := []string{`{"resource":{"id":"1","name":"S1.mp3"}}`, `{"resource":{"id":"2","name":"S2.mp3"}}`, `{"resource":{"id":"3","name":"S3.mp3"}}`}
 		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[` + strings.Join(page(hits, req.From, req.Size), ",") + `]}]}]}`))
-	}))
-	t.Cleanup(opencloud.Close)
-
-	g, err := graph.New(opencloud.URL, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	router := chi.NewRouter()
-	Mount(router, NewServer(log.NopLogger(), g, nil))
+	})
 	return router
 }
 
@@ -120,7 +107,7 @@ func TestSearch3ZeroCounts(t *testing.T) {
 
 func TestNewestAlbums(t *testing.T) {
 	const albums, songs = 700, 1400 // two songs each, the last album is the newest
-	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Requests []struct {
 				From, Size     int
@@ -153,15 +140,7 @@ func TestNewestAlbums(t *testing.T) {
 			hits[i] = fmt.Sprintf(`{"resource":{"id":"%d","name":"S.mp3","audio":{"artist":"A","album":"Album %d"}}}`, i, albums-i/2)
 		}
 		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[` + strings.Join(page(hits, req.From, req.Size), ",") + `]}]}]}`))
-	}))
-	t.Cleanup(opencloud.Close)
-
-	g, err := graph.New(opencloud.URL, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	router := chi.NewRouter()
-	Mount(router, NewServer(log.NopLogger(), g, nil))
+	})
 
 	for params, want := range map[string][]string{
 		"&size=2":              {"Album 700", "Album 699"},
@@ -192,7 +171,7 @@ func TestRandomSongs(t *testing.T) {
 	const artists, songsPerArtist, untagged = 100, 100, 2000
 	library := artists*songsPerArtist + untagged
 	var from, withArtist, withoutArtist, start, end int
-	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Requests []struct {
 				From, Size         int
@@ -239,15 +218,7 @@ func TestRandomSongs(t *testing.T) {
 			end++
 		}
 		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[{"resource":{"id":"1","name":"S.mp3"}}]}]}]}`))
-	}))
-	t.Cleanup(opencloud.Close)
-
-	g, err := graph.New(opencloud.URL, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	router := chi.NewRouter()
-	Mount(router, NewServer(log.NopLogger(), g, nil))
+	})
 	play := func() {
 		for range 600 {
 			rec := httptest.NewRecorder()

@@ -1,0 +1,150 @@
+// Package opencloud talks to OpenCloud with the credentials of the incoming
+// request: to the Graph API, and over WebDAV for the files.
+package opencloud
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+
+	libregraph "github.com/opencloud-eu/libre-graph-api-go"
+	"github.com/opencloud-eu/opencloud/pkg/log"
+
+	"github.com/dschmidt/opencloud-music/internal/auth"
+)
+
+var (
+	// ErrUnauthorized is returned when OpenCloud rejects the credentials.
+	ErrUnauthorized = errors.New("opencloud: unauthorized")
+	// ErrNotFound is returned when there is no such item, or the user may not see it.
+	ErrNotFound = errors.New("opencloud: not found")
+)
+
+// Client sends requests to one OpenCloud.
+type Client struct {
+	http    *http.Client
+	baseURL string
+	logger  log.Logger
+}
+
+// New returns a client for the OpenCloud at baseURL. insecure accepts
+// self-signed certificates.
+func New(baseURL string, insecure bool, logger log.Logger) *Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	if insecure {
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // opt-in for dev
+	}
+	return &Client{
+		http:    &http.Client{Transport: transport},
+		baseURL: strings.TrimRight(baseURL, "/"),
+		logger:  logger,
+	}
+}
+
+// Username returns the name of the current user. It doesn't use libregraph.User,
+// which fails for properties that a newer OpenCloud adds.
+func (c *Client) Username(ctx context.Context) (string, error) {
+	var user struct{ OnPremisesSamAccountName string }
+	err := c.graph(ctx, http.MethodGet, "/v1.0/me", nil, &user)
+	return user.OnPremisesSamAccountName, err
+}
+
+// GetDriveItem returns the file with the given resource ID, which looks like
+// `<storage>$<space>!<item>`.
+func (c *Client) GetDriveItem(ctx context.Context, id string) (*libregraph.DriveItem, error) {
+	drive, _, ok := strings.Cut(id, "!")
+	if !ok || drive == "" {
+		return nil, ErrNotFound
+	}
+	item := &libregraph.DriveItem{}
+	return item, c.graph(ctx, http.MethodGet, "/v1.0/drives/"+url.PathEscape(drive)+"/items/"+url.PathEscape(id), nil, item)
+}
+
+// ServeFile answers r with the file that has the given resource ID. It forwards
+// range and conditional headers, so that players can seek and don't load
+// unchanged files again. query asks for something other than the file itself,
+// like a preview. An error means that nothing has been written to w yet.
+func (c *Client) ServeFile(w http.ResponseWriter, r *http.Request, id string, query url.Values) error {
+	if !strings.Contains(id, "!") {
+		return ErrNotFound
+	}
+	header := http.Header{}
+	copyHeaders(header, r.Header, "Range", "If-Range", "If-Modified-Since", "If-None-Match")
+	resp, err := c.do(r.Context(), http.MethodGet, "/dav/spaces/"+url.PathEscape(id)+"?"+query.Encode(), header, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	copyHeaders(w.Header(), resp.Header,
+		"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified")
+	w.WriteHeader(resp.StatusCode)
+	_, _ = io.Copy(w, resp.Body)
+	return nil
+}
+
+// graph calls the Graph API with in as the body, if there is one, and decodes
+// the answer into out.
+func (c *Client) graph(ctx context.Context, method, path string, in, out any) error {
+	var body io.Reader
+	if in != nil {
+		b, err := json.Marshal(in)
+		if err != nil {
+			return err
+		}
+		body = bytes.NewReader(b)
+	}
+	resp, err := c.do(ctx, method, "/graph"+path, http.Header{"Content-Type": {"application/json"}}, body)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return fmt.Errorf("opencloud: %s %s: %w", method, path, err)
+	}
+	return nil
+}
+
+func (c *Client) do(ctx context.Context, method, path string, header http.Header, body io.Reader) (*http.Response, error) {
+	creds, ok := auth.FromContext(ctx)
+	if !ok {
+		return nil, errors.New("opencloud: no credentials on the request")
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, body)
+	if err != nil {
+		return nil, err
+	}
+	req.Header = header
+	creds.Authorize(req)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("opencloud: %w", err)
+	}
+	switch resp.StatusCode {
+	case http.StatusOK, http.StatusPartialContent, http.StatusNotModified, http.StatusRequestedRangeNotSatisfiable:
+		return resp, nil
+	}
+	_ = resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusUnauthorized:
+		return nil, ErrUnauthorized
+	case http.StatusNotFound:
+		return nil, ErrNotFound
+	}
+	return nil, fmt.Errorf("opencloud: %s %s: %s", method, path, resp.Status)
+}
+
+func copyHeaders(dst, src http.Header, names ...string) {
+	for _, name := range names {
+		if v := src.Get(name); v != "" {
+			dst.Set(name, v)
+		}
+	}
+}

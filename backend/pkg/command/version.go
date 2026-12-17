@@ -3,8 +3,8 @@ package command
 import (
 	"fmt"
 
-	"github.com/opencloud-eu/opencloud-music/pkg/config"
-	"github.com/opencloud-eu/opencloud-music/pkg/version"
+	"github.com/dschmidt/opencloud-music/pkg/config"
+	"github.com/dschmidt/opencloud-music/pkg/version"
 	"github.com/spf13/cobra"
 )
 

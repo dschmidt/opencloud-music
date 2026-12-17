@@ -111,3 +111,17 @@ The ones you are most likely to need, for both ways (see
 | `OC_URL` | Base URL of your OpenCloud. The service has to be able to reach it. | `https://host.docker.internal:9200` |
 | `OC_INSECURE` | Skip TLS verification, for self-signed certificates. | `false` |
 | `MUSIC_LOG_LEVEL` | `panic`, `fatal`, `error`, `warn`, `info`, `debug` or `trace`. | `info` |
+
+## Health and metrics
+
+A debug server tells whether the service is healthy. It listens on
+`127.0.0.1:9268`, so only inside the container, unless you set `MUSIC_DEBUG_ADDR`.
+
+| Path | Answer |
+|---|---|
+| `/healthz`, `/readyz` | `200` while the service answers requests |
+| `/metrics` | Prometheus metrics of the Go runtime. With `MUSIC_DEBUG_TOKEN` set, they need the header `Authorization: Bearer <token>`. |
+
+`opencloud-music health` asks `/healthz` and fails if the service is not healthy.
+The image uses it as its health check, so `docker ps` shows the state of the
+container.

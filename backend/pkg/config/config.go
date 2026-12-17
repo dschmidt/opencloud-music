@@ -17,11 +17,6 @@ type Config struct {
 
 	HTTP HTTP `yaml:"http"`
 
-	// OpenCloud API configuration. The music service is a pure HTTP client:
-	// it authenticates against OpenCloud's Graph API by forwarding the
-	// user's HTTP Basic credentials (username + app token) from the
-	// Subsonic request, and streams audio bytes via WebDAV. No CS3/Reva
-	// gateway, no OIDC exchange.
 	OpenCloud OpenCloud `yaml:"opencloud"`
 
 	Context context.Context `yaml:"-"`
@@ -42,11 +37,8 @@ type Debug struct {
 
 // HTTP defines the available http configuration.
 type HTTP struct {
-	Addr      string                `yaml:"addr" env:"MUSIC_HTTP_ADDR" desc:"The bind address of the HTTP service."`
-	Namespace string                `yaml:"-"`
-	Root      string                `yaml:"root" env:"MUSIC_HTTP_ROOT" desc:"Subdirectory that serves as the root for this HTTP service."`
-	CORS      CORS                  `yaml:"cors"`
-	TLS       shared.HTTPServiceTLS `yaml:"tls"`
+	Addr string `yaml:"addr" env:"MUSIC_HTTP_ADDR" desc:"The bind address of the HTTP service."`
+	CORS CORS   `yaml:"cors"`
 }
 
 // CORS defines the available cors configuration.
@@ -57,10 +49,7 @@ type CORS struct {
 	AllowCredentials bool     `yaml:"allow_credentials" env:"OC_CORS_ALLOW_CREDENTIALS;MUSIC_CORS_ALLOW_CREDENTIALS"`
 }
 
-// OpenCloud holds the URLs and TLS settings for talking to the OpenCloud
-// Graph API and WebDAV endpoints. URL is used for both by default;
-// InternalURL, if set, overrides for service-to-service traffic inside the
-// cluster.
+// OpenCloud defines how to reach OpenCloud.
 type OpenCloud struct {
 	URL         string `yaml:"url" env:"OC_URL;MUSIC_OPENCLOUD_URL" desc:"Base URL of the OpenCloud instance (used for Graph API and WebDAV calls)."`
 	InternalURL string `yaml:"internal_url" env:"OC_INTERNAL_URL;MUSIC_OPENCLOUD_INTERNAL_URL" desc:"Optional internal URL used for service-to-service traffic (defaults to URL)."`

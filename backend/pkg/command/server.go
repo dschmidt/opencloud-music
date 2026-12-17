@@ -16,12 +16,12 @@ import (
 	"github.com/opencloud-eu/opencloud/pkg/runner"
 	"github.com/spf13/cobra"
 
-	"github.com/opencloud-eu/opencloud-music/internal/graph"
-	"github.com/opencloud-eu/opencloud-music/internal/stream"
-	"github.com/opencloud-eu/opencloud-music/internal/subsonic"
-	"github.com/opencloud-eu/opencloud-music/pkg/config"
-	"github.com/opencloud-eu/opencloud-music/pkg/config/parser"
-	"github.com/opencloud-eu/opencloud-music/pkg/version"
+	"github.com/dschmidt/opencloud-music/internal/debug"
+	"github.com/dschmidt/opencloud-music/internal/opencloud"
+	"github.com/dschmidt/opencloud-music/internal/server"
+	"github.com/dschmidt/opencloud-music/pkg/config"
+	"github.com/dschmidt/opencloud-music/pkg/config/parser"
+	"github.com/dschmidt/opencloud-music/pkg/version"
 )
 
 // Server is the entrypoint for the server command.
@@ -44,15 +44,9 @@ func Server(cfg *config.Config) *cobra.Command {
 
 			openCloudURL := cmp.Or(cfg.OpenCloud.InternalURL, cfg.OpenCloud.URL)
 
-			graphClient, err := graph.New(openCloudURL, cfg.OpenCloud.Insecure)
-			if err != nil {
-				return fmt.Errorf("graph client: %w", err)
-			}
-			graphClient.SetLogger(logger)
-			streamProxy := stream.New(openCloudURL, cfg.OpenCloud.Insecure)
+			client := opencloud.New(openCloudURL, cfg.OpenCloud.Insecure, logger)
 
-			mux := chi.NewMux()
-			mux.Use(
+			middlewares := chi.Chain(
 				chimiddleware.RequestID,
 				middleware.Version(cfg.Service.Name, version.String),
 				middleware.Logger(logger),
@@ -65,23 +59,14 @@ func Server(cfg *config.Config) *cobra.Command {
 				),
 			)
 
-			srv := subsonic.NewServer(logger, graphClient, streamProxy)
-			// Subsonic clients (Symfonium, play:Sub, …) point at the
-			// service directly on /rest/*. The OpenCloud web UI hits
-			// us through the reverse proxy at /api/music/rest/*, so
-			// mount the same handlers under that prefix too.
-			subsonic.Mount(mux, srv)
-			mux.Route("/api/music", func(r chi.Router) {
-				subsonic.Mount(r, srv)
-			})
-
-			server := &stdhttp.Server{
+			httpServer := &stdhttp.Server{
 				Addr:    cfg.HTTP.Addr,
-				Handler: mux,
+				Handler: middlewares.Handler(server.NewHandler(client, logger)),
 			}
 
 			gr := runner.NewGroup()
-			gr.Add(runner.NewGolangHttpServerRunner(cfg.Service.Name+".http", server))
+			gr.Add(runner.NewGolangHttpServerRunner(cfg.Service.Name+".http", httpServer))
+			gr.Add(runner.NewGolangHttpServerRunner(cfg.Service.Name+".debug", debug.NewServer(ctx, cfg, logger)))
 
 			logger.Info().
 				Str("addr", cfg.HTTP.Addr).

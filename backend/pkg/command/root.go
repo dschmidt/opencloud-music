@@ -3,7 +3,7 @@ package command
 import (
 	"os"
 
-	"github.com/opencloud-eu/opencloud-music/pkg/config"
+	"github.com/dschmidt/opencloud-music/pkg/config"
 	"github.com/opencloud-eu/opencloud/pkg/clihelper"
 	"github.com/spf13/cobra"
 )
