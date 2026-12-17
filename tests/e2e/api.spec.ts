@@ -13,6 +13,14 @@ test('rejects a wrong app token', async ({ request }) => {
   expect(error.code).toBe(40)
 })
 
+test('has no albums in lists that need plays, ratings or stars', async ({ request }) => {
+  for (const type of ['frequent', 'highest', 'starred']) {
+    const { status, albumList2 } = await subsonic(request, 'getAlbumList2', { type })
+    expect(status, type).toBe('ok')
+    expect(albumList2.album, type).toEqual([])
+  }
+})
+
 test('lists the album with its tags', async ({ request }) => {
   const album = await testAlbum(request)
   expect(album).toMatchObject({ name: 'Test Album', artist: 'Test Artist', songCount: 3 })
