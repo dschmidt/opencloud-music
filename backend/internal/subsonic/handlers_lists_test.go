@@ -106,3 +106,16 @@ func TestSearch3Offsets(t *testing.T) {
 		}
 	}
 }
+
+func TestSearch3ZeroCounts(t *testing.T) {
+	router := searchRouter(t)
+	for params, want := range map[string]searchResult{
+		"&artistCount=0&albumCount=0": {Songs: []string{"1", "2", "3"}},
+		"&artistCount=0&songCount=0":  {Albums: []string{"A1", "A2", "B1"}},
+		"&albumCount=0&songCount=0":   {Artists: []string{"A", "B"}},
+	} {
+		if got := search3(t, router, params); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: got %v, want %v", params, got, want)
+		}
+	}
+}
