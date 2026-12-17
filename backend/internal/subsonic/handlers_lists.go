@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 
@@ -39,7 +40,7 @@ func albumEntry(artist, album string, songCount int64, durationSeconds int64) mo
 //     byYear: computed from a single nested aggregation
 //     (audio.artist → audio.album → sum(audio.duration)), no per-track
 //     data fetched.
-//   - newest / recent: the same albums, ordered by driveItem mtime.
+//   - newest / recent: the same albums, ordered by their last changed song.
 //
 // Everything else returns an empty list rather than an error so
 // clients don't flag the server as broken.
@@ -110,13 +111,15 @@ type albumRow struct {
 	artist, album   string
 	songCount       int64
 	durationSeconds int64
+	changed         time.Time
 }
 
 func (s *Server) albumList(ctx context.Context, query, listType string, offset, size int) ([]model.AlbumID3, error) {
-	// Aggregate: terms(audio.artist) → terms(audio.album) → sum(duration).
+	// Aggregate: terms(audio.artist) → terms(audio.album) → sum(duration), max(lastModifiedDateTime).
 	artistOpt := buildAggregation("audio.artist",
 		buildAggregation("audio.album",
 			buildMetric("audio.duration", "sum"),
+			buildMetric("lastModifiedDateTime", "max"),
 		),
 	)
 	aggs, err := s.graph.SearchAggregateWithOptions(ctx, query,
@@ -144,18 +147,16 @@ func (s *Server) albumList(ctx context.Context, query, listType string, offset, 
 					if album == "" {
 						continue
 					}
-					d := int64(0)
+					row := albumRow{artist: artist, album: album, songCount: derefInt64(albumBucket.Count)}
 					for _, m := range albumBucket.LibreGraphSubAggregations {
-						if m.Field != nil && *m.Field == "audio.duration" && m.LibreGraphMetric != nil && m.LibreGraphMetric.Value != nil {
-							d = int64(*m.LibreGraphMetric.Value / 1000)
+						switch metric := m.GetLibreGraphMetric(); m.GetField() {
+						case "audio.duration":
+							row.durationSeconds = int64(metric.GetValue() / 1000)
+						case "lastModifiedDateTime":
+							row.changed = metric.GetDateTimeValue()
 						}
 					}
-					all = append(all, albumRow{
-						artist:          artist,
-						album:           album,
-						songCount:       derefInt64(albumBucket.Count),
-						durationSeconds: d,
-					})
+					all = append(all, row)
 				}
 			}
 		}
@@ -163,9 +164,7 @@ func (s *Server) albumList(ctx context.Context, query, listType string, offset, 
 
 	switch listType {
 	case "newest", "recent":
-		if all, err = s.newestFirst(ctx, query, all, offset+size); err != nil {
-			return nil, err
-		}
+		sort.SliceStable(all, func(i, j int) bool { return all[i].changed.After(all[j].changed) })
 	case "random":
 		rand.Shuffle(len(all), func(i, j int) { all[i], all[j] = all[j], all[i] })
 	case "alphabeticalByName":
@@ -190,42 +189,6 @@ func (s *Server) albumList(ctx context.Context, query, listType string, offset, 
 	out := make([]model.AlbumID3, 0, len(all))
 	for _, a := range all {
 		out = append(out, albumEntry(a.artist, a.album, a.songCount, a.durationSeconds))
-	}
-	return out, nil
-}
-
-// newestFirst moves the albums with the latest files to the front, until the
-// first `want` places are filled.
-func (s *Server) newestFirst(ctx context.Context, query string, albums []albumRow, want int) ([]albumRow, error) {
-	type key struct{ artist, album string }
-	rest := make(map[key]albumRow, len(albums))
-	for _, a := range albums {
-		rest[key{a.artist, a.album}] = a
-	}
-	out := make([]albumRow, 0, len(albums))
-	for from := int32(0); from < maxHits && len(out) < want && len(rest) > 0; from += hitsPage {
-		hits, err := s.graph.SearchHits(ctx, query, from, hitsPage, "-lastModifiedDateTime")
-		if err != nil {
-			return nil, err
-		}
-		for _, h := range hits.Hits {
-			if h.Resource == nil {
-				continue
-			}
-			artist, album := albumKeyFromSong(h.Resource)
-			if a, ok := rest[key{artist, album}]; ok {
-				out = append(out, a)
-				delete(rest, key{artist, album})
-			}
-		}
-		if len(hits.Hits) < hitsPage {
-			break
-		}
-	}
-	for _, a := range albums {
-		if _, ok := rest[key{a.artist, a.album}]; ok {
-			out = append(out, a)
-		}
 	}
 	return out, nil
 }
