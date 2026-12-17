@@ -5,6 +5,8 @@ title: API support
 
 # API support
 
+Answers are XML, or JSON with `f=json`, as in the Subsonic specification.
+
 ## Working
 
 | Area | Endpoints |

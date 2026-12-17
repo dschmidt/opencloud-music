@@ -55,13 +55,13 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params mo
 	switch string(params.Type) {
 	case "byGenre":
 		if params.Genre == nil || *params.Genre == "" {
-			proto.WriteError(w, proto.ErrMissingParam, "genre is required for byGenre")
+			proto.WriteError(w, r, proto.ErrMissingParam, "genre is required for byGenre")
 			return
 		}
 		query += " AND audio.genre:" + quote(*params.Genre)
 	case "byYear":
 		if params.FromYear == nil || params.ToYear == nil {
-			proto.WriteError(w, proto.ErrMissingParam, "fromYear and toYear are required for byYear")
+			proto.WriteError(w, r, proto.ErrMissingParam, "fromYear and toYear are required for byYear")
 			return
 		}
 		// Subsonic allows fromYear > toYear (descending order); the
@@ -72,7 +72,7 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params mo
 		}
 		query += " AND audio.year>=" + strconv.Itoa(lo) + " AND audio.year<=" + strconv.Itoa(hi)
 	case "frequent", "highest", "starred":
-		writeAlbumList2(w, []model.AlbumID3{})
+		writeAlbumList2(w, r, []model.AlbumID3{})
 		return
 	}
 
@@ -82,11 +82,11 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params mo
 		return
 	}
 
-	writeAlbumList2(w, out)
+	writeAlbumList2(w, r, out)
 }
 
-func writeAlbumList2(w http.ResponseWriter, albums []model.AlbumID3) {
-	proto.WriteResponse(w, model.GetAlbumList2SuccessResponse{
+func writeAlbumList2(w http.ResponseWriter, r *http.Request, albums []model.AlbumID3) {
+	proto.WriteResponse(w, r, model.GetAlbumList2SuccessResponse{
 		Status:        model.GetAlbumList2SuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -260,7 +260,7 @@ func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params m
 	for _, it := range items {
 		songs = append(songs, driveItemToChild(it))
 	}
-	proto.WriteResponse(w, model.GetRandomSongsSuccessResponse{
+	proto.WriteResponse(w, r, model.GetRandomSongsSuccessResponse{
 		Status:        model.GetRandomSongsSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -348,7 +348,7 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 		}
 		songs = append(songs, driveItemToChild(h.Resource))
 	}
-	proto.WriteResponse(w, model.GetSongsByGenreSuccessResponse{
+	proto.WriteResponse(w, r, model.GetSongsByGenreSuccessResponse{
 		Status:        model.GetSongsByGenreSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -462,7 +462,7 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 		songs = append(songs, driveItemToChild(h.Resource))
 	}
 
-	proto.WriteResponse(w, model.Search3SuccessResponse{
+	proto.WriteResponse(w, r, model.Search3SuccessResponse{
 		Status:        model.Search3SuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,

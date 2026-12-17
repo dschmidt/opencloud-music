@@ -33,11 +33,11 @@ func quote(s string) string {
 func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, graph.ErrUnauthorized):
-		proto.WriteError(w, proto.ErrBadCredentials, "wrong username or app token")
+		proto.WriteError(w, r, proto.ErrBadCredentials, "wrong username or app token")
 	case errors.Is(err, graph.ErrNotFound):
-		proto.WriteError(w, proto.ErrNotFound, "not found")
+		proto.WriteError(w, r, proto.ErrNotFound, "not found")
 	default:
 		s.logger.Warn().Err(err).Str("path", r.URL.Path).Msg("request failed")
-		proto.WriteError(w, proto.ErrGeneric, "OpenCloud did not answer as expected")
+		proto.WriteError(w, r, proto.ErrGeneric, "OpenCloud did not answer as expected")
 	}
 }

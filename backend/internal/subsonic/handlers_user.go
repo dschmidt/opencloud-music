@@ -20,7 +20,7 @@ func (s *Server) TokenInfo(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, r, err)
 		return
 	}
-	proto.WriteResponse(w, model.GetTokenInfoSuccessResponse{
+	proto.WriteResponse(w, r, model.GetTokenInfoSuccessResponse{
 		Status:        model.GetTokenInfoSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -48,10 +48,10 @@ func (s *Server) GetUser(w http.ResponseWriter, r *http.Request, params model.Ge
 	// answered with 50 ("not authorized") rather than trying to map
 	// Subsonic-admin onto OpenCloud ACLs.
 	if params.Username != "" && params.Username != user.OnPremisesSamAccountName {
-		proto.WriteError(w, proto.ErrNotAuthorized, "only self-lookup supported")
+		proto.WriteError(w, r, proto.ErrNotAuthorized, "only self-lookup supported")
 		return
 	}
-	proto.WriteResponse(w, model.GetUserSuccessResponse{
+	proto.WriteResponse(w, r, model.GetUserSuccessResponse{
 		Status:        model.GetUserSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
