@@ -34,16 +34,8 @@ func albumEntry(artist, album string, songCount int64, durationSeconds int64) mo
 	}
 }
 
-// GetAlbumList2 implements a subset of the `type` values:
-//
-//   - random / alphabeticalByName / alphabeticalByArtist / byGenre /
-//     byYear: computed from a single nested aggregation
-//     (audio.artist → audio.album → sum(audio.duration)), no per-track
-//     data fetched.
-//   - newest / recent: the same albums, ordered by driveItem mtime.
-//
-// Everything else returns an empty list rather than an error so
-// clients don't flag the server as broken.
+// GetAlbumList2 lists albums in the requested order. Lists that need plays,
+// ratings or stars are empty, OpenCloud Music doesn't store any.
 //
 // (GET /rest/getAlbumList2)
 func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params model.GetAlbumList2Params) {
@@ -82,6 +74,9 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params mo
 			lo, hi = hi, lo
 		}
 		query += " AND audio.year>=" + strconv.Itoa(lo) + " AND audio.year<=" + strconv.Itoa(hi)
+	case "frequent", "highest", "starred":
+		writeAlbumList2(w, []model.AlbumID3{})
+		return
 	}
 
 	out, err := s.albumList(r.Context(), query, string(params.Type), offset, size)
@@ -91,13 +86,17 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params mo
 		return
 	}
 
+	writeAlbumList2(w, out)
+}
+
+func writeAlbumList2(w http.ResponseWriter, albums []model.AlbumID3) {
 	proto.WriteResponse(w, model.GetAlbumList2SuccessResponse{
 		Status:        model.GetAlbumList2SuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
 		ServerVersion: proto.ServerVersion,
 		OpenSubsonic:  true,
-		AlbumList2:    model.AlbumList2{Album: ptr(out)},
+		AlbumList2:    model.AlbumList2{Album: ptr(albums)},
 	})
 }
 

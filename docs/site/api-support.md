@@ -17,7 +17,8 @@ title: API support
 | System | `ping`, `tokenInfo`, `getUser`, `getOpenSubsonicExtensions`, `getLicense` |
 
 `getAlbumList2` supports the types `newest`, `recent`, `random`,
-`alphabeticalByName`, `alphabeticalByArtist`, `byGenre` and `byYear`.
+`alphabeticalByName`, `alphabeticalByArtist`, `byGenre` and `byYear`. The lists
+`frequent`, `highest` and `starred` are always empty.
 
 ## Stubbed
 
