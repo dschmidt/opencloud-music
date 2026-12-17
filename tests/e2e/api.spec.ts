@@ -8,9 +8,11 @@ const testAlbum = async (request, name = 'Test Album') => {
 }
 
 test('rejects a wrong app token', async ({ request }) => {
-  const { status, error } = await subsonic(request, 'ping', { p: 'wrong' })
-  expect(status).toBe('failed')
-  expect(error.code).toBe(40)
+  for (const endpoint of ['ping', 'tokenInfo', 'getArtists', 'getRandomSongs', 'search3']) {
+    const { status, error } = await subsonic(request, endpoint, { p: 'wrong' })
+    expect(status, endpoint).toBe('failed')
+    expect(error.code, endpoint).toBe(40)
+  }
 })
 
 test('has no albums in lists that need plays, ratings or stars', async ({ request }) => {

@@ -11,7 +11,6 @@ import (
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 
-	"github.com/opencloud-eu/opencloud-music/internal/auth"
 	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
@@ -48,17 +47,6 @@ func buildMetric(field, kind string) libregraph.AggregationOption {
 	return *opt
 }
 
-// requireAuth is the shared guard for every browsing endpoint. Returns
-// true when the caller has credentials on context; otherwise emits
-// error 10 and returns false.
-func (s *Server) requireAuth(w http.ResponseWriter, r *http.Request) bool {
-	if _, ok := auth.FromContext(r.Context()); ok {
-		return true
-	}
-	proto.WriteError(w, proto.ErrMissingParam, "u (username) and p (app token) are required")
-	return false
-}
-
 // GetMusicFolders exposes a single, merged logical folder covering every
 // drive the user has access to. Subsonic clients treat `musicFolderId`
 // as an optional filter; since we merge spaces anyway it is ignored by
@@ -66,9 +54,6 @@ func (s *Server) requireAuth(w http.ResponseWriter, r *http.Request) bool {
 //
 // (GET /rest/getMusicFolders)
 func (s *Server) GetMusicFolders(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAuth(w, r) {
-		return
-	}
 	proto.WriteResponse(w, model.GetMusicFoldersSuccessResponse{
 		Status:        model.GetMusicFoldersSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
@@ -105,9 +90,6 @@ func artistIndexKey(name string) string {
 //
 // (GET /rest/getArtists)
 func (s *Server) GetArtists(w http.ResponseWriter, r *http.Request, _ model.GetArtistsParams) {
-	if !s.requireAuth(w, r) {
-		return
-	}
 	// One aggregation on audio.artist with nested sub-aggregations
 	// for the distinct albums and the sum of track durations. Single
 	// Graph round trip produces everything the Subsonic response
@@ -119,8 +101,7 @@ func (s *Server) GetArtists(w http.ResponseWriter, r *http.Request, _ model.GetA
 	aggs, err := s.graph.SearchAggregateWithOptions(r.Context(), kqlAudio,
 		[]libregraph.AggregationOption{artistOpt})
 	if err != nil {
-		s.logger.Warn().Err(err).Msg("getArtists: aggregate failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to list artists")
+		s.writeError(w, r, err)
 		return
 	}
 	grouped := map[string][]model.ArtistID3{}
@@ -182,16 +163,9 @@ func (s *Server) GetArtists(w http.ResponseWriter, r *http.Request, _ model.GetA
 //
 // (GET /rest/getArtist)
 func (s *Server) GetArtist(w http.ResponseWriter, r *http.Request, params model.GetArtistParams) {
-	if !s.requireAuth(w, r) {
-		return
-	}
-	if params.Id == "" {
-		proto.WriteError(w, proto.ErrMissingParam, "id is required")
-		return
-	}
 	name, err := decodeArtistID(params.Id)
 	if err != nil {
-		proto.WriteError(w, proto.ErrNotFound, "artist not found")
+		s.writeError(w, r, err)
 		return
 	}
 	// Single aggregation: group tracks by audio.album, sum
@@ -204,8 +178,7 @@ func (s *Server) GetArtist(w http.ResponseWriter, r *http.Request, params model.
 	req.AggregationFilters = []string{graph.Exactly("audio.artist", name)}
 	found, err := s.graph.Search(r.Context(), req)
 	if err != nil {
-		s.logger.Warn().Err(err).Str("artist", name).Msg("getArtist: aggregate failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to list albums")
+		s.writeError(w, r, err)
 		return
 	}
 	albums := make([]model.AlbumID3, 0)
@@ -250,24 +223,16 @@ func (s *Server) GetArtist(w http.ResponseWriter, r *http.Request, params model.
 //
 // (GET /rest/getAlbum)
 func (s *Server) GetAlbum(w http.ResponseWriter, r *http.Request, params model.GetAlbumParams) {
-	if !s.requireAuth(w, r) {
-		return
-	}
-	if params.Id == "" {
-		proto.WriteError(w, proto.ErrMissingParam, "id is required")
-		return
-	}
 	artist, album, err := decodeAlbumID(params.Id)
 	if err != nil {
-		proto.WriteError(w, proto.ErrNotFound, "album not found")
+		s.writeError(w, r, err)
 		return
 	}
 	req := graph.NewRequest(kqlAudio, 0, 500)
 	req.AggregationFilters = []string{graph.Exactly("audio.artist", artist), graph.Exactly("audio.album", album)}
 	hits, err := s.graph.Search(r.Context(), req)
 	if err != nil {
-		s.logger.Warn().Err(err).Str("album", album).Msg("getAlbum: search failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to list album tracks")
+		s.writeError(w, r, err)
 		return
 	}
 
@@ -316,17 +281,13 @@ func (s *Server) GetAlbum(w http.ResponseWriter, r *http.Request, params model.G
 //
 // (GET /rest/getGenres)
 func (s *Server) GetGenres(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAuth(w, r) {
-		return
-	}
 	genreOpt := buildAggregation("audio.genre",
 		buildAggregation("audio.album"),
 	)
 	aggs, err := s.graph.SearchAggregateWithOptions(r.Context(), kqlAudio,
 		[]libregraph.AggregationOption{genreOpt})
 	if err != nil {
-		s.logger.Warn().Err(err).Msg("getGenres: aggregate failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to list genres")
+		s.writeError(w, r, err)
 		return
 	}
 	var genres []model.Genre
@@ -420,21 +381,9 @@ func derefInt64(p *int64) int64 {
 //
 // (GET /rest/getSong)
 func (s *Server) GetSong(w http.ResponseWriter, r *http.Request, params model.GetSongParams) {
-	if !s.requireAuth(w, r) {
-		return
-	}
-	if params.Id == "" {
-		proto.WriteError(w, proto.ErrMissingParam, "id is required")
-		return
-	}
-	item, err := s.resolveSong(r, params.Id)
+	item, err := s.graph.GetDriveItem(r.Context(), params.Id)
 	if err != nil {
-		s.logger.Warn().Err(err).Str("id", params.Id).Msg("getSong: lookup failed")
-		proto.WriteError(w, proto.ErrGeneric, "failed to resolve song")
-		return
-	}
-	if item == nil {
-		proto.WriteError(w, proto.ErrNotFound, "song not found")
+		s.writeError(w, r, err)
 		return
 	}
 	proto.WriteResponse(w, model.GetSongSuccessResponse{

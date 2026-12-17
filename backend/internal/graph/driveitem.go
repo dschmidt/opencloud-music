@@ -31,7 +31,7 @@ import (
 func (c *Client) GetDriveItem(ctx context.Context, resourceID string) (*libregraph.DriveItem, error) {
 	driveID, _, ok := splitResourceID(resourceID)
 	if !ok {
-		return nil, fmt.Errorf("graph: malformed driveItem id: %q", resourceID)
+		return nil, ErrNotFound
 	}
 	creds, ok := auth.FromContext(ctx)
 	if !ok {
@@ -52,7 +52,13 @@ func (c *Client) GetDriveItem(ctx context.Context, resourceID string) (*libregra
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusUnauthorized:
+		return nil, ErrUnauthorized
+	case http.StatusNotFound:
+		return nil, ErrNotFound
+	default:
 		return nil, fmt.Errorf("graph: GET %s: %s", path, resp.Status)
 	}
 	var item libregraph.DriveItem

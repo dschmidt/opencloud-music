@@ -54,7 +54,10 @@ func TestServeFiles(t *testing.T) {
 		"cover by POST":   {"POST", "getCoverArt", song, "32", "right", "", 200, "file preview=1&x=32&y=32"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			values := url.Values{"f": {"json"}, "u": {"alan"}, "p": {tc.password}, "id": {tc.id}}
+			values := url.Values{"f": {"json"}, "u": {"alan"}, "p": {tc.password}}
+			if tc.id != "" {
+				values.Set("id", tc.id)
+			}
 			if tc.size != "" {
 				values.Set("size", tc.size)
 			}
