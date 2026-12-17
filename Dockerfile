@@ -14,7 +14,10 @@ RUN test -f internal/subsonic/model/generated.go || { \
   echo "Run 'make generate' on the host before docker build."; \
   exit 1; }
 
-RUN CGO_ENABLED=0 go build -o /opencloud-music ./cmd/music
+ARG VERSION=0.0.0-dev
+RUN CGO_ENABLED=0 go build \
+  -ldflags "-X github.com/opencloud-eu/opencloud-music/pkg/version.String=$VERSION" \
+  -o /opencloud-music ./cmd/music
 
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 COPY --from=builder /opencloud-music /usr/local/bin/opencloud-music

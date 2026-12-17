@@ -13,6 +13,7 @@ import (
 	"net/http"
 
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
+	"github.com/opencloud-eu/opencloud-music/pkg/version"
 )
 
 // Subsonic protocol constants advertised in every response envelope.
@@ -20,10 +21,12 @@ import (
 // exposing them here (rather than tucking them into the handler
 // package) lets non-handler code fill in the envelope too.
 const (
-	APIVersion    = "1.16.1"
-	ServerType    = "opencloud-music"
-	ServerVersion = "0.1.0"
+	APIVersion = "1.16.1"
+	ServerType = "opencloud-music"
 )
+
+// ServerVersion is the version of this service in every response envelope.
+var ServerVersion = version.String
 
 // Subsonic error codes (see
 // https://opensubsonic.netlify.app/docs/responses/error/). Every failure

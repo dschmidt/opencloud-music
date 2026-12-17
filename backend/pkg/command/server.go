@@ -13,7 +13,6 @@ import (
 	"github.com/opencloud-eu/opencloud/pkg/log"
 	"github.com/opencloud-eu/opencloud/pkg/middleware"
 	"github.com/opencloud-eu/opencloud/pkg/runner"
-	"github.com/opencloud-eu/opencloud/pkg/version"
 	"github.com/spf13/cobra"
 
 	"github.com/opencloud-eu/opencloud-music/internal/auth"
@@ -22,6 +21,7 @@ import (
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic"
 	"github.com/opencloud-eu/opencloud-music/pkg/config"
 	"github.com/opencloud-eu/opencloud-music/pkg/config/parser"
+	"github.com/opencloud-eu/opencloud-music/pkg/version"
 )
 
 // Server is the entrypoint for the server command.
@@ -61,7 +61,7 @@ func Server(cfg *config.Config) *cobra.Command {
 			mux := chi.NewMux()
 			mux.Use(
 				chimiddleware.RequestID,
-				middleware.Version(cfg.Service.Name, version.GetString()),
+				middleware.Version(cfg.Service.Name, version.String),
 				middleware.Logger(logger),
 				middleware.Cors(
 					cors.Logger(logger),
