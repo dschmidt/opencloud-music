@@ -14,8 +14,9 @@ func p32(v int32) *int32 { return &v }
 // SearchHits runs a KQL search query against OpenCloud and returns the
 // underlying hits container (if any). Callers pass the full query
 // string (e.g. `mediatype:audio AND audio.albumArtist:"Pink Floyd"`);
-// paging is controlled through `from` and `size`.
-func (c *Client) SearchHits(ctx context.Context, query string, from, size int32) (*libregraph.SearchHitsContainer, error) {
+// paging is controlled through `from` and `size`. Without sortBy fields
+// (ascending, e.g. "audio.disc", "audio.track") the order is arbitrary.
+func (c *Client) SearchHits(ctx context.Context, query string, from, size int32, sortBy ...string) (*libregraph.SearchHitsContainer, error) {
 	authed, err := c.authCtx(ctx)
 	if err != nil {
 		return nil, err
@@ -23,6 +24,9 @@ func (c *Client) SearchHits(ctx context.Context, query string, from, size int32)
 	req := libregraph.NewSearchRequest([]string{"driveItem"}, *libregraph.NewSearchQuery(query))
 	req.From = p32(from)
 	req.Size = p32(size)
+	for _, field := range sortBy {
+		req.SortProperties = append(req.SortProperties, *libregraph.NewSortProperty(field))
+	}
 	body := libregraph.NewSearchQueryRequest([]libregraph.SearchRequest{*req})
 
 	resp, httpResp, err := c.api.SearchApi.SearchQuery(authed).SearchQueryRequest(*body).Execute()
