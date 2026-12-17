@@ -10,6 +10,8 @@ export default async function setup(config: FullConfig) {
   const anonymous = await request.newContext({ baseURL, ignoreHTTPSErrors: true })
   for (const [path, answer] of [
     ['/status.php', 'productversion'],
+    ['/config.json', 'openIdConnect'],
+    ['/.well-known/openid-configuration', 'authorization_endpoint'],
     ['/rest/ping?f=json', 'opencloud-music']
   ]) {
     await expect
