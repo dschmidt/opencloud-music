@@ -1,4 +1,4 @@
-# Local stack for development and acceptance tests. The modules from
+# Local stack for development and E2E tests. The modules from
 # deployments/opencloud-compose are added through COMPOSE_FILE in .env, so services,
 # networks and middlewares are named as in opencloud-compose.
 services:

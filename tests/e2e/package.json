@@ -1,5 +1,5 @@
 {
-  "name": "opencloud-music-acceptance",
+  "name": "opencloud-music-e2e",
   "private": true,
   "license": "AGPL-3.0",
   "type": "module",
