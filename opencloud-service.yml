@@ -18,8 +18,7 @@ site:
   wordmark_dark: docs/site/wordmark-dark.svg
   tagline: Music extension for OpenCloud
   # Overlay pages for the generated site. intro.md replaces the stock
-  # overview page. Kept out of docs/ itself so docs/agents/ and docs/adr/
-  # are not published.
+  # overview page.
   docs_dir: docs/site
 
 pins:
