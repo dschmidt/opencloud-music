@@ -442,16 +442,9 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 	if !s.requireAuth(w, r) {
 		return
 	}
-	artistCount, albumCount, songCount := 20, 20, 20
-	if params.ArtistCount != nil {
-		artistCount = *params.ArtistCount
-	}
-	if params.AlbumCount != nil {
-		albumCount = *params.AlbumCount
-	}
-	if params.SongCount != nil {
-		songCount = *params.SongCount
-	}
+	artistCount, artistOffset := pageParam(params.ArtistCount, 20), pageParam(params.ArtistOffset, 0)
+	albumCount, albumOffset := pageParam(params.AlbumCount, 20), pageParam(params.AlbumOffset, 0)
+	songCount, songOffset := pageParam(params.SongCount, 20), pageParam(params.SongOffset, 0)
 
 	q := strings.TrimSpace(params.Query)
 	query := kqlAudio
@@ -468,9 +461,11 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 
 	// Nested aggregation: terms(audio.artist) -> terms(audio.album)
 	// -> sum(audio.duration). Gives us correct albumCount per artist
-	// and total runtime per album in one round trip.
-	artistOpt := buildAggregation("audio.artist", int32(artistCount),
-		buildAggregation("audio.album", int32(albumCount),
+	// and total runtime per album in one round trip. Aggregations have no
+	// offset, so both levels are read up to the end of the larger page.
+	buckets := int32(max(artistOffset+artistCount, albumOffset+albumCount))
+	artistOpt := buildAggregation("audio.artist", buckets,
+		buildAggregation("audio.album", buckets,
 			buildMetric("audio.duration", "sum"),
 		),
 	)
@@ -482,7 +477,7 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 		return
 	}
 
-	hits, hitsErr := s.graph.SearchHits(r.Context(), query, 0, int32(songCount))
+	hits, hitsErr := s.graph.SearchHits(r.Context(), query, int32(songOffset), int32(songCount))
 	if hitsErr != nil {
 		s.logger.Warn().Err(hitsErr).Msg("search3: hits failed")
 		proto.WriteError(w, proto.ErrGeneric, "search failed")
@@ -496,9 +491,6 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 			continue
 		}
 		for _, artistBucket := range a.Buckets {
-			if len(artists) >= artistCount && len(albums) >= albumCount {
-				break
-			}
 			artist := derefBucket(artistBucket.Key)
 			if artist == "" {
 				continue
@@ -508,9 +500,6 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 				if sub.Field != nil && *sub.Field == "audio.album" {
 					artistAlbums = len(sub.Buckets)
 					for _, albumBucket := range sub.Buckets {
-						if len(albums) >= albumCount {
-							break
-						}
 						album := derefBucket(albumBucket.Key)
 						if album == "" {
 							continue
@@ -526,14 +515,12 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 					}
 				}
 			}
-			if len(artists) < artistCount {
-				artists = append(artists, model.ArtistID3{
-					Id:         artistID(artist),
-					Name:       artist,
-					AlbumCount: ptr(artistAlbums),
-					CoverArt:   ptr(artistID(artist)),
-				})
-			}
+			artists = append(artists, model.ArtistID3{
+				Id:         artistID(artist),
+				Name:       artist,
+				AlbumCount: ptr(artistAlbums),
+				CoverArt:   ptr(artistID(artist)),
+			})
 		}
 	}
 
@@ -555,11 +542,24 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 		ServerVersion: proto.ServerVersion,
 		OpenSubsonic:  true,
 		SearchResult3: model.SearchResult3{
-			Artist: ptr(artists),
-			Album:  ptr(albums),
+			Artist: ptr(page(artists, artistOffset, artistCount)),
+			Album:  ptr(page(albums, albumOffset, albumCount)),
 			Song:   ptr(songs),
 		},
 	})
+}
+
+// pageParam reads an optional count or offset. Negative values are 0.
+func pageParam(v *int, fallback int) int {
+	if v == nil {
+		return fallback
+	}
+	return max(*v, 0)
+}
+
+func page[T any](items []T, offset, count int) []T {
+	start := min(offset, len(items))
+	return items[start:min(start+count, len(items))]
 }
 
 // PostSearch3 mirrors Search3.
@@ -576,8 +576,11 @@ func (s *Server) PostSearch3(w http.ResponseWriter, r *http.Request) {
 		dst **int
 	}{
 		{"artistCount", &p.ArtistCount},
+		{"artistOffset", &p.ArtistOffset},
 		{"albumCount", &p.AlbumCount},
+		{"albumOffset", &p.AlbumOffset},
 		{"songCount", &p.SongCount},
+		{"songOffset", &p.SongOffset},
 	} {
 		if v := r.PostForm.Get(spec.key); v != "" {
 			if n, err := strconv.Atoi(v); err == nil {
