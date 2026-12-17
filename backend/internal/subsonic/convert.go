@@ -165,6 +165,9 @@ func driveItemToChild(item *libregraph.DriveItem) model.Child {
 	if item.Size != nil {
 		c.Size = ptr(int(*item.Size))
 	}
+	if item.File != nil {
+		c.ContentType = item.File.MimeType
+	}
 	if a := item.Audio; a != nil {
 		if a.Album != nil {
 			c.Album = a.Album
