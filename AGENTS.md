@@ -10,7 +10,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 |---|---|
 | Browsing, lists, `search3` | `POST /graph/v1beta1/search/query` (KQL + aggregations) |
 | `tokenInfo`, `getUser` | `GET /graph/v1.0/me` |
-| `stream`, `download` | WebDAV GET on the driveItem's `webDavUrl`, or a URL built from `parentReference` + `name` when the hit has none |
+| `stream`, `download` | WebDAV GET on `/dav/spaces/<song ID>` |
 | `getCoverArt` | Preview of the song, or of one representative track for `ar-…` / `al-…` IDs |
 
 - **Credentials**: HTTP Basic or `u`+`p` carry an app token (native clients), Bearer carries an OIDC token (web UI extension). Legacy `t`+`s` auth gets error 42, because verifying the hash needs the plaintext app token.

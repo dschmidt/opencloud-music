@@ -18,10 +18,9 @@ import (
 type Server struct {
 	model.Unimplemented
 
-	logger        log.Logger
-	graph         *graph.Client
-	proxy         *stream.Proxier
-	publicBaseURL string
+	logger log.Logger
+	graph  *graph.Client
+	proxy  *stream.Proxier
 }
 
 // NewServer constructs a Subsonic server handler.
@@ -34,11 +33,4 @@ func NewServer(logger log.Logger, g *graph.Client, p *stream.Proxier) *Server {
 func quote(s string) string {
 	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
 	return `"` + r.Replace(s) + `"`
-}
-
-// publicBaseURL is the URL prefix we build WebDAV URLs against. Stored
-// on the Server so handlers can reach it without reaching into the
-// config.
-func (s *Server) SetPublicBaseURL(u string) {
-	s.publicBaseURL = strings.TrimRight(u, "/")
 }

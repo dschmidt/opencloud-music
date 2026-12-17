@@ -9,8 +9,12 @@ import (
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 )
 
-// ErrUnauthorized is returned when OpenCloud rejects the credentials.
-var ErrUnauthorized = errors.New("graph: unauthorized")
+var (
+	// ErrUnauthorized is returned when OpenCloud rejects the credentials.
+	ErrUnauthorized = errors.New("graph: unauthorized")
+	// ErrNotFound is returned when there is no such item, or the user may not see it.
+	ErrNotFound = errors.New("graph: not found")
+)
 
 // GetMe resolves the current user via GET /graph/v1.0/me. The app
 // token from the request context is used as the Bearer credential.
