@@ -79,6 +79,23 @@ test('serves the album cover', async ({ request }) => {
   expect(response.headers()['content-type']).toMatch(/^image\//)
 })
 
+test('keeps the covers of similar names apart', async ({ request }) => {
+  const { artists } = await subsonic(request, 'getArtists')
+  const all = artists.index.flatMap(({ artist }) => artist)
+  const coverOf = async (name: string) => {
+    const { artist } = await subsonic(request, 'getArtist', { id: all.find((a) => a.name === name).id })
+    const { coverArt } = artist.album[0]
+    return Promise.all(
+      [artist.coverArt, coverArt].map(async (id) => {
+        const response = await request.get('/rest/getCoverArt', { params: { ...credentials(), id } })
+        return response.headers()['content-type'].split('/')[0]
+      })
+    )
+  }
+  expect(await coverOf('Star')).toEqual(['image', 'image'])
+  expect(await coverOf('*Star')).toEqual(['text', 'text'])
+})
+
 test('streams a song requested by POST', async ({ request }) => {
   const { id, size } = (await testAlbum(request)).song[0]
   const response = await request.post('/rest/stream', { form: { ...credentials(), id } })
