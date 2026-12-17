@@ -81,7 +81,7 @@ Set these in your `.env` if you need them:
 | Variable | Purpose | Default |
 |---|---|---|
 | `MUSIC_DOMAIN` | Serve players on a separate domain, for example `music.example.com`. Needs its own DNS entry. | your OpenCloud domain |
-| `MUSIC_DOCKER_TAG` | Image version. | `latest` |
+| `MUSIC_DOCKER_TAG` | Image version: `latest` is the newest release, `main` the current development state. | `latest` |
 
 Players always call `/rest/` on the server, that is fixed by the Subsonic API.
 With `MUSIC_DOMAIN` set, `/rest/` is no longer served on your OpenCloud domain.

@@ -66,6 +66,12 @@ For a quick visual test, put a throwaway extension with its own name and port in
 - The bundled frontend dist mounted into OpenCloud is only for production/CI.
 - The frontend is a placeholder — one `/music` view showing connection hints. End users configure Subsonic clients directly; the web UI isn't the product surface here.
 
+## Releases
+
+Push a tag such as `v0.1.0-beta.1` on `main`. CI publishes the image as `0.1.0-beta.1` and moves `latest` to it, betas included. Every merge to `main` publishes the image `main`.
+
+The compose modules come from `main` but run the image `latest`, so they have to keep working with the last release.
+
 ## Where documentation goes
 
 - `README.md`: the pitch and a quick start, short enough to skim.
