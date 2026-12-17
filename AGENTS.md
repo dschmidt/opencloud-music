@@ -29,6 +29,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - Handlers implement the generated `ServerInterface`. Route wiring lives in `backend/internal/server/router.go`.
 - `internal/opencloud/` is the only code that talks to OpenCloud: search, `/me` and single files over the Graph API, file contents and covers over WebDAV.
 - `internal/server/library.go` gets artists and albums with one nested aggregation (artist, album, `sum(duration)`), so that a library of any size needs one request.
+- `internal/debug/` starts the debug server of every OpenCloud service (`/healthz`, `/readyz`, `/metrics`, pprof) on `MUSIC_DEBUG_ADDR`. The `health` command asks it.
 
 ## Local stack
 

@@ -16,6 +16,7 @@ import (
 	"github.com/opencloud-eu/opencloud/pkg/runner"
 	"github.com/spf13/cobra"
 
+	"github.com/dschmidt/opencloud-music/internal/debug"
 	"github.com/dschmidt/opencloud-music/internal/opencloud"
 	"github.com/dschmidt/opencloud-music/internal/server"
 	"github.com/dschmidt/opencloud-music/pkg/config"
@@ -65,6 +66,7 @@ func Server(cfg *config.Config) *cobra.Command {
 
 			gr := runner.NewGroup()
 			gr.Add(runner.NewGolangHttpServerRunner(cfg.Service.Name+".http", httpServer))
+			gr.Add(runner.NewGolangHttpServerRunner(cfg.Service.Name+".debug", debug.NewServer(ctx, cfg, logger)))
 
 			logger.Info().
 				Str("addr", cfg.HTTP.Addr).
