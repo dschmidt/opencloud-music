@@ -30,7 +30,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^deploy/opencloud-compose/.+\\.ya?ml$/"],
+      "managerFilePatterns": ["/^deployments/opencloud-compose/.+\\.ya?ml$/"],
       "matchStrings": [
         "image: \\$\\{[^}:]+:-(?<depName>[^}]+)\\}:\\$\\{[^}:]+:-(?<currentValue>[^@}]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\\}"
       ],
@@ -99,7 +99,7 @@
       "automerge": true
     },
     {
-      "matchFileNames": ["deploy/**"],
+      "matchFileNames": ["deployments/**"],
       "pinDigests": false
     }
   ]

@@ -18,7 +18,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - **Errors** always go out as a Subsonic envelope, unknown endpoints included: clients parse every response and choke on plain text.
 - **Unsupported features** (playlists, stars, scrobbling, …) answer with empty or ok envelopes from `handlers_stubs.go` and persist nothing.
 - **`internal/subsonic/proto`** is separate from the handlers so that the auth middleware can write Subsonic errors without an import cycle.
-- **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deploy/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched.
+- **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deployments/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched.
 
 ## Backend dev workflow
 
@@ -30,7 +30,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 
 ## Local stack
 
-`make docker-up` builds the image and starts it with OpenCloud, Tika, Traefik, Aonsoku and Feishin. `.env` adds the unchanged modules from `deploy/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
+`make docker-up` builds the image and starts it with OpenCloud, Tika, Traefik, Aonsoku and Feishin. `.env` adds the unchanged modules from `deployments/opencloud-compose` to `docker-compose.yml` through `COMPOSE_FILE`.
 
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`. Players: `https://aonsoku.localhost:9500` and `https://feishin.localhost:9500`, they need an app token.
 - App token: `docker compose exec opencloud opencloud auth-app create --user-name=admin --expiration=24h`
@@ -42,7 +42,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 
 ## opencloud-compose module
 
-`deploy/opencloud-compose/music.yml` is the recommended installation. Users download it from `main` into `custom/`, so a merged change reaches new installs immediately: keep existing variables and defaults working.
+`deployments/opencloud-compose/music.yml` is the recommended installation. Users download it from `main` into `custom/`, so a merged change reaches new installs immediately: keep existing variables and defaults working.
 
 `frontend-<player>.yml` each add an optional web player, configured for app token sign-in.
 
