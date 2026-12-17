@@ -15,6 +15,7 @@
 
 ### 🐛 Bug Fixes
 
+- fix: compare exact names for covers [[#61](https://github.com/dschmidt/opencloud-music/pull/61)]
 - fix: report a wrong app token everywhere [[#53](https://github.com/dschmidt/opencloud-music/pull/53)]
 - fix: accept every parameter by POST [[#52](https://github.com/dschmidt/opencloud-music/pull/52)]
 - fix: serve songs and covers by their ID [[#47](https://github.com/dschmidt/opencloud-music/pull/47)]
