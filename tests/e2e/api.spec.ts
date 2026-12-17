@@ -27,6 +27,11 @@ test('lists the album with its tags', async ({ request }) => {
   expect(album.song.map((song) => song.title)).toEqual(['First Tone', 'Second Tone', 'Third Tone'])
 })
 
+test('lists every song of an album without track numbers', async ({ request }) => {
+  const album = await testAlbum(request, 'Bare Album')
+  expect(album.song.map((song) => song.title)).toEqual(['No Cover', 'Also Bare'])
+})
+
 test('finds a song', async ({ request }) => {
   const { searchResult3 } = await subsonic(request, 'search3', { query: 'Second' })
   expect(searchResult3.song.map((song) => song.title)).toEqual(['Second Tone'])
