@@ -190,3 +190,89 @@ func TestNewestAlbums(t *testing.T) {
 		}
 	}
 }
+
+func TestRandomSongs(t *testing.T) {
+	const artists, songsPerArtist, untagged = 100, 100, 2000
+	library := artists*songsPerArtist + untagged
+	var from, withArtist, withoutArtist, start, end int
+	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Requests []struct {
+				From, Size         int
+				Query              struct{ QueryString string }
+				Aggregations       []any
+				AggregationFilters []string
+			}
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		req := body.Requests[0]
+		w.Header().Set("Content-Type", "application/json")
+		if len(req.Aggregations) > 0 {
+			if req.Size != 0 {
+				t.Errorf("counts the songs with %d hits", req.Size)
+			}
+			buckets := make([]string, artists)
+			for i := range buckets {
+				buckets[i] = fmt.Sprintf(`{"key":"%d","count":%d,"aggregationFilterToken":"t%d"}`, i, songsPerArtist, i)
+			}
+			_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"total":%d,"aggregations":[{"field":"audio.artist","buckets":[%s]}]}]}]}`,
+				library, strings.Join(buckets, ","))
+			return
+		}
+		songs := library
+		switch {
+		case len(req.AggregationFilters) == 1:
+			withArtist++
+			tokens := strings.Split(strings.TrimSuffix(strings.TrimPrefix(req.AggregationFilters[0], "audio.artist:or("), ")"), ",")
+			songs = len(tokens) * songsPerArtist
+		case strings.HasSuffix(req.Query.QueryString, " AND NOT audio.artist:*"):
+			withoutArtist++
+			songs = untagged
+		}
+		if req.From+req.Size > min(songs, 10000) {
+			t.Errorf("hits %d to %d of %d", req.From, req.From+req.Size, songs)
+		}
+		from = max(from, req.From)
+		if req.From == 0 {
+			start++
+		}
+		if req.From+req.Size == songs {
+			end++
+		}
+		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[{"resource":{"id":"1","name":"S.mp3"}}]}]}]}`))
+	}))
+	t.Cleanup(opencloud.Close)
+
+	g, err := graph.New(opencloud.URL, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := chi.NewRouter()
+	router.Use(auth.Middleware)
+	Mount(router, NewServer(log.NopLogger(), g, nil))
+	play := func() {
+		for range 600 {
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/rest/getRandomSongs?f=json&u=alan&p=token", nil))
+			if !strings.Contains(rec.Body.String(), `"id":"1"`) {
+				t.Fatalf("got %s", rec.Body.String())
+			}
+		}
+	}
+
+	play()
+	if withArtist < 400 || withoutArtist < 20 || from < 2000 {
+		t.Errorf("%d times by artist, %d times without one, up to hit %d", withArtist, withoutArtist, from)
+	}
+
+	library, from, withArtist, withoutArtist, start, end = 9000, 0, 0, 0, 0, 0
+	play()
+	if withArtist+withoutArtist != 0 || from < 5000 {
+		t.Errorf("small library: %d times narrowed, up to hit %d", withArtist+withoutArtist, from)
+	}
+	if start < 3 || end < 3 {
+		t.Errorf("the first song played %d times, the last one %d times", start, end)
+	}
+}
