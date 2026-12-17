@@ -10,8 +10,6 @@ export default async function setup(config: FullConfig) {
   const anonymous = await request.newContext({ baseURL, ignoreHTTPSErrors: true })
   for (const [path, answer] of [
     ['/status.php', 'productversion'],
-    ['/config.json', 'openIdConnect'],
-    ['/.well-known/openid-configuration', 'authorization_endpoint'],
     ['/rest/ping?f=json', 'opencloud-music']
   ]) {
     await expect
@@ -21,17 +19,23 @@ export default async function setup(config: FullConfig) {
       })
       .toContain(answer)
   }
-  await anonymous.dispose()
 
   const browser = await chromium.launch()
-  const page = await browser.newPage({ baseURL, ignoreHTTPSErrors: true })
-  const created = await page.request.post('/auth-app/tokens', {
+  let authorization: string | undefined
+  // Chromium aborts requests while Docker still adds network interfaces.
+  await expect(async () => {
+    const page = await browser.newPage({ baseURL, ignoreHTTPSErrors: true })
+    page.setDefaultTimeout(10_000)
+    authorization = await signIn(page)
+  }).toPass({ timeout: 60_000 })
+  await browser.close()
+  const created = await anonymous.post('/auth-app/tokens', {
     params: { expiry: '24h', label: 'e2e' },
-    headers: { authorization: await signIn(page) }
+    headers: { authorization: authorization! }
   })
   const { token } = await created.json()
   process.env.APP_TOKEN = token
-  await browser.close()
+  await anonymous.dispose()
 
   const api = await request.newContext({
     baseURL,
