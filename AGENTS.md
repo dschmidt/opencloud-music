@@ -68,7 +68,7 @@ For a quick visual test, put a throwaway extension with its own name and port in
 
 ## Releases
 
-Push a tag such as `v0.1.0-beta.1` on `main`. CI publishes the image as `0.1.0-beta.1` and moves `latest` to it, betas included. Every merge to `main` publishes the image `main`.
+On every merge to `main`, [ready-release-go](https://github.com/woodpecker-ci/plugin-ready-release-go) updates a release pull request from `next-release/main`, as in OpenCloud. Its changelog lists the titles of the merged pull requests by their `Type:*` label (`release-config.ts`). Merging it releases: the tag and the GitHub release are created, and CI publishes the image, for example as `1.0.0`, and moves `latest` to it. Every merge to `main` publishes the image `main`.
 
 The compose modules come from `main` but run the image `latest`, so they have to keep working with the last release.
 
