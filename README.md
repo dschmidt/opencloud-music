@@ -6,7 +6,7 @@
   <a href="https://github.com/dschmidt/opencloud-music/actions/workflows/ci.yml"><img src="https://github.com/dschmidt/opencloud-music/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://opensubsonic.netlify.app/"><img src="https://img.shields.io/badge/API-OpenSubsonic-20434f" alt="OpenSubsonic API"></a>
   <a href="https://opencloud.eu"><img src="https://img.shields.io/badge/OpenCloud-9.3%2B-20434f" alt="OpenCloud 9.3 or newer"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-20434f" alt="Apache 2.0"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%26%20Apache--2.0-20434f" alt="AGPL 3.0 and Apache 2.0"></a>
 </p>
 
 <p align="center">
@@ -82,4 +82,4 @@ Browsing, search, streaming and cover art work today. Playlists, favourites, scr
 
 ## License
 
-[Apache-2.0](LICENSE)
+[AGPL-3.0](LICENSE), like OpenCloud Web, which the web extension builds on. The music service in [`backend/`](backend) is [Apache-2.0](backend/LICENSE).
