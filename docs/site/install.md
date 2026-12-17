@@ -86,6 +86,22 @@ Set these in your `.env` if you need them:
 Players always call `/rest/` on the server, that is fixed by the Subsonic API.
 With `MUSIC_DOMAIN` set, `/rest/` is no longer served on your OpenCloud domain.
 
+## Update
+
+`docker compose up -d` alone keeps the version you have. Get the newest release with:
+
+```bash
+docker compose pull music && docker compose up -d
+```
+
+OpenCloud restarts if there is a new version.
+
+To decide yourself when the version changes, set it in your `.env`:
+
+```bash
+MUSIC_DOCKER_TAG=0.1.0-beta.1
+```
+
 ## Behind your own reverse proxy
 
 If you use `external-proxy/opencloud.yml` instead of Traefik, leave out
