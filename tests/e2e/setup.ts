@@ -10,6 +10,8 @@ export default async function setup(config: FullConfig) {
   const anonymous = await request.newContext({ baseURL, ignoreHTTPSErrors: true })
   for (const [path, answer] of [
     ['/status.php', 'productversion'],
+    ['/config.json', 'openIdConnect'],
+    ['/.well-known/openid-configuration', 'authorization_endpoint'],
     ['/rest/ping?f=json', 'opencloud-music']
   ]) {
     await expect
@@ -24,7 +26,7 @@ export default async function setup(config: FullConfig) {
   const browser = await chromium.launch()
   const page = await browser.newPage({ baseURL, ignoreHTTPSErrors: true })
   const created = await page.request.post('/auth-app/tokens', {
-    params: { expiry: '24h', label: 'acceptance' },
+    params: { expiry: '24h', label: 'e2e' },
     headers: { authorization: await signIn(page) }
   })
   const { token } = await created.json()

@@ -36,9 +36,9 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - App token: `docker compose exec opencloud opencloud auth-app create --user-name=admin --expiration=24h`
 - `docker compose down -v` removes the stack and its data.
 
-## Acceptance tests
+## E2E tests
 
-`acceptance/` holds Playwright tests that run against the local stack: `make acceptance-install` once, then `make acceptance`. They upload the songs in `acceptance/fixtures/` and check the API, the web extension, and that both players sign in and play. In CI they run against the freshly built image, and `latest` is only pushed when they pass.
+`tests/e2e/` holds Playwright tests that run against the local stack: `make e2e-install` once, then `make e2e`. They upload the songs in `tests/e2e/fixtures/` and check the API, the web extension, and that both players sign in and play. In CI they run against the freshly built image, and `latest` is only pushed when they pass.
 
 ## opencloud-compose module
 

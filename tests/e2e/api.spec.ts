@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { credentials, subsonic } from '../subsonic'
+import { credentials, subsonic } from './subsonic'
 
 const firstAlbum = async (request) => {
   const { albumList2 } = await subsonic(request, 'getAlbumList2', { type: 'newest' })
