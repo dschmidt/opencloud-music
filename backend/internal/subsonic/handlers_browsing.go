@@ -18,12 +18,11 @@ import (
 const kqlAudio = "mediatype:audio"
 
 // buildAggregation constructs a libregraph.AggregationOption for a
-// terms aggregation on `field`, sized `size`, with optional
-// sub-aggregations attached. Keeps callers from having to wire the
+// terms aggregation on `field` with optional sub-aggregations attached.
+// It has no size, so OpenCloud returns every bucket. Keeps callers from having to wire the
 // bucket-definition / pointer dance by hand every time.
-func buildAggregation(field string, size int32, subs ...libregraph.AggregationOption) libregraph.AggregationOption {
+func buildAggregation(field string, subs ...libregraph.AggregationOption) libregraph.AggregationOption {
 	opt := libregraph.NewAggregationOption(field)
-	opt.Size = &size
 	bd := libregraph.NewBucketDefinition("keyAsString")
 	desc := false
 	bd.IsDescending = &desc
@@ -116,8 +115,8 @@ func (s *Server) GetArtists(w http.ResponseWriter, r *http.Request, _ model.GetA
 	// for the distinct albums and the sum of track durations. Single
 	// Graph round trip produces everything the Subsonic response
 	// needs — no N+1, no per-artist follow-up query.
-	artistOpt := buildAggregation("audio.artist", 500,
-		buildAggregation("audio.album", 500),
+	artistOpt := buildAggregation("audio.artist",
+		buildAggregation("audio.album"),
 		buildMetric("audio.duration", "sum"),
 	)
 	aggs, err := s.graph.SearchAggregateWithOptions(r.Context(), kqlAudio,
@@ -208,7 +207,7 @@ func (s *Server) GetArtist(w http.ResponseWriter, r *http.Request, params model.
 	// Single aggregation: group tracks by audio.album, sum
 	// audio.duration per album. No per-track data needed for the
 	// artist-detail view — we only render the album list.
-	albumOpt := buildAggregation("audio.album", 500,
+	albumOpt := buildAggregation("audio.album",
 		buildMetric("audio.duration", "sum"),
 	)
 	aggs, err := s.graph.SearchAggregateWithOptions(r.Context(),
@@ -356,8 +355,8 @@ func (s *Server) GetGenres(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAuth(w, r) {
 		return
 	}
-	genreOpt := buildAggregation("audio.genre", 500,
-		buildAggregation("audio.album", 500),
+	genreOpt := buildAggregation("audio.genre",
+		buildAggregation("audio.album"),
 	)
 	aggs, err := s.graph.SearchAggregateWithOptions(r.Context(), kqlAudio,
 		[]libregraph.AggregationOption{genreOpt})

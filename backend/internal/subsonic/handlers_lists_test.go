@@ -2,6 +2,7 @@ package subsonic
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -19,7 +20,7 @@ func searchRouter(t *testing.T) http.Handler {
 	t.Helper()
 
 	type aggregation struct {
-		Size            int
+		Size            *int
 		SubAggregations []aggregation `json:"@libre.graph.subAggregations"`
 	}
 	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -35,9 +36,8 @@ func searchRouter(t *testing.T) http.Handler {
 		req := body.Requests[0]
 		w.Header().Set("Content-Type", "application/json")
 		if len(req.Aggregations) > 0 {
-			if req.Aggregations[0].Size < 1 || req.Aggregations[0].SubAggregations[0].Size < 1 {
-				w.WriteHeader(http.StatusBadRequest)
-				return
+			if req.Aggregations[0].Size != nil || req.Aggregations[0].SubAggregations[0].Size != nil {
+				t.Error("the aggregations are limited")
 			}
 			_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"aggregations":[{"field":"audio.artist","buckets":[
 				{"key":"A","count":2,"@libre.graph.subAggregations":[{"field":"audio.album","buckets":[{"key":"A1","count":1},{"key":"A2","count":1}]}]},
@@ -116,6 +116,77 @@ func TestSearch3ZeroCounts(t *testing.T) {
 	} {
 		if got := search3(t, router, params); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: got %v, want %v", params, got, want)
+		}
+	}
+}
+
+func TestNewestAlbums(t *testing.T) {
+	const albums, songs = 700, 1400 // two songs each, the last album is the newest
+	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Requests []struct {
+				From, Size     int
+				Aggregations   []any
+				SortProperties []struct {
+					Name         string
+					IsDescending bool
+				}
+			}
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		req := body.Requests[0]
+		w.Header().Set("Content-Type", "application/json")
+		if len(req.Aggregations) > 0 {
+			buckets := make([]string, albums)
+			for i := range buckets {
+				buckets[i] = fmt.Sprintf(`{"key":"Album %d","count":2}`, i+1)
+			}
+			_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"aggregations":[{"field":"audio.artist","buckets":[
+				{"key":"A","@libre.graph.subAggregations":[{"field":"audio.album","buckets":[%s]}]}]}]}]}]}`, strings.Join(buckets, ","))
+			return
+		}
+		if len(req.SortProperties) != 1 || req.SortProperties[0].Name != "lastModifiedDateTime" || !req.SortProperties[0].IsDescending {
+			t.Errorf("sorted by %v", req.SortProperties)
+		}
+		hits := make([]string, songs)
+		for i := range hits {
+			hits[i] = fmt.Sprintf(`{"resource":{"id":"%d","name":"S.mp3","audio":{"artist":"A","album":"Album %d"}}}`, i, albums-i/2)
+		}
+		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[` + strings.Join(page(hits, req.From, req.Size), ",") + `]}]}]}`))
+	}))
+	t.Cleanup(opencloud.Close)
+
+	g, err := graph.New(opencloud.URL, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := chi.NewRouter()
+	router.Use(auth.Middleware)
+	Mount(router, NewServer(log.NopLogger(), g, nil))
+
+	for params, want := range map[string][]string{
+		"&size=2":              {"Album 700", "Album 699"},
+		"&size=2&offset=400":   {"Album 300", "Album 299"},
+		"&size=500&offset=698": {"Album 2", "Album 1"},
+	} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/rest/getAlbumList2?f=json&u=alan&p=token&type=newest"+params, nil))
+		var got struct {
+			Response struct {
+				List struct{ Album []struct{ Name string } } `json:"albumList2"`
+			} `json:"subsonic-response"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, a := range got.Response.List.Album {
+			names = append(names, a.Name)
+		}
+		if !reflect.DeepEqual(names, want) {
+			t.Errorf("%s: got %v, want %v", params, names, want)
 		}
 	}
 }

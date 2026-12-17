@@ -35,12 +35,11 @@ func albumEntry(artist, album string, songCount int64, durationSeconds int64) mo
 
 // GetAlbumList2 implements a subset of the `type` values:
 //
-//   - newest / recent: ordered by driveItem mtime. Uses a hits scan
-//     because mtime isn't an aggregation dimension.
 //   - random / alphabeticalByName / alphabeticalByArtist / byGenre /
 //     byYear: computed from a single nested aggregation
 //     (audio.artist → audio.album → sum(audio.duration)), no per-track
 //     data fetched.
+//   - newest / recent: the same albums, ordered by driveItem mtime.
 //
 // Everything else returns an empty list rather than an error so
 // clients don't flag the server as broken.
@@ -84,14 +83,7 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params mo
 		query += " AND audio.year>=" + strconv.Itoa(lo) + " AND audio.year<=" + strconv.Itoa(hi)
 	}
 
-	out, err := s.aggregateAlbumList(r.Context(), query, string(params.Type), offset, size)
-	if err != nil {
-		// newest/recent fall back to a hits scan because mtime isn't
-		// a bucket property.
-		if err == errNeedsHitsScan {
-			out, err = s.hitsAlbumList(r.Context(), query, offset, size)
-		}
-	}
+	out, err := s.albumList(r.Context(), query, string(params.Type), offset, size)
 	if err != nil {
 		s.logger.Warn().Err(err).Str("type", string(params.Type)).Msg("getAlbumList2: failed")
 		proto.WriteError(w, proto.ErrGeneric, "failed to list albums")
@@ -108,26 +100,22 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params mo
 	})
 }
 
-// errNeedsHitsScan signals that the requested list type needs the
-// mtime-sorted hit fallback rather than the aggregation path.
-var errNeedsHitsScan = &needsHitsScanErr{}
+const (
+	hitsPage = 500
+	// OpenSearch answers no more than the first 10000 hits of a query.
+	maxHits = 10000
+)
 
-type needsHitsScanErr struct{}
+type albumRow struct {
+	artist, album   string
+	songCount       int64
+	durationSeconds int64
+}
 
-func (*needsHitsScanErr) Error() string { return "album list requires hits scan" }
-
-// aggregateAlbumList returns album entries for `type` values that can
-// be expressed as a terms aggregation. Returns errNeedsHitsScan for
-// newest/recent/unknown, so the caller can fall back.
-func (s *Server) aggregateAlbumList(ctx context.Context, query, listType string, offset, size int) ([]model.AlbumID3, error) {
-	switch listType {
-	case "newest", "recent":
-		return nil, errNeedsHitsScan
-	}
-
+func (s *Server) albumList(ctx context.Context, query, listType string, offset, size int) ([]model.AlbumID3, error) {
 	// Aggregate: terms(audio.artist) → terms(audio.album) → sum(duration).
-	artistOpt := buildAggregation("audio.artist", 500,
-		buildAggregation("audio.album", 500,
+	artistOpt := buildAggregation("audio.artist",
+		buildAggregation("audio.album",
 			buildMetric("audio.duration", "sum"),
 		),
 	)
@@ -137,12 +125,7 @@ func (s *Server) aggregateAlbumList(ctx context.Context, query, listType string,
 		return nil, err
 	}
 
-	type flatAlbum struct {
-		artist, album   string
-		songCount       int64
-		durationSeconds int64
-	}
-	var all []flatAlbum
+	var all []albumRow
 	for _, a := range aggs {
 		if a.Field == nil || *a.Field != "audio.artist" {
 			continue
@@ -167,7 +150,7 @@ func (s *Server) aggregateAlbumList(ctx context.Context, query, listType string,
 							d = int64(*m.LibreGraphMetric.Value / 1000)
 						}
 					}
-					all = append(all, flatAlbum{
+					all = append(all, albumRow{
 						artist:          artist,
 						album:           album,
 						songCount:       derefInt64(albumBucket.Count),
@@ -179,6 +162,10 @@ func (s *Server) aggregateAlbumList(ctx context.Context, query, listType string,
 	}
 
 	switch listType {
+	case "newest", "recent":
+		if all, err = s.newestFirst(ctx, query, all, offset+size); err != nil {
+			return nil, err
+		}
 	case "random":
 		rand.Shuffle(len(all), func(i, j int) { all[i], all[j] = all[j], all[i] })
 	case "alphabeticalByName":
@@ -207,63 +194,38 @@ func (s *Server) aggregateAlbumList(ctx context.Context, query, listType string,
 	return out, nil
 }
 
-// hitsAlbumList implements the newest/recent code path: scan every
-// matching audio hit, group by (artist, album), then sort by newest
-// lastModified date across each album's tracks.
-func (s *Server) hitsAlbumList(ctx context.Context, query string, offset, size int) ([]model.AlbumID3, error) {
-	hits, err := s.graph.SearchHits(ctx, query, 0, 500)
-	if err != nil {
-		return nil, err
+// newestFirst moves the albums with the latest files to the front, until the
+// first `want` places are filled.
+func (s *Server) newestFirst(ctx context.Context, query string, albums []albumRow, want int) ([]albumRow, error) {
+	type key struct{ artist, album string }
+	rest := make(map[key]albumRow, len(albums))
+	for _, a := range albums {
+		rest[key{a.artist, a.album}] = a
 	}
-	type albumAgg struct {
-		artist, album string
-		count         int64
-		duration      int64
-		youngest      string
-	}
-	by := map[string]*albumAgg{}
-	order := []string{}
-	for _, h := range hits.Hits {
-		if h.Resource == nil {
-			continue
+	out := make([]albumRow, 0, len(albums))
+	for from := int32(0); from < maxHits && len(out) < want && len(rest) > 0; from += hitsPage {
+		hits, err := s.graph.SearchHits(ctx, query, from, hitsPage, "-lastModifiedDateTime")
+		if err != nil {
+			return nil, err
 		}
-		a, t := albumKeyFromSong(h.Resource)
-		if a == "" || t == "" {
-			continue
-		}
-		key := a + "\x00" + t
-		agg, seen := by[key]
-		if !seen {
-			agg = &albumAgg{artist: a, album: t}
-			by[key] = agg
-			order = append(order, key)
-		}
-		agg.count++
-		if h.Resource.Audio != nil && h.Resource.Audio.Duration != nil {
-			agg.duration += *h.Resource.Audio.Duration / 1000
-		}
-		if h.Resource.LastModifiedDateTime != nil {
-			ts := h.Resource.LastModifiedDateTime.UTC().Format("2006-01-02T15:04:05Z")
-			if ts > agg.youngest {
-				agg.youngest = ts
+		for _, h := range hits.Hits {
+			if h.Resource == nil {
+				continue
+			}
+			artist, album := albumKeyFromSong(h.Resource)
+			if a, ok := rest[key{artist, album}]; ok {
+				out = append(out, a)
+				delete(rest, key{artist, album})
 			}
 		}
+		if len(hits.Hits) < hitsPage {
+			break
+		}
 	}
-	sort.SliceStable(order, func(i, j int) bool {
-		return by[order[i]].youngest > by[order[j]].youngest
-	})
-	if offset < len(order) {
-		order = order[offset:]
-	} else {
-		order = nil
-	}
-	if size < len(order) {
-		order = order[:size]
-	}
-	out := make([]model.AlbumID3, 0, len(order))
-	for _, k := range order {
-		a := by[k]
-		out = append(out, albumEntry(a.artist, a.album, a.count, a.duration))
+	for _, a := range albums {
+		if _, ok := rest[key{a.artist, a.album}]; ok {
+			out = append(out, a)
+		}
 	}
 	return out, nil
 }
@@ -294,7 +256,7 @@ func (s *Server) PostGetAlbumList2(w http.ResponseWriter, r *http.Request) {
 	s.GetAlbumList2(w, r, p)
 }
 
-// GetRandomSongs fetches audio hits and returns a random subset.
+// GetRandomSongs returns a random subset of a random page of audio hits.
 //
 // (GET /rest/getRandomSongs)
 func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params model.GetRandomSongsParams) {
@@ -312,7 +274,10 @@ func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params m
 	if params.Genre != nil && *params.Genre != "" {
 		query += " AND audio.genre:" + quote(*params.Genre)
 	}
-	hits, err := s.graph.SearchHits(r.Context(), query, 0, 500)
+	hits, err := s.graph.SearchHits(r.Context(), query, 0, hitsPage)
+	if total := min(hits.GetTotal(), maxHits); err == nil && total > hitsPage {
+		hits, err = s.graph.SearchHits(r.Context(), query, int32(rand.Int64N(total-hitsPage+1)), hitsPage)
+	}
 	if err != nil {
 		s.logger.Warn().Err(err).Msg("getRandomSongs: search failed")
 		proto.WriteError(w, proto.ErrGeneric, "failed to list random songs")
@@ -462,14 +427,12 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 	// Nested aggregation: terms(audio.artist) -> terms(audio.album)
 	// -> sum(audio.duration). Gives us correct albumCount per artist
 	// and total runtime per album in one round trip. Aggregations have no
-	// offset, so both levels are read up to the end of the larger page.
-	// Players that only want songs ask for 0 of them, and OpenCloud refuses
-	// an aggregation of size 0.
+	// offset, so the pages are cut below. Players that only want songs ask
+	// for 0 artists and albums.
 	var aggs []libregraph.SearchAggregation
 	if artistCount > 0 || albumCount > 0 {
-		buckets := int32(max(artistOffset+artistCount, albumOffset+albumCount))
-		artistOpt := buildAggregation("audio.artist", buckets,
-			buildAggregation("audio.album", buckets,
+		artistOpt := buildAggregation("audio.artist",
+			buildAggregation("audio.album",
 				buildMetric("audio.duration", "sum"),
 			),
 		)
