@@ -20,6 +20,9 @@ title: API support
 `alphabeticalByName`, `alphabeticalByArtist`, `byGenre` and `byYear`. The lists
 `frequent`, `highest` and `starred` are always empty.
 
+Every endpoint also takes its parameters by POST (extension `formPost`), which
+keeps the app token out of the URL.
+
 ## Stubbed
 
 These answer with an empty or successful response so that players keep working,

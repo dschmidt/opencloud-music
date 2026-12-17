@@ -65,7 +65,7 @@ func (s *Server) GetLicense(w http.ResponseWriter, _ *http.Request) {
 // if your client defaults to that form).
 //
 // See https://opensubsonic.netlify.app/docs/extensions/
-var openSubsonicExtensions = []model.OpenSubsonicExtension{}
+var openSubsonicExtensions = []model.OpenSubsonicExtension{{Name: "formPost", Versions: []int{1}}}
 
 // GetOpenSubsonicExtensions advertises OpenSubsonic API v1 support and
 // the extension set above.
