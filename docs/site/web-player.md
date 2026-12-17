@@ -22,7 +22,7 @@ opencloud-compose folder:
 
 ```bash
 curl -fsSL --create-dirs -o "custom/#1.yml" \
-  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deploy/opencloud-compose/{frontend-aonsoku,traefik/aonsoku}.yml"
+  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/{frontend-aonsoku,traefik/aonsoku}.yml"
 ```
 
 Append `custom/frontend-aonsoku.yml` and `custom/traefik/aonsoku.yml` to

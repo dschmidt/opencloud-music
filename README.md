@@ -35,7 +35,7 @@ Your music is already in OpenCloud, so there is nothing to import. With [openclo
 
 ```bash
 curl -fsSL --create-dirs -o "custom/#1.yml" \
-  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deploy/opencloud-compose/{music,traefik/music}.yml"
+  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/{music,traefik/music}.yml"
 ```
 
 **2. Append both files to `COMPOSE_FILE`** in your `.env`:

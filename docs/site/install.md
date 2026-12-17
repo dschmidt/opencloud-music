@@ -23,7 +23,7 @@ In your opencloud-compose folder:
 
 ```bash
 curl -fsSL --create-dirs -o "custom/#1.yml" \
-  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deploy/opencloud-compose/{music,traefik/music}.yml"
+  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/{music,traefik/music}.yml"
 ```
 
 Git ignores the `custom` folder, so updates of opencloud-compose leave it alone.
