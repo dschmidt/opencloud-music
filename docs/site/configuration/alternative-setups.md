@@ -122,10 +122,6 @@ A debug server tells whether the service is healthy. It listens on
 | `/healthz`, `/readyz` | `200` while the service answers requests |
 | `/metrics` | Prometheus metrics of the Go runtime. With `MUSIC_DEBUG_TOKEN` set, they need the header `Authorization: Bearer <token>`. |
 
-`opencloud-music health` asks `/healthz` and fails if the service is not healthy,
-for example as a health check in Docker Compose:
-
-```yaml
-healthcheck:
-  test: ["CMD", "opencloud-music", "health"]
-```
+`opencloud-music health` asks `/healthz` and fails if the service is not healthy.
+The image uses it as its health check, so `docker ps` shows the state of the
+container.
