@@ -47,8 +47,8 @@ export default async function setup(config: FullConfig) {
   await expect
     .poll(
       async () => {
-        const { albumList2 } = await subsonic(api, 'getAlbumList2', { type: 'newest' })
-        return albumList2?.album?.[0]?.songCount
+        const { searchResult3 } = await subsonic(api, 'search3', { query: '', songCount: '500' })
+        return searchResult3?.song?.length
       },
       { message: 'songs in the search index', timeout: 60_000 }
     )

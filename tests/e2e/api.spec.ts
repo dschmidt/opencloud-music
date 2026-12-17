@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { credentials, subsonic } from './subsonic'
 
-const firstAlbum = async (request) => {
+const testAlbum = async (request, name = 'Test Album') => {
   const { albumList2 } = await subsonic(request, 'getAlbumList2', { type: 'newest' })
-  return (await subsonic(request, 'getAlbum', { id: albumList2.album[0].id })).album
+  const { id } = albumList2.album.find((album) => album.name === name)
+  return (await subsonic(request, 'getAlbum', { id })).album
 }
 
 test('rejects a wrong app token', async ({ request }) => {
@@ -13,7 +14,7 @@ test('rejects a wrong app token', async ({ request }) => {
 })
 
 test('lists the album with its tags', async ({ request }) => {
-  const album = await firstAlbum(request)
+  const album = await testAlbum(request)
   expect(album).toMatchObject({ name: 'Test Album', artist: 'Test Artist', songCount: 3 })
   expect(album.song.map((song) => song.title)).toEqual(['First Tone', 'Second Tone', 'Third Tone'])
 })
@@ -23,8 +24,28 @@ test('finds a song', async ({ request }) => {
   expect(searchResult3.song.map((song) => song.title)).toEqual(['Second Tone'])
 })
 
+test('tells artists with special characters apart', async ({ request }) => {
+  const { artists } = await subsonic(request, 'getArtists')
+  const all = artists.index.flatMap(({ artist }) => artist)
+  for (const [name, album, song] of [
+    ['"Weird Al" Tester', 'Quoted Album', 'Quoted Song'],
+    ['*Star', 'Star Album', 'Star Song'],
+    ['Star', 'Plain Album', 'Plain Song']
+  ]) {
+    const { artist } = await subsonic(request, 'getArtist', { id: all.find((a) => a.name === name).id })
+    expect(artist.album?.map((a) => a.name), name).toEqual([album])
+    const details = await subsonic(request, 'getAlbum', { id: artist.album[0].id })
+    expect(details.album.song.map((s) => s.title), name).toEqual([song])
+  }
+})
+
+test('finds a name with quotes', async ({ request }) => {
+  const { searchResult3 } = await subsonic(request, 'search3', { query: '"Weird Al" Tester' })
+  expect(searchResult3.song.map((song) => song.title)).toEqual(['Quoted Song'])
+})
+
 test('streams a part of every song', async ({ request }) => {
-  for (const { id, title } of (await firstAlbum(request)).song) {
+  for (const { id, title } of (await testAlbum(request)).song) {
     const response = await request.get('/rest/stream', {
       params: { ...credentials(), id },
       headers: { Range: 'bytes=0-1023' }
@@ -36,7 +57,7 @@ test('streams a part of every song', async ({ request }) => {
 })
 
 test('serves the album cover', async ({ request }) => {
-  const { coverArt } = await firstAlbum(request)
+  const { coverArt } = await testAlbum(request)
   const response = await request.get('/rest/getCoverArt', { params: { ...credentials(), id: coverArt, size: '300' } })
   expect(response.status()).toBe(200)
   expect(response.headers()['content-type']).toMatch(/^image\//)

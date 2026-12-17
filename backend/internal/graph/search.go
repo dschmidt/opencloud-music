@@ -2,6 +2,7 @@ package graph
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -46,6 +47,12 @@ func (c *Client) Search(ctx context.Context, req libregraph.SearchRequest) (*lib
 	hc := resp.Value[0].HitsContainers[0]
 	c.logHits(query, len(hc.Hits))
 	return &hc, nil
+}
+
+// Exactly returns an aggregation filter for the files whose field has this very
+// value. KQL ignores case and takes an asterisk for a wildcard.
+func Exactly(field, value string) string {
+	return field + `:"ǂǂ` + hex.EncodeToString([]byte(value)) + `"`
 }
 
 // SearchHits runs a KQL search query. Callers pass the full query

@@ -29,11 +29,9 @@ func NewServer(logger log.Logger, g *graph.Client, p *stream.Proxier) *Server {
 	return &Server{logger: logger, graph: g, proxy: p}
 }
 
-// quote escapes a value for inclusion in a KQL phrase query. OpenCloud's
-// KQL parser expects double-quoted strings with `"` and `\` doubled.
+// quote turns a value into a KQL string.
 func quote(s string) string {
-	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
-	return `"` + r.Replace(s) + `"`
+	return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
 }
 
 // publicBaseURL is the URL prefix we build WebDAV URLs against. Stored
