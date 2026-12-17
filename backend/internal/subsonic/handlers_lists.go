@@ -463,18 +463,24 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params model.Se
 	// -> sum(audio.duration). Gives us correct albumCount per artist
 	// and total runtime per album in one round trip. Aggregations have no
 	// offset, so both levels are read up to the end of the larger page.
-	buckets := int32(max(artistOffset+artistCount, albumOffset+albumCount))
-	artistOpt := buildAggregation("audio.artist", buckets,
-		buildAggregation("audio.album", buckets,
-			buildMetric("audio.duration", "sum"),
-		),
-	)
-	aggs, aggErr := s.graph.SearchAggregateWithOptions(r.Context(), query,
-		[]libregraph.AggregationOption{artistOpt})
-	if aggErr != nil {
-		s.logger.Warn().Err(aggErr).Msg("search3: aggregate failed")
-		proto.WriteError(w, proto.ErrGeneric, "search failed")
-		return
+	// Players that only want songs ask for 0 of them, and OpenCloud refuses
+	// an aggregation of size 0.
+	var aggs []libregraph.SearchAggregation
+	if artistCount > 0 || albumCount > 0 {
+		buckets := int32(max(artistOffset+artistCount, albumOffset+albumCount))
+		artistOpt := buildAggregation("audio.artist", buckets,
+			buildAggregation("audio.album", buckets,
+				buildMetric("audio.duration", "sum"),
+			),
+		)
+		var aggErr error
+		aggs, aggErr = s.graph.SearchAggregateWithOptions(r.Context(), query,
+			[]libregraph.AggregationOption{artistOpt})
+		if aggErr != nil {
+			s.logger.Warn().Err(aggErr).Msg("search3: aggregate failed")
+			proto.WriteError(w, proto.ErrGeneric, "search failed")
+			return
+		}
 	}
 
 	hits, hitsErr := s.graph.SearchHits(r.Context(), query, int32(songOffset), int32(songCount))
