@@ -100,8 +100,10 @@ func (s *Server) resolveCoverSource(ctx context.Context, id string) (*libregraph
 		if err != nil {
 			return nil, err
 		}
+		// The index doesn't know which tracks embed a picture. Some albums
+		// carry it only in the first one.
 		hits, err := s.graph.SearchHits(ctx,
-			kqlAudio+" AND audio.artist:"+quote(artist)+" AND audio.album:"+quote(album), 0, 1)
+			kqlAudio+" AND audio.artist:"+quote(artist)+" AND audio.album:"+quote(album), 0, 1, "audio.disc", "audio.track")
 		if err != nil {
 			return nil, err
 		}
