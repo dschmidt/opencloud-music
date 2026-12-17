@@ -1,0 +1,18 @@
+---
+# Feishin, a web player for OpenCloud Music. Needs music.yml.
+services:
+  feishin:
+    image: ${FEISHIN_DOCKER_IMAGE:-ghcr.io/jeffvli/feishin}:${FEISHIN_DOCKER_TAG:-1.17.0}
+    networks:
+      opencloud-net:
+    environment:
+      SERVER_NAME: OpenCloud Music
+      SERVER_TYPE: subsonic
+      SERVER_URL: https://${MUSIC_DOMAIN:-${OC_DOMAIN:-cloud.opencloud.test}}${TRAEFIK_PORT_HTTPS:+:}${TRAEFIK_PORT_HTTPS:-}
+      SERVER_LOCK: "true"
+      # app tokens only work with password sign-in
+      LEGACY_AUTHENTICATION: "true"
+      ANALYTICS_DISABLED: "true"
+    logging:
+      driver: ${LOG_DRIVER:-local}
+    restart: always

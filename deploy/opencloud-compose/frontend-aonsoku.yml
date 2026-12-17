@@ -1,0 +1,15 @@
+---
+# Aonsoku, a web player for OpenCloud Music. Needs music.yml.
+services:
+  aonsoku:
+    image: ${AONSOKU_DOCKER_IMAGE:-ghcr.io/victoralvesf/aonsoku}:${AONSOKU_DOCKER_TAG:-0.15.0}
+    networks:
+      opencloud-net:
+    environment:
+      SERVER_URL: https://${MUSIC_DOMAIN:-${OC_DOMAIN:-cloud.opencloud.test}}${TRAEFIK_PORT_HTTPS:+:}${TRAEFIK_PORT_HTTPS:-}
+      HIDE_SERVER: "true"
+      # app tokens only work with password sign-in
+      APP_AUTH_TYPE: password
+    logging:
+      driver: ${LOG_DRIVER:-local}
+    restart: always

@@ -1,0 +1,19 @@
+---
+# Traefik routes for OpenCloud Music, goes with ../music.yml
+services:
+  music:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.music.loadbalancer.server.port=9111"
+      # Subsonic players, on the OpenCloud domain unless MUSIC_DOMAIN is set
+      - "traefik.http.routers.music.entrypoints=https"
+      - "traefik.http.routers.music.rule=Host(`${MUSIC_DOMAIN:-${OC_DOMAIN:-cloud.opencloud.test}}`) && PathPrefix(`/rest/`)"
+      - "traefik.http.routers.music.${TRAEFIK_SERVICES_TLS_CONFIG:-tls=true}"
+      - "traefik.http.routers.music.service=music"
+      - "traefik.http.routers.music.middlewares=hsts-header"
+      # the extension in OpenCloud Web, always on the OpenCloud domain
+      - "traefik.http.routers.music-web.entrypoints=https"
+      - "traefik.http.routers.music-web.rule=Host(`${OC_DOMAIN:-cloud.opencloud.test}`) && PathPrefix(`/api/music/`)"
+      - "traefik.http.routers.music-web.${TRAEFIK_SERVICES_TLS_CONFIG:-tls=true}"
+      - "traefik.http.routers.music-web.service=music"
+      - "traefik.http.routers.music-web.middlewares=hsts-header"

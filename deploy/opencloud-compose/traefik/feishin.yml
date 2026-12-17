@@ -1,0 +1,12 @@
+---
+# Traefik routes for Feishin, goes with ../frontend-feishin.yml
+services:
+  feishin:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.feishin.loadbalancer.server.port=9180"
+      - "traefik.http.routers.feishin.entrypoints=https"
+      - "traefik.http.routers.feishin.rule=Host(`${FEISHIN_DOMAIN:-feishin.opencloud.test}`)"
+      - "traefik.http.routers.feishin.${TRAEFIK_SERVICES_TLS_CONFIG:-tls=true}"
+      - "traefik.http.routers.feishin.service=feishin"
+      - "traefik.http.routers.feishin.middlewares=hsts-header"
