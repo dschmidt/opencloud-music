@@ -24,6 +24,26 @@ test('finds a song', async ({ request }) => {
   expect(searchResult3.song.map((song) => song.title)).toEqual(['Second Tone'])
 })
 
+test('tells artists with special characters apart', async ({ request }) => {
+  const { artists } = await subsonic(request, 'getArtists')
+  const all = artists.index.flatMap(({ artist }) => artist)
+  for (const [name, album, song] of [
+    ['"Weird Al" Tester', 'Quoted Album', 'Quoted Song'],
+    ['*Star', 'Star Album', 'Star Song'],
+    ['Star', 'Plain Album', 'Plain Song']
+  ]) {
+    const { artist } = await subsonic(request, 'getArtist', { id: all.find((a) => a.name === name).id })
+    expect(artist.album?.map((a) => a.name), name).toEqual([album])
+    const details = await subsonic(request, 'getAlbum', { id: artist.album[0].id })
+    expect(details.album.song.map((s) => s.title), name).toEqual([song])
+  }
+})
+
+test('finds a name with quotes', async ({ request }) => {
+  const { searchResult3 } = await subsonic(request, 'search3', { query: '"Weird Al" Tester' })
+  expect(searchResult3.song.map((song) => song.title)).toEqual(['Quoted Song'])
+})
+
 test('streams a part of every song', async ({ request }) => {
   for (const { id, title } of (await testAlbum(request)).song) {
     const response = await request.get('/rest/stream', {

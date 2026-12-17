@@ -9,6 +9,7 @@ import (
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 
 	"github.com/opencloud-eu/opencloud-music/internal/auth"
+	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
@@ -207,19 +208,19 @@ func (s *Server) GetArtist(w http.ResponseWriter, r *http.Request, params model.
 	// Single aggregation: group tracks by audio.album, sum
 	// audio.duration per album. No per-track data needed for the
 	// artist-detail view — we only render the album list.
-	albumOpt := buildAggregation("audio.album",
-		buildMetric("audio.duration", "sum"),
-	)
-	aggs, err := s.graph.SearchAggregateWithOptions(r.Context(),
-		kqlAudio+" AND audio.artist:"+quote(name),
-		[]libregraph.AggregationOption{albumOpt})
+	req := graph.NewRequest(kqlAudio, 0, 0)
+	req.Aggregations = []libregraph.AggregationOption{
+		buildAggregation("audio.album", buildMetric("audio.duration", "sum")),
+	}
+	req.AggregationFilters = []string{graph.Exactly("audio.artist", name)}
+	found, err := s.graph.Search(r.Context(), req)
 	if err != nil {
 		s.logger.Warn().Err(err).Str("artist", name).Msg("getArtist: aggregate failed")
 		proto.WriteError(w, proto.ErrGeneric, "failed to list albums")
 		return
 	}
 	albums := make([]model.AlbumID3, 0)
-	for _, a := range aggs {
+	for _, a := range found.Aggregations {
 		if a.Field == nil || *a.Field != "audio.album" {
 			continue
 		}
@@ -286,8 +287,9 @@ func (s *Server) GetAlbum(w http.ResponseWriter, r *http.Request, params model.G
 		proto.WriteError(w, proto.ErrNotFound, "album not found")
 		return
 	}
-	query := kqlAudio + ` AND audio.artist:` + quote(artist) + ` AND audio.album:` + quote(album)
-	hits, err := s.graph.SearchHits(r.Context(), query, 0, 500)
+	req := graph.NewRequest(kqlAudio, 0, 500)
+	req.AggregationFilters = []string{graph.Exactly("audio.artist", artist), graph.Exactly("audio.album", album)}
+	hits, err := s.graph.Search(r.Context(), req)
 	if err != nil {
 		s.logger.Warn().Err(err).Str("album", album).Msg("getAlbum: search failed")
 		proto.WriteError(w, proto.ErrGeneric, "failed to list album tracks")
