@@ -1,29 +1,76 @@
+# Local stack for development and acceptance tests. The modules from
+# deploy/opencloud-compose are added through COMPOSE_FILE in .env, so services,
+# networks and middlewares are named as in opencloud-compose.
 services:
-  music:
-    build: .
+  traefik:
+    image: traefik:v3.8.1
+    command:
+      - --entryPoints.https.address=:${TRAEFIK_PORT_HTTPS}
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`${COMPOSE_PROJECT_NAME}`)
+    networks:
+      opencloud-net:
+        aliases:
+          - ${OC_DOMAIN}
     ports:
-      - "9111:9111"
-    environment:
-      MUSIC_HTTP_ADDR: ":9111"
-      # Point the music service at your existing OpenCloud instance. The
-      # default assumes it runs on the Docker host at :9200 with a
-      # self-signed cert (hence OC_INSECURE=true). Override via a .env
-      # file or inline before `docker compose up` for a different setup.
-      OC_URL: "https://host.docker.internal:9200"
-      OC_INSECURE: "true"
-      MUSIC_LOG_LEVEL: "debug"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "${TRAEFIK_PORT_HTTPS}:${TRAEFIK_PORT_HTTPS}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
-  # Apache Tika — used by OpenCloud's search service to extract audio
-  # metadata (ID3 tags → audio.artist / audio.album / …) and the
-  # textual content of other files. bootstrap.sh uses this service
-  # alone (via `docker compose up -d tika`) alongside a natively-running
-  # opencloud binary. Default host port is 19998 to stay clear of
-  # another tika container on 9998, if one is already running;
-  # override via TIKA_PORT in the environment.
+  opencloud:
+    image: opencloudeu/opencloud-rolling:9.3.0
+    networks:
+      opencloud-net:
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["opencloud init || true; exec opencloud server"]
+    environment:
+      OC_URL: https://${OC_DOMAIN}:${TRAEFIK_PORT_HTTPS}
+      OC_INSECURE: "true"
+      OC_LOG_LEVEL: ${LOG_LEVEL:-warn}
+      PROXY_TLS: "false"
+      IDM_ADMIN_PASSWORD: admin
+      SEARCH_EXTRACTOR_TYPE: tika
+      SEARCH_EXTRACTOR_TIKA_TIKA_URL: http://tika:9998
+    volumes:
+      - opencloud-config:/etc/opencloud
+      - opencloud-data:/var/lib/opencloud
+      - opencloud-apps:/var/lib/opencloud/web/assets/apps
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.middlewares.hsts-header.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.hsts-header.headers.stsIncludeSubdomains=true"
+      - "traefik.http.middlewares.hsts-header.headers.stsPreload=true"
+      - "traefik.http.middlewares.hsts-header.headers.forceSTSHeader=true"
+      # not "opencloud": other Traefik instances on the same Docker daemon drop a
+      # router that is defined twice
+      - "traefik.http.routers.music-opencloud.entrypoints=https"
+      - "traefik.http.routers.music-opencloud.rule=Host(`${OC_DOMAIN}`)"
+      - "traefik.http.routers.music-opencloud.tls=true"
+      - "traefik.http.routers.music-opencloud.service=music-opencloud"
+      - "traefik.http.services.music-opencloud.loadbalancer.server.port=9200"
+    depends_on:
+      tika:
+        condition: service_healthy
+
   tika:
     image: apache/tika:4.3.0-full
-    ports:
-      - "${TIKA_PORT:-19998}:9998"
-    restart: unless-stopped
+    networks:
+      opencloud-net:
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9998"]
+      interval: 2s
+      retries: 30
+
+  music:
+    build: .
+
+  music-web-install:
+    build: .
+
+volumes:
+  opencloud-config:
+  opencloud-data:
+  opencloud-apps:
+
+networks:
+  opencloud-net:

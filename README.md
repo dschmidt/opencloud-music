@@ -78,7 +78,7 @@ Browsing, search, streaming and cover art work today. Playlists, favourites, scr
 
 ## Contributing
 
-`./bootstrap.sh` builds and starts a complete local stack, OpenCloud included. Architecture and dev workflow are in [AGENTS.md](AGENTS.md), written for coding agents and just as useful for humans.
+`make docker-up` builds and starts a complete local stack, OpenCloud and two web players included. Architecture and dev workflow are in [AGENTS.md](AGENTS.md), written for coding agents and just as useful for humans.
 
 ## License
 

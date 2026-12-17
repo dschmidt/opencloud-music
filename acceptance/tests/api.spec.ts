@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test'
+import { credentials, subsonic } from '../subsonic'
+
+const firstAlbum = async (request) => {
+  const { albumList2 } = await subsonic(request, 'getAlbumList2', { type: 'newest' })
+  return (await subsonic(request, 'getAlbum', { id: albumList2.album[0].id })).album
+}
+
+test('rejects a wrong app token', async ({ request }) => {
+  const { status, error } = await subsonic(request, 'ping', { p: 'wrong' })
+  expect(status).toBe('failed')
+  expect(error.code).toBe(40)
+})
+
+test('lists the album with its tags', async ({ request }) => {
+  const album = await firstAlbum(request)
+  expect(album).toMatchObject({ name: 'Test Album', artist: 'Test Artist', songCount: 3 })
+  expect(album.song.map((song) => song.title)).toEqual(['First Tone', 'Second Tone', 'Third Tone'])
+})
+
+test('finds a song', async ({ request }) => {
+  const { searchResult3 } = await subsonic(request, 'search3', { query: 'Second' })
+  expect(searchResult3.song.map((song) => song.title)).toEqual(['Second Tone'])
+})
+
+test('streams a part of every song', async ({ request }) => {
+  for (const { id, title } of (await firstAlbum(request)).song) {
+    const response = await request.get('/rest/stream', {
+      params: { ...credentials(), id },
+      headers: { Range: 'bytes=0-1023' }
+    })
+    expect(response.status(), title).toBe(206)
+    expect(response.headers()['content-type'], title).toMatch(/^audio\//)
+    expect(await response.body(), title).toHaveLength(1024)
+  }
+})
+
+test('serves the album cover', async ({ request }) => {
+  const { coverArt } = await firstAlbum(request)
+  const response = await request.get('/rest/getCoverArt', { params: { ...credentials(), id: coverArt, size: '300' } })
+  expect(response.status()).toBe(200)
+  expect(response.headers()['content-type']).toMatch(/^image\//)
+})
