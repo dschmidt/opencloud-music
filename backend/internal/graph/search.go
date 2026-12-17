@@ -12,27 +12,25 @@ import (
 // API uses *int32 for optional paging fields.
 func p32(v int32) *int32 { return &v }
 
-// SearchHits runs a KQL search query against OpenCloud and returns the
-// underlying hits container (if any). Callers pass the full query
-// string (e.g. `mediatype:audio AND audio.albumArtist:"Pink Floyd"`);
-// paging is controlled through `from` and `size`. Without sortBy fields
-// (ascending, or descending with a leading "-") the order is arbitrary.
-func (c *Client) SearchHits(ctx context.Context, query string, from, size int32, sortBy ...string) (*libregraph.SearchHitsContainer, error) {
+// NewRequest returns a search for driveItems. Without sort properties the order
+// is arbitrary.
+func NewRequest(query string, from, size int32) libregraph.SearchRequest {
+	req := libregraph.NewSearchRequest([]string{"driveItem"}, *libregraph.NewSearchQuery(query))
+	req.From = p32(from)
+	req.Size = p32(size)
+	return *req
+}
+
+// Search runs a request against OpenCloud and returns the underlying hits
+// container, an empty one if there is none.
+func (c *Client) Search(ctx context.Context, req libregraph.SearchRequest) (*libregraph.SearchHitsContainer, error) {
 	authed, err := c.authCtx(ctx)
 	if err != nil {
 		return nil, err
 	}
-	req := libregraph.NewSearchRequest([]string{"driveItem"}, *libregraph.NewSearchQuery(query))
-	req.From = p32(from)
-	req.Size = p32(size)
-	for _, field := range sortBy {
-		name, descending := strings.CutPrefix(field, "-")
-		prop := libregraph.NewSortProperty(name)
-		prop.SetIsDescending(descending)
-		req.SortProperties = append(req.SortProperties, *prop)
-	}
-	body := libregraph.NewSearchQueryRequest([]libregraph.SearchRequest{*req})
+	body := libregraph.NewSearchQueryRequest([]libregraph.SearchRequest{req})
 
+	query := req.Query.GetQueryString()
 	resp, httpResp, err := c.api.SearchApi.SearchQuery(authed).SearchQueryRequest(*body).Execute()
 	if err != nil {
 		status := 0
@@ -50,34 +48,33 @@ func (c *Client) SearchHits(ctx context.Context, query string, from, size int32,
 	return &hc, nil
 }
 
+// SearchHits runs a KQL search query. Callers pass the full query
+// string (e.g. `mediatype:audio AND audio.albumArtist:"Pink Floyd"`);
+// paging is controlled through `from` and `size`. Without sortBy fields
+// (ascending, or descending with a leading "-") the order is arbitrary.
+func (c *Client) SearchHits(ctx context.Context, query string, from, size int32, sortBy ...string) (*libregraph.SearchHitsContainer, error) {
+	req := NewRequest(query, from, size)
+	for _, field := range sortBy {
+		name, descending := strings.CutPrefix(field, "-")
+		prop := libregraph.NewSortProperty(name)
+		prop.SetIsDescending(descending)
+		req.SortProperties = append(req.SortProperties, *prop)
+	}
+	return c.Search(ctx, req)
+}
+
 // SearchAggregateWithOptions is the low-level aggregation entry point.
 // Callers pass pre-built libregraph.AggregationOption values, so it's
 // the only helper that can express sub-aggregations or custom bucket
-// definitions. SearchAggregate (flat terms aggregation) is a thin
-// wrapper.
+// definitions.
 func (c *Client) SearchAggregateWithOptions(ctx context.Context, query string, opts []libregraph.AggregationOption) ([]libregraph.SearchAggregation, error) {
-	authed, err := c.authCtx(ctx)
+	req := NewRequest(query, 0, 0)
+	req.Aggregations = opts
+	hits, err := c.Search(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	req := libregraph.NewSearchRequest([]string{"driveItem"}, *libregraph.NewSearchQuery(query))
-	req.From = p32(0)
-	req.Size = p32(0)
-	req.Aggregations = opts
-	body := libregraph.NewSearchQueryRequest([]libregraph.SearchRequest{*req})
-
-	resp, httpResp, err := c.api.SearchApi.SearchQuery(authed).SearchQueryRequest(*body).Execute()
-	if err != nil {
-		status := 0
-		if httpResp != nil {
-			status = httpResp.StatusCode
-		}
-		return nil, fmt.Errorf("graph: aggregate %q (http %d): %w", query, status, err)
-	}
-	if len(resp.Value) == 0 || len(resp.Value[0].HitsContainers) == 0 {
-		return nil, nil
-	}
-	return resp.Value[0].HitsContainers[0].Aggregations, nil
+	return hits.Aggregations, nil
 }
 
 // SearchAggregate runs a zero-hit search purely for its aggregation

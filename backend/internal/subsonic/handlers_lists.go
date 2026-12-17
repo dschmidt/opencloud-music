@@ -10,6 +10,7 @@ import (
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 
+	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/model"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
 )
@@ -274,10 +275,7 @@ func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params m
 	if params.Genre != nil && *params.Genre != "" {
 		query += " AND audio.genre:" + quote(*params.Genre)
 	}
-	hits, err := s.graph.SearchHits(r.Context(), query, 0, hitsPage)
-	if total := min(hits.GetTotal(), maxHits); err == nil && total > hitsPage {
-		hits, err = s.graph.SearchHits(r.Context(), query, int32(rand.Int64N(total-hitsPage+1)), hitsPage)
-	}
+	hits, err := s.randomPage(r.Context(), query)
 	if err != nil {
 		s.logger.Warn().Err(err).Msg("getRandomSongs: search failed")
 		proto.WriteError(w, proto.ErrGeneric, "failed to list random songs")
@@ -305,6 +303,56 @@ func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params m
 		OpenSubsonic:  true,
 		RandomSongs:   model.Songs{Song: ptr(songs)},
 	})
+}
+
+// randomPage returns the hits from a random position on. A library beyond
+// maxHits is narrowed to random artists first, to reach every song.
+func (s *Server) randomPage(ctx context.Context, query string) (*libregraph.SearchHitsContainer, error) {
+	req := graph.NewRequest(query, 0, 0)
+	req.Aggregations = []libregraph.AggregationOption{buildAggregation("audio.artist")}
+	library, err := s.graph.Search(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	total := library.GetTotal()
+	var filters []string
+	if total > maxHits {
+		query, filters, total = randomArtists(query, library)
+	}
+	// Half a page beyond both ends, or the first and the last songs hardly ever play.
+	from := rand.Int64N(max(total, 1)) - hitsPage/2
+	req = graph.NewRequest(query, int32(max(min(from, total-hitsPage), 0)), hitsPage)
+	req.AggregationFilters = filters
+	return s.graph.Search(ctx, req)
+}
+
+// randomArtists narrows a query to at least one page of songs, if there are as
+// many. Songs without an artist are in no bucket, they get their share of the
+// draws.
+func randomArtists(query string, library *libregraph.SearchHitsContainer) (string, []string, int64) {
+	var artists []libregraph.SearchBucket
+	for _, a := range library.Aggregations {
+		artists = append(artists, a.Buckets...)
+	}
+	untagged := library.GetTotal()
+	for _, a := range artists {
+		untagged -= a.GetCount()
+	}
+	if rand.Int64N(library.GetTotal()) < untagged {
+		return query + " AND NOT audio.artist:*", nil, min(untagged, maxHits)
+	}
+
+	rand.Shuffle(len(artists), func(i, j int) { artists[i], artists[j] = artists[j], artists[i] })
+	var tokens []string
+	songs := int64(0)
+	for _, a := range artists {
+		if len(tokens) == hitsPage || songs >= maxHits/2 {
+			break
+		}
+		tokens = append(tokens, a.GetAggregationFilterToken())
+		songs += a.GetCount()
+	}
+	return query, []string{"audio.artist:or(" + strings.Join(tokens, ",") + ")"}, min(songs, maxHits)
 }
 
 // PostGetRandomSongs mirrors GetRandomSongs.
