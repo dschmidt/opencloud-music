@@ -128,21 +128,6 @@ func albumKeyFromSong(item *libregraph.DriveItem) (artist, album string) {
 	return
 }
 
-// discTrack returns a sortable key for a DriveItem within an album
-// (disc * 1000 + track). Missing disc/track numbers sort to the end.
-func discTrack(item *libregraph.DriveItem) int {
-	d, t := 0, 1_000_000
-	if item.Audio != nil {
-		if item.Audio.Disc != nil {
-			d = int(*item.Audio.Disc)
-		}
-		if item.Audio.Track != nil {
-			t = int(*item.Audio.Track)
-		}
-	}
-	return d*1000 + t
-}
-
 // driveItemToChild projects a Graph DriveItem + its Audio facet into a
 // Subsonic `Child` (the generated type shared by every endpoint that
 // returns a track). Missing optional fields stay nil so clients fall

@@ -1,7 +1,10 @@
 package subsonic
 
 import (
+	"cmp"
+	"math"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -268,9 +271,6 @@ func (s *Server) PostGetArtist(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetAlbum returns every track for a specific (artist, album) pair.
-// Duplicates that surface when the same album exists in multiple
-// spaces are deduplicated by (disc, track), keeping the highest-
-// bitrate copy.
 //
 // (GET /rest/getAlbum)
 func (s *Server) GetAlbum(w http.ResponseWriter, r *http.Request, params model.GetAlbumParams) {
@@ -294,9 +294,7 @@ func (s *Server) GetAlbum(w http.ResponseWriter, r *http.Request, params model.G
 		return
 	}
 
-	tracks := dedupeTracks(hits.Hits)
-	sort.SliceStable(tracks, func(i, j int) bool { return discTrack(tracks[i]) < discTrack(tracks[j]) })
-
+	tracks := albumTracks(hits.Hits)
 	songs := make([]model.Child, 0, len(tracks))
 	for _, t := range tracks {
 		songs = append(songs, driveItemToChild(t))
@@ -405,34 +403,43 @@ func (s *Server) PostGetGenres(w http.ResponseWriter, r *http.Request) {
 	s.GetGenres(w, r)
 }
 
-// dedupeTracks removes duplicate driveItems with the same (disc,
-// track) position, preferring higher bitrate — or, failing that, the
-// first hit returned by the server.
-func dedupeTracks(hits []libregraph.SearchHit) []*libregraph.DriveItem {
-	type entry struct {
-		item    *libregraph.DriveItem
-		bitrate int64
-	}
-	best := map[int]entry{}
+type trackKey struct {
+	disc, track int32
+	title       string
+}
+
+// albumTracks puts the songs of an album in order. A song that exists in
+// several spaces is listed once, with the highest bitrate.
+func albumTracks(hits []libregraph.SearchHit) []*libregraph.DriveItem {
+	var tracks []*libregraph.DriveItem
+	seen := map[trackKey]int{}
 	for _, h := range hits {
-		if h.Resource == nil {
+		item := h.Resource
+		if item == nil {
 			continue
 		}
-		key := discTrack(h.Resource)
-		br := int64(0)
-		if h.Resource.Audio != nil && h.Resource.Audio.Bitrate != nil {
-			br = *h.Resource.Audio.Bitrate
-		}
-		prev, ok := best[key]
-		if !ok || br > prev.bitrate {
-			best[key] = entry{item: h.Resource, bitrate: br}
+		key := trackKey{item.Audio.GetDisc(), item.Audio.GetTrack(), audioTitle(item)}
+		i, ok := seen[key]
+		switch {
+		case !ok:
+			seen[key] = len(tracks)
+			tracks = append(tracks, item)
+		case item.Audio.GetBitrate() > tracks[i].Audio.GetBitrate():
+			tracks[i] = item
 		}
 	}
-	out := make([]*libregraph.DriveItem, 0, len(best))
-	for _, e := range best {
-		out = append(out, e.item)
-	}
-	return out
+	slices.SortStableFunc(tracks, func(a, b *libregraph.DriveItem) int {
+		return cmp.Or(
+			cmp.Compare(a.Audio.GetDisc(), b.Audio.GetDisc()),
+			cmp.Compare(trackOrLast(a), trackOrLast(b)),
+			cmp.Compare(a.GetName(), b.GetName()),
+		)
+	})
+	return tracks
+}
+
+func trackOrLast(item *libregraph.DriveItem) int32 {
+	return cmp.Or(item.Audio.GetTrack(), math.MaxInt32)
 }
 
 func derefBucket(p *string) string {
