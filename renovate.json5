@@ -45,6 +45,11 @@
       "enabled": false
     },
     {
+      // vue-tsc needs the JavaScript compiler that TypeScript 7 no longer ships
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    },
+    {
       "groupName": "Frontend Core",
       "matchManagers": ["npm"],
       "matchPackageNames": [
