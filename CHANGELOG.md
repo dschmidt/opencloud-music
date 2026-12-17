@@ -13,6 +13,10 @@
 - feat: publish the image for arm64 [[#30](https://github.com/dschmidt/opencloud-music/pull/30)]
 - feat: add an opencloud-compose module [[#12](https://github.com/dschmidt/opencloud-music/pull/12)]
 
+### 📈 Enhancement
+
+- feat: add a debug server with health checks [[#64](https://github.com/dschmidt/opencloud-music/pull/64)]
+
 ### 🐛 Bug Fixes
 
 - fix: compare exact names for covers [[#61](https://github.com/dschmidt/opencloud-music/pull/61)]
