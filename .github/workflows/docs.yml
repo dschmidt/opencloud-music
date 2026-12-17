@@ -36,7 +36,7 @@ jobs:
         run: ./bootstrap.sh --prepare
 
       - id: build
-        uses: dschmidt/opencloud-service-docs-action@8956447c5724ba20479b5dea49156d4f5db82116
+        uses: dschmidt/opencloud-service-docs-action@1239a711e1f01c5ad30a140e22c3eea2761508d2 # v1.0.0
 
       # PR dry-run: downloadable site preview, never published.
       - name: Upload PR preview artifact

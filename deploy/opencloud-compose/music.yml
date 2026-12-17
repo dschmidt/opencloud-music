@@ -1,5 +1,6 @@
 ---
 # OpenCloud Music module for https://github.com/opencloud-eu/opencloud-compose
+# Installation: https://dschmidt.github.io/opencloud-music/install
 services:
   music:
     image: ${MUSIC_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-music}:${MUSIC_DOCKER_TAG:-latest}

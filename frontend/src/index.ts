@@ -7,6 +7,7 @@ import {
 } from '@opencloud-eu/web-pkg'
 import { urlJoin } from '@opencloud-eu/web-client'
 import { computed } from 'vue'
+import iconUrl from './assets/icon.svg'
 import Music from './views/Music.vue'
 
 const appId = 'music'
@@ -27,14 +28,13 @@ export default defineWebApplication({
     const appInfo = {
       name: 'Music',
       id: appId,
-      icon: 'music-2-line'
+      icon: { src: iconUrl }
     } satisfies ApplicationInformation
 
     const menuItem: AppMenuItemExtension = {
       id: `app.${appInfo.id}.menuItem`,
       type: 'appMenuItem',
       label: () => appInfo.name,
-      color: '#7b2cbf',
       icon: appInfo.icon,
       priority: 50,
       path: urlJoin(appInfo.id)

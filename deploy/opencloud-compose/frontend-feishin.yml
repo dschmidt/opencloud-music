@@ -1,5 +1,6 @@
 ---
 # Feishin, a web player for OpenCloud Music. Needs music.yml.
+# Installation: https://dschmidt.github.io/opencloud-music/web-player
 services:
   feishin:
     image: ${FEISHIN_DOCKER_IMAGE:-ghcr.io/jeffvli/feishin}:${FEISHIN_DOCKER_TAG:-1.17.0}

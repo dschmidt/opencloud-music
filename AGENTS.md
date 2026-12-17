@@ -2,9 +2,23 @@
 
 Instructions for agents working on this repo.
 
-## Architecture in one paragraph
+## Architecture
 
-opencloud-music is an OpenSubsonic-compatible façade over OpenCloud's Graph search + WebDAV. It has no database of its own, no OIDC token exchange, no CS3 gateway — every request is translated on the fly into Graph API calls (KQL + aggregations) and WebDAV range-GETs. Auth on the Subsonic side is HTTP Basic with an OpenCloud app token, forwarded verbatim to OpenCloud.
+opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stateless: no database, no token exchange, no CS3 gateway. Every request is translated on the fly, and the caller's credentials are forwarded verbatim to OpenCloud, which does all the authorization.
+
+| Subsonic | OpenCloud |
+|---|---|
+| Browsing, lists, `search3` | `POST /graph/v1beta1/search/query` (KQL + aggregations) |
+| `tokenInfo`, `getUser` | `GET /graph/v1.0/me` |
+| `stream`, `download` | WebDAV GET on the driveItem's `webDavUrl`, or a URL built from `parentReference` + `name` when the hit has none |
+| `getCoverArt` | Preview of the song, or of one representative track for `ar-…` / `al-…` IDs |
+
+- **Credentials**: HTTP Basic or `u`+`p` carry an app token (native clients), Bearer carries an OIDC token (web UI extension). Legacy `t`+`s` auth gets error 42, because verifying the hash needs the plaintext app token.
+- **User-level APIs only**: every call to OpenCloud has to work with a regular account. People run the service standalone against an OpenCloud they don't administer.
+- **Errors** always go out as a Subsonic envelope, unknown endpoints included: clients parse every response and choke on plain text.
+- **Unsupported features** (playlists, stars, scrobbling, …) answer with empty or ok envelopes from `handlers_stubs.go` and persist nothing.
+- **`internal/subsonic/proto`** is separate from the handlers so that the auth middleware can write Subsonic errors without an import cycle.
+- **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deploy/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched. `dev/docker/opencloud.proxy.config.yaml` is for setups without a reverse proxy; its routes are `unprotected` so that the `Authorization` header reaches the service.
 
 ## Backend dev workflow
 
@@ -14,13 +28,45 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud's Graph sea
 - Handlers implement the generated `ServerInterface`. Route wiring lives in `backend/internal/subsonic/router.go`.
 - The Graph client lives in `internal/graph/`. It uses nested aggregations (artist → album → `sum(duration)`) to avoid N+1 round trips against OpenCloud. If those return empty where they shouldn't, check whether the OpenCloud instance actually has the upstream sub-aggregation support built in.
 
+## Local stack
+
+`./bootstrap.sh` clones and builds OpenCloud `main`, then runs it with Tika and the music service in the background. Rerunning it rebuilds and restarts; `--stop` ends OpenCloud and the music service; `--fresh` wipes `./bootstrap/` first, including uploaded files.
+
+- OpenCloud listens on `https://<lan-ip>:9400` (`OC_PORT`), the music service on `http://<lan-ip>:9411` (`MUSIC_PORT`), Tika on `19998` (`TIKA_PORT`). Login is `admin` / `admin`.
+- Logs: `bootstrap/logs/{opencloud,music}.log`.
+- End-to-end check: upload audio files, give Tika a few seconds, then `curl -k -u admin:admin 'https://<lan-ip>:9400/rest/getArtists?f=json'` lists their artists.
+
+## opencloud-compose module
+
+`deploy/opencloud-compose/music.yml` is the recommended installation. Users download it from `main` into `custom/`, so a merged change reaches new installs immediately: keep existing variables and defaults working.
+
+`frontend-<player>.yml` each add an optional web player, configured for app token sign-in.
+
+Traefik labels go into `traefik/`, in a file named after the service, as in opencloud-compose. The modules publish no ports.
+
+`music-web-install` copies the web extension into OpenCloud's apps folder on every `up`. The entrypoint has a hashed name and OpenCloud reads the manifests only on startup, so a new image has to restart OpenCloud (`restart: true`), otherwise the app points to a deleted file.
+
+Test changes against a fresh clone of opencloud-compose inside `docker:dind`. Every Traefik on a Docker daemon reads the labels of all its containers, so a test stack on the host daemon breaks the routing of other running stacks.
+
 ## Frontend dev workflow
 
-**Do not run `pnpm build` (or `make frontend-build`) during development.** In dev, the OpenCloud web UI is served by the [opencloud-eu/web](https://github.com/opencloud-eu/web) vite dev server running on port **9201**, which connects to your OpenCloud instance on 9200. The extension is loaded via the extension-sdk's auto-registration from `pnpm serve` in this repo — assume the user keeps both running.
+To see the extension in OpenCloud, run `pnpm serve` in `frontend/` and open `https://host.docker.internal:9201`. That is the [opencloud-eu/web](https://github.com/opencloud-eu/web) vite dev server, which uses the OpenCloud instance on 9200. The user usually has both running already: attach to them.
 
-- Production build (`pnpm build`) is only for CI and the Docker image.
+While `pnpm serve` runs, the extension-sdk keeps the extension registered with the web dev server. The stack needs no build, mount or restart, open pages reload by themselves, and a registered extension replaces an installed one with the same ID. It disappears about 15 seconds after the dev server stops. `https://host.docker.internal:9201/config.json` lists it under `external_apps`.
+
+Every extension defaults to port 9210. If another one already uses it, set a free `server.port` in `vite.config.ts`: the SDK derives `server.origin` from that value, so `--port` alone leaves the origin on 9210.
+
+For a quick visual test, put a throwaway extension with its own name and port into `.cache/` (gitignored), symlink `frontend/node_modules` into it and start `vite` there.
+
+- **Do not run `pnpm build` (or `make frontend-build`) during development.** It is only for CI and the Docker image.
 - The bundled frontend dist mounted into OpenCloud is only for production/CI.
 - The frontend is a placeholder — one `/music` view showing connection hints. End users configure Subsonic clients directly; the web UI isn't the product surface here.
+
+## Where documentation goes
+
+- `README.md`: the pitch and a quick start, short enough to skim.
+- `docs/site/`: published docs, split by reader. `install.md` and `configuration/` (shown as "Advanced", next to the generated pages) are for admins, `connect.md` is for listeners who never see the server. Update `api-support.md` when an endpoint changes status. The configuration reference is generated from the Go config structs. `make docs` builds the site.
+- `AGENTS.md`: architecture, internals and dev workflow.
 
 ## Tool usage
 

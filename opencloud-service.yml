@@ -8,9 +8,14 @@ service:
   name: music
   # go.mod lives under backend/, not the repo root.
   go_mod_dir: backend
+  # The generator needs a Markdown H1 first; README.md opens with the banner.
+  readme: docs/site/intro.md
 
 site:
-  title: opencloud-music
+  title: OpenCloud Music
+  logo: docs/site/favicon.svg
+  wordmark: docs/site/wordmark.svg
+  wordmark_dark: docs/site/wordmark-dark.svg
   tagline: Music extension for OpenCloud
   # Overlay pages for the generated site. intro.md replaces the stock
   # overview page. Kept out of docs/ itself so docs/agents/ and docs/adr/
