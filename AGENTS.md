@@ -97,16 +97,6 @@ The compose modules come from `main` but run the image `latest`, so they have to
 - Semantic branch names (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
 - Main branch is protected — all changes go through PRs. The `All Checks Passed` gate must be green before merge.
 
-## Agent skills
+## Issues
 
-### Issue tracker
-
-Specs and tickets live as GitHub issues in this repo, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five default triage labels are used unchanged. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Issues live on GitHub, use `gh`. Labels are the ones of [opencloud-eu/opencloud](https://github.com/opencloud-eu/opencloud/labels): `Type:Bug`, `Type:Enhancement`, `Type:Documentation`, …

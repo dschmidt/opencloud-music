@@ -92,7 +92,7 @@
     {
       "matchUpdateTypes": ["major"],
       "automerge": false,
-      "addLabels": ["breaking"]
+      "addLabels": ["Type:Breaking-Change"]
     },
     {
       "matchUpdateTypes": ["patch"],
