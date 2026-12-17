@@ -3,11 +3,13 @@ package subsonic
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/opencloud-eu/opencloud/pkg/log"
@@ -121,40 +123,27 @@ func TestSearch3ZeroCounts(t *testing.T) {
 }
 
 func TestNewestAlbums(t *testing.T) {
-	const albums, songs = 700, 1400 // two songs each, the last album is the newest
+	const albums = 700
+	requests := 0
 	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body struct {
-			Requests []struct {
-				From, Size     int
-				Aggregations   []any
-				SortProperties []struct {
-					Name         string
-					IsDescending bool
-				}
-			}
-		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		requests++
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
 			t.Error(err)
 		}
-		req := body.Requests[0]
+		if !strings.Contains(string(body), `{"@libre.graph.metricDefinition":{"kind":"max"},"field":"lastModifiedDateTime"}`) {
+			t.Errorf("got %s", body)
+		}
+		buckets := make([]string, albums)
+		for i := range buckets {
+			changed := time.Date(2026, 1, 1, 0, i, 0, 0, time.UTC).Format(time.RFC3339)
+			buckets[i] = fmt.Sprintf(`{"key":"Album %d","count":2,"@libre.graph.subAggregations":[
+				{"field":"audio.duration","@libre.graph.metric":{"kind":"sum","value":61000}},
+				{"field":"lastModifiedDateTime","@libre.graph.metric":{"kind":"max","dateTimeValue":%q}}]}`, i+1, changed)
+		}
 		w.Header().Set("Content-Type", "application/json")
-		if len(req.Aggregations) > 0 {
-			buckets := make([]string, albums)
-			for i := range buckets {
-				buckets[i] = fmt.Sprintf(`{"key":"Album %d","count":2}`, i+1)
-			}
-			_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"aggregations":[{"field":"audio.artist","buckets":[
-				{"key":"A","@libre.graph.subAggregations":[{"field":"audio.album","buckets":[%s]}]}]}]}]}]}`, strings.Join(buckets, ","))
-			return
-		}
-		if len(req.SortProperties) != 1 || req.SortProperties[0].Name != "lastModifiedDateTime" || !req.SortProperties[0].IsDescending {
-			t.Errorf("sorted by %v", req.SortProperties)
-		}
-		hits := make([]string, songs)
-		for i := range hits {
-			hits[i] = fmt.Sprintf(`{"resource":{"id":"%d","name":"S.mp3","audio":{"artist":"A","album":"Album %d"}}}`, i, albums-i/2)
-		}
-		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[` + strings.Join(page(hits, req.From, req.Size), ",") + `]}]}]}`))
+		_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"aggregations":[{"field":"audio.artist","buckets":[
+			{"key":"A","@libre.graph.subAggregations":[{"field":"audio.album","buckets":[%s]}]}]}]}]}]}`, strings.Join(buckets, ","))
 	}))
 	t.Cleanup(opencloud.Close)
 
@@ -171,11 +160,17 @@ func TestNewestAlbums(t *testing.T) {
 		"&size=2&offset=400":   {"Album 300", "Album 299"},
 		"&size=500&offset=698": {"Album 2", "Album 1"},
 	} {
+		requests = 0
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/rest/getAlbumList2?f=json&u=alan&p=token&type=newest"+params, nil))
 		var got struct {
 			Response struct {
-				List struct{ Album []struct{ Name string } } `json:"albumList2"`
+				List struct {
+					Album []struct {
+						Name     string
+						Duration int
+					}
+				} `json:"albumList2"`
 			} `json:"subsonic-response"`
 		}
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
@@ -184,6 +179,12 @@ func TestNewestAlbums(t *testing.T) {
 		var names []string
 		for _, a := range got.Response.List.Album {
 			names = append(names, a.Name)
+			if a.Duration != 61 {
+				t.Errorf("%s: %s lasts %d seconds", params, a.Name, a.Duration)
+			}
+		}
+		if requests != 1 {
+			t.Errorf("%s: %d requests", params, requests)
 		}
 		if !reflect.DeepEqual(names, want) {
 			t.Errorf("%s: got %v, want %v", params, names, want)

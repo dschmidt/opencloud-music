@@ -112,22 +112,6 @@ func decodeAlbumID(id string) (artist, album string, err error) {
 	return parts[0], parts[1], nil
 }
 
-// albumKeyFromSong returns the (artist, album) tuple used to group
-// DriveItems into albums. We rely exclusively on audio.artist — see
-// GetArtists for why audio.albumArtist is intentionally ignored.
-func albumKeyFromSong(item *libregraph.DriveItem) (artist, album string) {
-	if item.Audio == nil {
-		return "", ""
-	}
-	if item.Audio.Artist != nil {
-		artist = *item.Audio.Artist
-	}
-	if item.Audio.Album != nil {
-		album = *item.Audio.Album
-	}
-	return
-}
-
 // discTrack returns a sortable key for a DriveItem within an album
 // (disc * 1000 + track). Missing disc/track numbers sort to the end.
 func discTrack(item *libregraph.DriveItem) int {
