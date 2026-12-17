@@ -1,27 +1,35 @@
 ---
 sidebar_position: 1
 slug: /
-title: Overview
+title: Welcome
+hide_table_of_contents: true
 ---
 
-# opencloud-music service reference
+# Welcome to OpenCloud Music
 
-:::info[Requires OpenCloud 9.3.0 or newer]
+Your music already lives in [OpenCloud](https://opencloud.eu). Now you can
+listen to it, with the player you like best: [Symfonium](https://symfonium.app),
+[play:Sub](https://michaelsapps.dk/playsubapp/),
+[Feishin](https://github.com/jeffvli/feishin),
+[Substreamer](https://github.com/ghenry22/substreamer) or any other app that
+speaks [OpenSubsonic](https://opensubsonic.netlify.app/).
 
-opencloud-music relies on the Graph search endpoint with aggregations
-(`POST /graph/v1beta1/search/query`), which first shipped in OpenCloud 9.3.0.
+There is nothing to import. Upload an album to OpenCloud, and it shows up in your
+player.
 
-:::
+## Where to go
 
-opencloud-music is an [OpenSubsonic](https://opensubsonic.netlify.app/)-compatible
-music server for [OpenCloud](https://opencloud.eu). It translates the Subsonic
-API that native music clients speak (Symfonium, play:Sub, Feishin,
-Substreamer, …) into OpenCloud Graph search + WebDAV calls — no separate
-database, no duplicate index.
+- **You run an OpenCloud server:** [Install](install.md) adds the music service
+  to it, with two extra files for opencloud-compose.
+- **You have an account, but no admin access:** run it
+  [standalone](configuration/alternative-setups.md#standalone) on your own machine.
+- **You want to listen:** [Connect a player](connect.md) takes an app token and
+  your normal OpenCloud address.
+- **You want to listen in the browser:** [Add a web player](web-player.md) sets up
+  Aonsoku or Feishin for your server.
 
-- **[Environment variables](configuration/environment-variables)** — every env var parsed by the service at startup.
-- **[Example configuration](configuration/example-config)** — YAML config with all defaults.
-- **[Deprecations](configuration/deprecations)** — renamed or removed env vars.
+## Need a hand?
 
-For feature status, installation, and operational docs see the
-[GitHub repository](https://github.com/dschmidt/opencloud-music#readme).
+[Troubleshooting](troubleshooting.md) helps when something doesn't work. Curious
+what your player can do? See [API support](api-support.md). And all the settings
+are listed under [Configuration](/configuration/environment-variables).

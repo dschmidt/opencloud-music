@@ -1,5 +1,6 @@
 ---
 # Aonsoku, a web player for OpenCloud Music. Needs music.yml.
+# Installation: https://dschmidt.github.io/opencloud-music/web-player
 services:
   aonsoku:
     image: ${AONSOKU_DOCKER_IMAGE:-ghcr.io/victoralvesf/aonsoku}:${AONSOKU_DOCKER_TAG:-0.15.0}
