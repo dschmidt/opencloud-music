@@ -10,8 +10,9 @@
   "prConcurrentLimit": 6,
   "prHourlyLimit": 2,
   "prCreation": "immediate",
-  "dependencyDashboard": true,
-  "labels": ["dependencies"],
+  "dependencyDashboard": { "enabled": true },
+  "platformAutomerge": true,
+  "labels": ["Type:Dependencies", "Bot:Renovate"],
   "customManagers": [
     {
       // Bump the pinned OpenSubsonic OpenAPI commit in gen.go whenever
@@ -26,6 +27,14 @@
       "depNameTemplate": "https://github.com/opensubsonic/open-subsonic-api",
       "datasourceTemplate": "git-refs",
       "currentValueTemplate": "main"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^deploy/opencloud-compose/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "image: \\$\\{[^}:]+:-(?<depName>[^}]+)\\}:\\$\\{[^}:]+:-(?<currentValue>[^@}]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\\}"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -67,7 +76,15 @@
     {
       "matchUpdateTypes": ["major"],
       "automerge": false,
-      "labels": ["dependencies", "breaking"]
+      "addLabels": ["breaking"]
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "automerge": true
+    },
+    {
+      "matchFileNames": ["deploy/**"],
+      "pinDigests": false
     }
   ]
 }
