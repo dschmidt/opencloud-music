@@ -11,7 +11,6 @@
 //  2. An OpenCloud app token paired with a username, via one of:
 //     - `Authorization: Basic <base64(user:token)>`
 //     - `?u=<user>&p=<token>` / `?u=<user>&p=enc:<hex>`
-//     - `u` / `p` in a POST form body.
 //     App tokens are drop-in replacements for the user's primary
 //     password inside HTTP Basic Auth — they can't identify the user
 //     on their own, which is why a companion username is always
@@ -136,18 +135,6 @@ func extractCredentials(r *http.Request) Credentials {
 	q := r.URL.Query()
 	user := q.Get("u")
 	password := decodeSubsonicPassword(q.Get("p"))
-
-	// 4. POST form body fallback.
-	if r.Method == http.MethodPost && (user == "" || password == "") {
-		if err := r.ParseForm(); err == nil {
-			if user == "" {
-				user = r.PostForm.Get("u")
-			}
-			if password == "" {
-				password = decodeSubsonicPassword(r.PostForm.Get("p"))
-			}
-		}
-	}
 	return Credentials{Username: user, Password: password}
 }
 
@@ -155,18 +142,7 @@ func extractCredentials(r *http.Request) Credentials {
 // Subsonic token-plus-salt HMAC challenge.
 func usedHMACAuth(r *http.Request) bool {
 	q := r.URL.Query()
-	if q.Get("t") != "" || q.Get("s") != "" {
-		return true
-	}
-	if r.Method == http.MethodPost {
-		// ParseForm is idempotent so a second call here is cheap.
-		if err := r.ParseForm(); err == nil {
-			if r.PostForm.Get("t") != "" || r.PostForm.Get("s") != "" {
-				return true
-			}
-		}
-	}
-	return false
+	return q.Get("t") != "" || q.Get("s") != ""
 }
 
 // Middleware extracts the credentials and attaches them to the request

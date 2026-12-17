@@ -16,7 +16,6 @@ import (
 	"github.com/opencloud-eu/opencloud/pkg/runner"
 	"github.com/spf13/cobra"
 
-	"github.com/opencloud-eu/opencloud-music/internal/auth"
 	"github.com/opencloud-eu/opencloud-music/internal/graph"
 	"github.com/opencloud-eu/opencloud-music/internal/stream"
 	"github.com/opencloud-eu/opencloud-music/internal/subsonic"
@@ -64,7 +63,6 @@ func Server(cfg *config.Config) *cobra.Command {
 					cors.AllowedHeaders(cfg.HTTP.CORS.AllowedHeaders),
 					cors.AllowCredentials(cfg.HTTP.CORS.AllowCredentials),
 				),
-				auth.Middleware,
 			)
 
 			srv := subsonic.NewServer(logger, graphClient, streamProxy)

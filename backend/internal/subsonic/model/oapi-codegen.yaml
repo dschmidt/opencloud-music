@@ -1,0 +1,38 @@
+package: model
+output: generated.go
+generate:
+  models: true
+  chi-server: true
+output-options:
+  # The endpoints we support. ServerInterface has a method for each of them, any
+  # other one gets the NotFound answer. POST requests are turned into GET.
+  include-operation-ids:
+    - download
+    - getAlbum
+    - getAlbumList2
+    - getArtist
+    - getArtists
+    - getBookmarks
+    - getChatMessages
+    - getCoverArt
+    - getGenres
+    - getInternetRadioStations
+    - getLicense
+    - getMusicFolders
+    - getNewestPodcasts
+    - getNowPlaying
+    - getOpenSubsonicExtensions
+    - getPlaylists
+    - getPodcasts
+    - getRandomSongs
+    - getSong
+    - getSongsByGenre
+    - getUser
+    - ping
+    - scrobble
+    - search3
+    - setRating
+    - star
+    - stream
+    - tokenInfo
+    - unstar
