@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { validateXML } from 'xmllint-wasm'
 import { credentials, subsonic } from './subsonic'
 
 const testAlbum = async (request, name = 'Test Album') => {
@@ -129,4 +130,46 @@ test('answers unsupported endpoints and missing parameters with a Subsonic error
     expect(status, endpoint).toBe('failed')
     expect(error.code, endpoint).toBe(code)
   }
+})
+
+test('answers in XML that fits the Subsonic schema', async ({ request }) => {
+  const schema = await request.get(
+    'https://raw.githubusercontent.com/airsonic/airsonic/5ccca059d5cfe3dd19734c27861b434ea21b43d8/subsonic-rest-api/src/main/resources/subsonic-rest-api.xsd'
+  )
+  const { id, artistId, song } = await testAlbum(request)
+  const endpoints: [string, Record<string, string>?][] = [
+    ['getAlbum', { id }],
+    ['getAlbumList2', { type: 'newest' }],
+    ['getArtist', { id: artistId }],
+    ['getArtists'],
+    ['getBookmarks'],
+    ['getChatMessages'],
+    ['getGenres'],
+    ['getInternetRadioStations'],
+    ['getLicense'],
+    ['getMusicFolders'],
+    ['getNewestPodcasts'],
+    ['getNowPlaying'],
+    ['getPlaylists'],
+    ['getPodcasts'],
+    ['getRandomSongs'],
+    ['getSong', { id: song[0].id }],
+    ['getSongsByGenre', { genre: song[0].genre }],
+    ['getUser', { username: 'admin' }],
+    ['nonsense'],
+    ['ping'],
+    ['search3', { query: 'Test' }]
+  ]
+  const xml = await Promise.all(
+    endpoints.map(async ([endpoint, params]) => {
+      const response = await request.get(`/rest/${endpoint}`, { params: { ...credentials(), ...params } })
+      // OpenSubsonic adds these three attributes
+      const contents = (await response.text()).replace(/<subsonic-response[^>]*>/, (tag) =>
+        tag.replace(/ (openSubsonic|serverVersion|type)="[^"]*"/g, '')
+      )
+      return { fileName: endpoint, contents }
+    })
+  )
+  expect((await validateXML({ xml, schema: await schema.text() })).errors).toEqual([])
+  expect(xml.find(({ fileName }) => fileName === 'search3')!.contents).toContain('title="First Tone"')
 })

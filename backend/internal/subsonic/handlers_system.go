@@ -34,7 +34,7 @@ func (s *Server) Ping(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	proto.WriteResponse(w, okEnvelope())
+	proto.WriteResponse(w, r, okEnvelope())
 }
 
 // GetLicense always reports a valid license — OpenCloud is free software,
@@ -42,8 +42,8 @@ func (s *Server) Ping(w http.ResponseWriter, r *http.Request) {
 // same way.
 //
 // (GET /rest/getLicense)
-func (s *Server) GetLicense(w http.ResponseWriter, _ *http.Request) {
-	proto.WriteResponse(w, model.GetLicenseSuccessResponse{
+func (s *Server) GetLicense(w http.ResponseWriter, r *http.Request) {
+	proto.WriteResponse(w, r, model.GetLicenseSuccessResponse{
 		Status:        model.GetLicenseSuccessResponseStatusOk,
 		Version:       proto.APIVersion,
 		Type:          proto.ServerType,
@@ -71,8 +71,8 @@ var openSubsonicExtensions = []model.OpenSubsonicExtension{{Name: "formPost", Ve
 // the extension set above.
 //
 // (GET /rest/getOpenSubsonicExtensions)
-func (s *Server) GetOpenSubsonicExtensions(w http.ResponseWriter, _ *http.Request) {
-	proto.WriteResponse(w, model.GetOpenSubsonicExtensionsSuccessResponse{
+func (s *Server) GetOpenSubsonicExtensions(w http.ResponseWriter, r *http.Request) {
+	proto.WriteResponse(w, r, model.GetOpenSubsonicExtensionsSuccessResponse{
 		Status:                 model.GetOpenSubsonicExtensionsSuccessResponseStatusOk,
 		Version:                proto.APIVersion,
 		Type:                   proto.ServerType,

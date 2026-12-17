@@ -19,15 +19,15 @@ func Mount(r chi.Router, s *Server) {
 	r.Use(formToQuery, stripViewSuffix, auth.Middleware, requireCredentials, fillSearch3Query)
 	model.HandlerWithOptions(s, model.ChiServerOptions{
 		BaseRouter: r,
-		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
-			proto.WriteError(w, proto.ErrMissingParam, err.Error())
+		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
+			proto.WriteError(w, r, proto.ErrMissingParam, err.Error())
 		},
 	})
 	r.NotFound(func(w http.ResponseWriter, req *http.Request) {
-		proto.WriteError(w, proto.ErrNotFound, "no such endpoint: "+req.URL.Path)
+		proto.WriteError(w, req, proto.ErrNotFound, "no such endpoint: "+req.URL.Path)
 	})
 	r.MethodNotAllowed(func(w http.ResponseWriter, req *http.Request) {
-		proto.WriteError(w, proto.ErrGeneric, "method not allowed for "+req.URL.Path)
+		proto.WriteError(w, req, proto.ErrGeneric, "method not allowed for "+req.URL.Path)
 	})
 }
 
@@ -39,7 +39,7 @@ func requireCredentials(next http.Handler) http.Handler {
 		case "ping", "getOpenSubsonicExtensions":
 		default:
 			if _, ok := auth.FromContext(r.Context()); !ok {
-				proto.WriteError(w, proto.ErrMissingParam, "u (username) and p (app token) are required")
+				proto.WriteError(w, r, proto.ErrMissingParam, "u (username) and p (app token) are required")
 				return
 			}
 		}
@@ -55,7 +55,7 @@ func formToQuery(next http.Handler) http.Handler {
 			return
 		}
 		if err := r.ParseForm(); err != nil {
-			proto.WriteError(w, proto.ErrGeneric, "could not parse form body")
+			proto.WriteError(w, r, proto.ErrGeneric, "could not parse form body")
 			return
 		}
 		params := r.URL.Query()
