@@ -3,8 +3,8 @@ package main
 import (
 	"os"
 
-	"github.com/opencloud-eu/opencloud-music/pkg/command"
-	"github.com/opencloud-eu/opencloud-music/pkg/config/defaults"
+	"github.com/dschmidt/opencloud-music/pkg/command"
+	"github.com/dschmidt/opencloud-music/pkg/config/defaults"
 )
 
 func main() {

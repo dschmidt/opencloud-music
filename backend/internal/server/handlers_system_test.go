@@ -1,4 +1,4 @@
-package subsonic
+package server
 
 import (
 	"encoding/json"
@@ -9,28 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/opencloud-eu/opencloud/pkg/log"
-
-	"github.com/opencloud-eu/opencloud-music/internal/graph"
-	"github.com/opencloud-eu/opencloud-music/internal/stream"
-	"github.com/opencloud-eu/opencloud-music/internal/subsonic/proto"
+	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
 )
 
 func TestErrors(t *testing.T) {
-	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		_, password, _ := r.BasicAuth()
 		status, _ := strconv.Atoi(password)
 		w.WriteHeader(status)
-	}))
-	defer opencloud.Close()
-
-	g, err := graph.New(opencloud.URL, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	router := chi.NewRouter()
-	Mount(router, NewServer(log.NopLogger(), g, stream.New(opencloud.URL, false)))
+	})
 
 	for _, endpoint := range []string{
 		"getUser?username=alan", "tokenInfo", "getArtists", "getArtist?id=" + artistID("A"), "getAlbum?id=" + albumID("A", "B"),
@@ -38,9 +25,9 @@ func TestErrors(t *testing.T) {
 		"getSong?id=a!b", "stream?id=a!b", "download?id=a!b", "getCoverArt?id=a!b", "getCoverArt?id=" + artistID("A"),
 	} {
 		for credentials, code := range map[string]int{
-			"":              proto.ErrMissingParam,
-			"&u=alan&p=401": proto.ErrBadCredentials,
-			"&u=alan&p=502": proto.ErrGeneric,
+			"":              opensubsonic.ErrMissingParam,
+			"&u=alan&p=401": opensubsonic.ErrBadCredentials,
+			"&u=alan&p=502": opensubsonic.ErrGeneric,
 		} {
 			endpoint, params, _ := strings.Cut(endpoint, "?")
 			rec := httptest.NewRecorder()
@@ -53,7 +40,7 @@ func TestErrors(t *testing.T) {
 }
 
 func TestPingChecksTheCredentials(t *testing.T) {
-	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		switch _, password, _ := r.BasicAuth(); password {
 		case "right":
 			w.Header().Set("Content-Type", "application/json")
@@ -63,23 +50,15 @@ func TestPingChecksTheCredentials(t *testing.T) {
 		default:
 			w.WriteHeader(http.StatusUnauthorized)
 		}
-	}))
-	defer opencloud.Close()
-
-	g, err := graph.New(opencloud.URL, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	router := chi.NewRouter()
-	Mount(router, NewServer(log.NopLogger(), g, nil))
+	})
 
 	for name, tc := range map[string]struct {
 		query, status string
 		code          int
 	}{
 		"right app token":     {"&u=alan&p=right", "ok", 0},
-		"wrong app token":     {"&u=alan&p=wrong", "failed", proto.ErrBadCredentials},
-		"OpenCloud is down":   {"&u=alan&p=down", "failed", proto.ErrGeneric},
+		"wrong app token":     {"&u=alan&p=wrong", "failed", opensubsonic.ErrBadCredentials},
+		"OpenCloud is down":   {"&u=alan&p=down", "failed", opensubsonic.ErrGeneric},
 		"without credentials": {"", "ok", 0},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -99,5 +78,23 @@ func TestPingChecksTheCredentials(t *testing.T) {
 				t.Fatalf("got %s", rec.Body.String())
 			}
 		})
+	}
+}
+
+func TestPaths(t *testing.T) {
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"onPremisesSamAccountName":"alan","value":[]}`))
+	})
+	for _, prefix := range []string{"/rest/", "/api/music/rest/"} {
+		for _, endpoint := range []string{"tokenInfo", "tokenInfo.view", "search3", "search3.view"} {
+			for _, method := range []string{http.MethodGet, http.MethodPost} {
+				rec := httptest.NewRecorder()
+				router.ServeHTTP(rec, httptest.NewRequest(method, prefix+endpoint+"?f=json&u=alan&p=token", nil))
+				if !strings.Contains(rec.Body.String(), `"status":"ok"`) {
+					t.Errorf("%s %s: got %s", method, prefix+endpoint, rec.Body.String())
+				}
+			}
+		}
 	}
 }

@@ -1,4 +1,4 @@
-package subsonic
+package server
 
 import (
 	"io"
@@ -7,16 +7,11 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/go-chi/chi/v5"
-	"github.com/opencloud-eu/opencloud/pkg/log"
-
-	"github.com/opencloud-eu/opencloud-music/internal/stream"
 )
 
 func TestServeFiles(t *testing.T) {
 	const song = "storage$space!song"
-	opencloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		_, password, _ := r.BasicAuth()
 		switch {
 		case password != "right":
@@ -29,11 +24,7 @@ func TestServeFiles(t *testing.T) {
 		default:
 			_, _ = io.WriteString(w, "file "+r.URL.RawQuery)
 		}
-	}))
-	defer opencloud.Close()
-
-	router := chi.NewRouter()
-	Mount(router, NewServer(log.NopLogger(), nil, stream.New(opencloud.URL, false)))
+	})
 
 	for name, tc := range map[string]struct {
 		method, endpoint, id, size, password, byteRange string

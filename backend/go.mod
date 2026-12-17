@@ -1,4 +1,4 @@
-module github.com/opencloud-eu/opencloud-music
+module github.com/dschmidt/opencloud-music
 
 go 1.26.11
 

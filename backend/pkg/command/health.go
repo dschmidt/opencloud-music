@@ -1,7 +1,7 @@
 package command
 
 import (
-	"github.com/opencloud-eu/opencloud-music/pkg/config"
+	"github.com/dschmidt/opencloud-music/pkg/config"
 	"github.com/spf13/cobra"
 )
 
