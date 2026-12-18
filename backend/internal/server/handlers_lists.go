@@ -241,24 +241,24 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubs
 // than asking for the artists first, and OpenSearch refuses it beyond maxFiles.
 const narrowFrom = 1000
 
+// narrowBy are the fields a list is asked for by, if it is sorted by them.
+var narrowBy = []string{"audio.artist", "audio.album"}
+
 // songs returns up to count songs. OpenCloud answers with at most maxPage files,
 // so a longer list takes several requests.
 func (s *Server) songs(ctx context.Context, search opencloud.Search, count int) ([]*libregraph.DriveItem, error) {
-	byArtist := len(search.SortBy) > 0 && search.SortBy[0] == "audio.artist"
+	sorted := len(search.SortBy) >= len(narrowBy) && slices.Equal(search.SortBy[:len(narrowBy)], narrowBy)
+	known := map[string][]group{}
 	var songs []*libregraph.DriveItem
-	var groups []artistGroup
 	for len(songs) < count {
 		page := search
 		page.From += len(songs)
 		page.Size = min(count-len(songs), maxPage)
-		if byArtist && page.From >= narrowFrom {
-			if groups == nil {
-				var err error
-				if groups, err = s.artistGroups(ctx, search); err != nil {
-					return nil, err
-				}
+		if sorted && page.From >= narrowFrom {
+			var err error
+			if page, err = s.narrow(ctx, page, narrowBy, known); err != nil {
+				return nil, err
 			}
-			page = narrow(page, groups)
 		}
 		if page.Size == 0 {
 			break
@@ -275,59 +275,76 @@ func (s *Server) songs(ctx context.Context, search opencloud.Search, count int) 
 	return songs, nil
 }
 
-// artistGroup is where the songs of an artist are in a list that is sorted by
-// artist. The songs without an artist have no token and come last.
-type artistGroup struct {
+// group is where the songs with one value of a field are in a list that is
+// sorted by the field. The songs without a value have no token and come last.
+type group struct {
 	token        string
 	start, songs int
 }
 
-func (s *Server) artistGroups(ctx context.Context, search opencloud.Search) ([]artistGroup, error) {
-	library, err := s.opencloud.Search(ctx, opencloud.Search{
-		Query:        search.Query,
-		Filters:      search.Filters,
-		Aggregations: []libregraph.AggregationOption{opencloud.Terms("audio.artist")},
-	})
+// narrow turns a page of a list that is sorted by fields into the same page of
+// the values it has songs of. If a value has more songs than OpenSearch goes
+// into, the page is asked for by the next field.
+func (s *Server) narrow(ctx context.Context, page opencloud.Search, fields []string, known map[string][]group) (opencloud.Search, error) {
+	field := fields[0]
+	groups, err := s.groups(ctx, page, field, known)
 	if err != nil {
-		return nil, err
+		return page, err
 	}
-	var groups []artistGroup
-	songs := 0
-	for _, a := range opencloud.Buckets(library.Aggregations, "audio.artist") {
-		groups = append(groups, artistGroup{a.GetAggregationFilterToken(), songs, int(a.GetCount())})
-		songs += int(a.GetCount())
-	}
-	if library.Total > songs {
-		groups = append(groups, artistGroup{"", songs, library.Total - songs})
-	}
-	return groups, nil
-}
-
-func narrow(page opencloud.Search, groups []artistGroup) opencloud.Search {
-	first := slices.IndexFunc(groups, func(g artistGroup) bool { return g.start+g.songs > page.From })
-	if first < 0 {
+	i := slices.IndexFunc(groups, func(g group) bool { return g.start+g.songs > page.From })
+	if i < 0 {
 		page.Size = 0
-		return page
+		return page, nil
 	}
-	end := page.From
-	if groups[first].token == "" {
-		page.Query += " AND NOT audio.artist:*"
-		end = groups[first].start + groups[first].songs
+	first, end := groups[i], groups[i].start+groups[i].songs
+	deeper := len(fields) > 1 && min(page.From+page.Size, end)-first.start > maxFiles
+	if first.token == "" {
+		// In front: OpenCloud drops what follows a negation in brackets.
+		page.Query = "NOT " + field + ":* AND " + page.Query
 	} else {
-		var tokens []string
-		for _, g := range groups[first:] {
-			if g.token == "" || end >= page.From+page.Size || len(tokens) == maxPage {
+		tokens := []string{first.token}
+		for _, g := range groups[i+1:] {
+			if deeper || g.token == "" || end >= page.From+page.Size || len(tokens) == maxPage {
 				break
 			}
 			tokens = append(tokens, g.token)
 			end = g.start + g.songs
 		}
-		page.Filters = append(slices.Clone(page.Filters), "audio.artist:or("+strings.Join(tokens, ",")+")")
+		page.Filters = append(slices.Clone(page.Filters), field+":or("+strings.Join(tokens, ",")+")")
 	}
 	page.Size = min(page.Size, end-page.From)
-	page.From -= groups[first].start
+	page.From -= first.start
+	if deeper {
+		return s.narrow(ctx, page, fields[1:], known)
+	}
 	if page.From < maxFiles {
 		page.Size = min(page.Size, maxFiles-page.From)
 	}
-	return page
+	return page, nil
+}
+
+func (s *Server) groups(ctx context.Context, search opencloud.Search, field string, known map[string][]group) ([]group, error) {
+	key := strings.Join(append([]string{field, search.Query}, search.Filters...), "\n")
+	if groups, ok := known[key]; ok {
+		return groups, nil
+	}
+	found, err := s.opencloud.Search(ctx, opencloud.Search{
+		Query:        search.Query,
+		Filters:      search.Filters,
+		Aggregations: []libregraph.AggregationOption{opencloud.Terms(field)},
+	})
+	if err != nil {
+		return nil, err
+	}
+	var groups []group
+	songs := 0
+	for _, b := range opencloud.Buckets(found.Aggregations, field) {
+		groups = append(groups, group{b.GetAggregationFilterToken(), songs, int(b.GetCount())})
+		songs += int(b.GetCount())
+	}
+	if found.Total > songs {
+		groups = append(groups, group{"", songs, found.Total - songs})
+	}
+	known[key] = groups
+	return groups, nil
 }
