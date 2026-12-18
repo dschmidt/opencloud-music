@@ -91,8 +91,17 @@ func Terms(field string, subs ...libregraph.AggregationOption) libregraph.Aggreg
 
 // Sum adds up the values of a field.
 func Sum(field string) libregraph.AggregationOption {
+	return metric(field, "sum")
+}
+
+// Max finds the highest value of a field.
+func Max(field string) libregraph.AggregationOption {
+	return metric(field, "max")
+}
+
+func metric(field, kind string) libregraph.AggregationOption {
 	opt := libregraph.NewAggregationOption(field)
-	opt.SetLibreGraphMetricDefinition(*libregraph.NewMetricDefinition("sum"))
+	opt.SetLibreGraphMetricDefinition(*libregraph.NewMetricDefinition(kind))
 	return *opt
 }
 
@@ -112,8 +121,8 @@ func Buckets(aggs []libregraph.SearchAggregation, field string) []libregraph.Sea
 	return buckets
 }
 
-// SumOf returns the result of Sum.
-func SumOf(aggs []libregraph.SearchAggregation, field string) float64 {
+// MetricOf returns the result of Sum or Max.
+func MetricOf(aggs []libregraph.SearchAggregation, field string) float64 {
 	for _, a := range aggs {
 		if a.GetField() == field {
 			metric := a.GetLibreGraphMetric()

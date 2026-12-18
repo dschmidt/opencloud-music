@@ -243,3 +243,56 @@ func TestRandomSongs(t *testing.T) {
 		t.Errorf("the first song played %d times, the last one %d times", start, end)
 	}
 }
+
+func TestAlbumYear(t *testing.T) {
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Requests []struct{ Aggregations []any }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if len(body.Requests[0].Aggregations) == 0 {
+			_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[
+				{"resource":{"id":"1","name":"1.mp3","audio":{"track":1}}},
+				{"resource":{"id":"2","name":"2.mp3","audio":{"track":2,"year":1999}}}]}]}]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"aggregations":[{"field":"audio.artist","buckets":[
+			{"key":"A","@libre.graph.subAggregations":[{"field":"audio.album","buckets":[
+				{"key":"Dated","count":2,"@libre.graph.subAggregations":[
+					{"field":"audio.duration","@libre.graph.metric":{"kind":"sum","value":90000}},
+					{"field":"audio.year","@libre.graph.metric":{"kind":"max","value":1999}}]},
+				{"key":"Undated","count":1,"@libre.graph.subAggregations":[
+					{"field":"audio.year","@libre.graph.metric":{"kind":"max"}}]}]}]}]}]}]}]}`))
+	})
+	type album struct {
+		ID, Name string
+		Year     int
+	}
+	var got struct {
+		Response struct {
+			List  struct{ Album []album } `json:"albumList2"`
+			Album album
+		} `json:"subsonic-response"`
+	}
+	get := func(endpoint string) string {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/rest/"+endpoint+"&f=json&u=alan&p=token", nil))
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		return rec.Body.String()
+	}
+
+	body := get("getAlbumList2?type=alphabeticalByName")
+	albums := got.Response.List.Album
+	if len(albums) != 2 || albums[0].Year != 1999 || strings.Count(body, `"year"`) != 1 {
+		t.Fatalf("got %s", body)
+	}
+	if body = get("getAlbum?id=" + albums[0].ID); got.Response.Album.Year != 1999 {
+		t.Fatalf("got %s", body)
+	}
+}
