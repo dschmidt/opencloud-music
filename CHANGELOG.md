@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.0.0) - 2026-12-17
+## [1.0.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.0.0) - 2026-12-18
 
 ### ❤️ Thanks to all contributors! ❤️
 
@@ -15,6 +15,7 @@
 
 ### 📈 Enhancement
 
+- feat: restyle the music view [[#66](https://github.com/dschmidt/opencloud-music/pull/66)]
 - feat: add a debug server with health checks [[#64](https://github.com/dschmidt/opencloud-music/pull/64)]
 
 ### 🐛 Bug Fixes
