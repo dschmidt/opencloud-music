@@ -18,15 +18,24 @@ The music service has to be [installed](install.md) first.
 ## With opencloud-compose
 
 Point a domain such as `music.example.com` to your server, then run this in your
-opencloud-compose folder:
+opencloud-compose folder.
+
+Aonsoku:
 
 ```bash
 curl -fsSL --create-dirs -o "custom/#1.yml" \
-  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/{frontend-aonsoku,traefik/aonsoku}.yml"
+  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/{music-frontend-aonsoku,traefik/aonsoku}.yml"
 ```
 
-Append `custom/frontend-aonsoku.yml` and `custom/traefik/aonsoku.yml` to
-`COMPOSE_FILE` in your `.env`, and set the domain:
+Feishin:
+
+```bash
+curl -fsSL --create-dirs -o "custom/#1.yml" \
+  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/{music-frontend-feishin,traefik/feishin}.yml"
+```
+
+Append both files to `COMPOSE_FILE` in your `.env`, and set the domain, for Feishin
+as `FEISHIN_DOMAIN`:
 
 ```bash
 AONSOKU_DOMAIN=music.example.com
@@ -34,7 +43,26 @@ AONSOKU_DOMAIN=music.example.com
 
 Run `docker compose up -d`, open `https://music.example.com` and press play.
 
-For Feishin, do the same with `feishin` instead of `aonsoku` and `FEISHIN_DOMAIN`.
+### Behind your own reverse proxy
+
+Another Traefik included. Aonsoku without the Traefik file:
+
+```bash
+curl -fsSL --create-dirs -o custom/music-frontend-aonsoku.yml \
+  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/music-frontend-aonsoku.yml"
+```
+
+Feishin:
+
+```bash
+curl -fsSL --create-dirs -o custom/music-frontend-feishin.yml \
+  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/music-frontend-feishin.yml"
+```
+
+Append the file to `COMPOSE_FILE` and send your domain to port 8080 of the `aonsoku`
+service, or to port 9180 of the `feishin` service. Traefik needs that port as a label
+(`traefik.http.services.aonsoku.loadbalancer.server.port`), because both images
+expose a second one.
 
 ## With plain Docker
 
