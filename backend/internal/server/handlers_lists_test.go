@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -336,32 +337,69 @@ func TestAlbumYear(t *testing.T) {
 }
 
 func TestSearch3ManySongs(t *testing.T) {
-	const library = 12000
+	// 400 artists with 29 songs each, then 400 songs without an artist. A song
+	// has its place in the library as ID.
+	const artists, perArtist, library = 400, 29, 12000
 	var sortedBy []string
 	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Requests []struct {
-				From, Size     int
-				SortProperties []struct{ Name string }
+				From, Size         int
+				Query              struct{ QueryString string }
+				Aggregations       []any
+				AggregationFilters []string
+				SortProperties     []struct{ Name string }
 			}
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
 		req := body.Requests[0]
-		if req.Size > 500 {
-			http.Error(w, "size must be between 0 and 500", http.StatusBadRequest)
+		if req.Size > 500 || req.From+req.Size > 10000 {
+			http.Error(w, "beyond the page or the result window", http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if len(req.Aggregations) > 0 {
+			buckets := make([]string, artists)
+			for i := range buckets {
+				buckets[i] = fmt.Sprintf(`{"key":"%03d","count":%d,"aggregationFilterToken":"t%d"}`, i, perArtist, i)
+			}
+			_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"total":%d,"aggregations":[{"field":"audio.artist","buckets":[%s]}]}]}]}`,
+				library, strings.Join(buckets, ","))
 			return
 		}
 		sortedBy = nil
 		for _, property := range req.SortProperties {
 			sortedBy = append(sortedBy, property.Name)
 		}
+		var ids []int
+		switch {
+		case strings.HasSuffix(req.Query.QueryString, " AND NOT audio.artist:*"):
+			for id := artists * perArtist; id < library; id++ {
+				ids = append(ids, id)
+			}
+		case len(req.AggregationFilters) == 1:
+			tokens := strings.Split(strings.TrimSuffix(strings.TrimPrefix(req.AggregationFilters[0], "audio.artist:or("), ")"), ",")
+			if len(tokens) > 500 {
+				t.Errorf("%d artists in a filter", len(tokens))
+			}
+			for _, token := range tokens {
+				artist, _ := strconv.Atoi(strings.TrimPrefix(token, "t"))
+				for song := range perArtist {
+					ids = append(ids, artist*perArtist+song)
+				}
+			}
+			slices.Sort(ids)
+		default:
+			for id := range library {
+				ids = append(ids, id)
+			}
+		}
 		var hits []string
-		for id := req.From; id < min(req.From+req.Size, library); id++ {
+		for _, id := range page(ids, req.From, req.Size) {
 			hits = append(hits, fmt.Sprintf(`{"resource":{"id":"%d","name":"S.mp3"}}`, id))
 		}
-		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[` + strings.Join(hits, ",") + `]}]}]}`))
 	})
 	songs := func(params string) []string {
@@ -390,12 +428,22 @@ func TestSearch3ManySongs(t *testing.T) {
 	}{
 		{"&query=&songCount=501", 0, 501},
 		{"&query=&songCount=1200&songOffset=300", 300, 1200},
-		{"&query=&songCount=700&songOffset=11600", 11600, 400},
+		{"&query=&songCount=500&songOffset=9800", 9800, 500},
+		{"&query=&songCount=500&songOffset=11400", 11400, 500},
+		{"&query=&songCount=700&songOffset=11700", 11700, 300},
 		{"&query=&songCount=20000", 0, 10000},
+		{"&query=&songCount=20000&songOffset=5000", 5000, 7000},
+		{"&query=&songCount=10&songOffset=12000", 0, 0},
 	} {
 		got := songs(c.params)
-		if len(got) != c.count || got[0] != strconv.Itoa(c.first) || got[len(got)-1] != strconv.Itoa(c.first+c.count-1) {
-			t.Errorf("%s: got %d songs, want %d from %d on", c.params, len(got), c.count, c.first)
+		for i, id := range got {
+			if id != strconv.Itoa(c.first+i) {
+				t.Errorf("%s: song %d is %s", c.params, c.first+i, id)
+				break
+			}
+		}
+		if len(got) != c.count {
+			t.Errorf("%s: got %d songs, want %d", c.params, len(got), c.count)
 		}
 	}
 	if want := []string{"audio.artist", "audio.album", "audio.disc", "audio.track", "name"}; !reflect.DeepEqual(sortedBy, want) {
