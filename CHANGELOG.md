@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.1](https://github.com/dschmidt/opencloud-music/releases/tag/v1.0.1) - 2026-12-18
+## [1.1.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.1.0) - 2026-12-18
 
 ### ❤️ Thanks to all contributors! ❤️
 
@@ -8,10 +8,15 @@
 
 ### 🐛 Bug Fixes
 
+- fix: list more than 10000 songs of one artist on OpenSearch [[#97](https://github.com/dschmidt/opencloud-music/pull/97)]
 - fix: list songs beyond 10000 on OpenSearch [[#95](https://github.com/dschmidt/opencloud-music/pull/95)]
 - fix: sort the byYear album list by year [[#81](https://github.com/dschmidt/opencloud-music/pull/81)]
 - fix: allow search3 with more than 500 songs [[#80](https://github.com/dschmidt/opencloud-music/pull/80)]
 - fix: send the year of albums in lists [[#78](https://github.com/dschmidt/opencloud-music/pull/78)]
+
+### 📈 Enhancement
+
+- feat: leave out audio files without an artist [[#96](https://github.com/dschmidt/opencloud-music/pull/96)]
 
 ### 📦️ Dependencies
 
