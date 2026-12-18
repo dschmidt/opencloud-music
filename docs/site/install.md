@@ -26,6 +26,14 @@ curl -fsSL --create-dirs -o "custom/#1.yml" \
   "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/{music,traefik/music}.yml"
 ```
 
+Behind [your own reverse proxy](#behind-your-own-reverse-proxy), another Traefik
+included:
+
+```bash
+curl -fsSL --create-dirs -o custom/music.yml \
+  "https://raw.githubusercontent.com/dschmidt/opencloud-music/main/deployments/opencloud-compose/music.yml"
+```
+
 Git ignores the `custom` folder, so updates of opencloud-compose leave it alone.
 
 ## 2. Enable it
@@ -35,6 +43,12 @@ already there:
 
 ```bash
 COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:search/tika.yml:custom/music.yml:custom/traefik/music.yml
+```
+
+Behind your own reverse proxy:
+
+```bash
+COMPOSE_FILE=docker-compose.yml:external-proxy/opencloud.yml:search/tika.yml:custom/music.yml
 ```
 
 :::note[Make sure Tika is enabled]
@@ -104,9 +118,29 @@ MUSIC_DOCKER_TAG=1.0.0
 
 ## Behind your own reverse proxy
 
-If you use `external-proxy/opencloud.yml` instead of Traefik, leave out
-`custom/traefik/music.yml` and publish port 9111 of the `music` service. Then send
-two paths on your OpenCloud domain to it, and everything else to OpenCloud as before.
+Leave out `custom/traefik/music.yml` and send two paths on your OpenCloud domain to
+port 9111 of the `music` service, and everything else to OpenCloud as before.
+`/rest/` is for players, `/api/music/` for the app in OpenCloud Web.
+
+An example for another Traefik, as a file of your own in `custom` that you append to
+`COMPOSE_FILE`. `web` and `websecure` stand for the network and the entrypoint of
+your Traefik, and yours may need more settings, for TLS for instance:
+
+```yaml
+services:
+  music:
+    networks:
+      - web
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.music.entrypoints: websecure
+      traefik.http.routers.music.rule: Host(`${OC_DOMAIN}`) && PathPrefix(`/rest/`)
+      traefik.http.routers.music-web.entrypoints: websecure
+      traefik.http.routers.music-web.rule: Host(`${OC_DOMAIN}`) && PathPrefix(`/api/music/`)
+```
+
+Caddy and nginx need port 9111 of the `music` service published, as
+`external-proxy/opencloud.yml` does it for OpenCloud.
 
 Caddy:
 
@@ -128,5 +162,3 @@ location ~ ^/(rest|api/music)/ {
     proxy_buffering off;
 }
 ```
-
-`/rest/` is for players, `/api/music/` for the app in OpenCloud Web.
