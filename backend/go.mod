@@ -12,7 +12,7 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/oapi-codegen/runtime v1.10.0
 	github.com/opencloud-eu/libre-graph-api-go v1.0.9-0.20261203153206-00f1481828a5
-	github.com/opencloud-eu/opencloud v1.1.1-0.20261217164551-875159dba3d6
+	github.com/opencloud-eu/opencloud v1.1.1-0.20261218153429-eb22319a8ed1
 	github.com/spf13/cobra v1.10.2
 )
 
@@ -144,7 +144,7 @@ require (
 	github.com/oasdiff/yaml v0.1.3 // indirect
 	github.com/oasdiff/yaml3 v0.0.16 // indirect
 	github.com/oklog/run v1.2.0 // indirect
-	github.com/opencloud-eu/reva/v3 v3.1.1-0.20261210151153-470481c2ef78 // indirect
+	github.com/opencloud-eu/reva/v3 v3.1.1-0.20261218075624-f3de08699f98 // indirect
 	github.com/oxtoacart/bpool v0.0.0-20190530202638-03653db5a59c // indirect
 	github.com/pablodz/inotifywaitgo v0.0.12 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
