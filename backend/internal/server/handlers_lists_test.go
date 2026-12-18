@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -336,21 +337,81 @@ func TestAlbumYear(t *testing.T) {
 }
 
 func TestSearch3ManySongs(t *testing.T) {
-	const library = 12000
+	// The library in the order of the list, a song has its place as ID: 200
+	// artists, one of them with 9800 songs, then 400 songs without an artist.
+	type song struct{ artist, album string }
+	var library []song
+	for i := range 200 {
+		songs := 29
+		if i == 100 {
+			songs = 9800
+		}
+		for range songs {
+			library = append(library, song{fmt.Sprintf("%03d", i), "a"})
+		}
+	}
+	for range 400 {
+		library = append(library, song{})
+	}
+	values := map[string]func(song) string{
+		"audio.artist": func(s song) string { return s.artist },
+		"audio.album":  func(s song) string { return s.album },
+	}
 	var sortedBy []string
 	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Requests []struct {
-				From, Size     int
-				SortProperties []struct{ Name string }
+				From, Size         int
+				Query              struct{ QueryString string }
+				Aggregations       []struct{ Field string }
+				AggregationFilters []string
+				SortProperties     []struct{ Name string }
 			}
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
 		req := body.Requests[0]
-		if req.Size > 500 {
-			http.Error(w, "size must be between 0 and 500", http.StatusBadRequest)
+		if req.Size > 500 || req.From+req.Size > 10000 {
+			http.Error(w, "beyond the page or the result window", http.StatusBadRequest)
+			return
+		}
+		var ids []int
+		for id, s := range library {
+			found := true
+			for field, value := range values {
+				if strings.Contains(req.Query.QueryString, " AND NOT "+field+":*") && value(s) != "" {
+					found = false
+				}
+				for _, filter := range req.AggregationFilters {
+					tokens, ok := strings.CutPrefix(strings.TrimSuffix(filter, ")"), field+":or(")
+					if ok && !slices.Contains(strings.Split(tokens, ","), "t"+value(s)) {
+						found = false
+					}
+				}
+			}
+			if found {
+				ids = append(ids, id)
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if len(req.Aggregations) > 0 {
+			field := req.Aggregations[0].Field
+			var buckets []string
+			count := 0
+			for i, id := range ids {
+				count++
+				key := values[field](library[id])
+				if i < len(ids)-1 && values[field](library[ids[i+1]]) == key {
+					continue
+				}
+				if key != "" {
+					buckets = append(buckets, fmt.Sprintf(`{"key":%q,"count":%d,"aggregationFilterToken":"t%s"}`, key, count, key))
+				}
+				count = 0
+			}
+			_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"total":%d,"aggregations":[{"field":%q,"buckets":[%s]}]}]}]}`,
+				len(ids), field, strings.Join(buckets, ","))
 			return
 		}
 		sortedBy = nil
@@ -358,10 +419,9 @@ func TestSearch3ManySongs(t *testing.T) {
 			sortedBy = append(sortedBy, property.Name)
 		}
 		var hits []string
-		for id := req.From; id < min(req.From+req.Size, library); id++ {
+		for _, id := range page(ids, req.From, req.Size) {
 			hits = append(hits, fmt.Sprintf(`{"resource":{"id":"%d","name":"S.mp3"}}`, id))
 		}
-		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[` + strings.Join(hits, ",") + `]}]}]}`))
 	})
 	songs := func(params string) []string {
@@ -390,12 +450,22 @@ func TestSearch3ManySongs(t *testing.T) {
 	}{
 		{"&query=&songCount=501", 0, 501},
 		{"&query=&songCount=1200&songOffset=300", 300, 1200},
-		{"&query=&songCount=700&songOffset=11600", 11600, 400},
+		{"&query=&songCount=500&songOffset=12500", 12500, 500},
+		{"&query=&songCount=500&songOffset=15400", 15400, 500},
+		{"&query=&songCount=700&songOffset=15700", 15700, 271},
 		{"&query=&songCount=20000", 0, 10000},
+		{"&query=&songCount=20000&songOffset=7000", 7000, 8971},
+		{"&query=&songCount=10&songOffset=15971", 0, 0},
 	} {
 		got := songs(c.params)
-		if len(got) != c.count || got[0] != strconv.Itoa(c.first) || got[len(got)-1] != strconv.Itoa(c.first+c.count-1) {
-			t.Errorf("%s: got %d songs, want %d from %d on", c.params, len(got), c.count, c.first)
+		for i, id := range got {
+			if id != strconv.Itoa(c.first+i) {
+				t.Errorf("%s: song %d is %s", c.params, c.first+i, id)
+				break
+			}
+		}
+		if len(got) != c.count {
+			t.Errorf("%s: got %d songs, want %d", c.params, len(got), c.count)
 		}
 	}
 	if want := []string{"audio.artist", "audio.album", "audio.disc", "audio.track", "name"}; !reflect.DeepEqual(sortedBy, want) {
