@@ -521,8 +521,12 @@ github.com/opencloud-eu/libre-graph-api-go v1.0.9-0.20261203153206-00f1481828a5 
 github.com/opencloud-eu/libre-graph-api-go v1.0.9-0.20261203153206-00f1481828a5/go.mod h1:lTM8JeGblNpoMySTW7Lui2+c5TTLI95mwxtdUIHHrhU=
 github.com/opencloud-eu/opencloud v1.1.1-0.20261217164551-875159dba3d6 h1:OIuJc828runqI7gmzmFx3AZy6Fbdi+X/EbdJNMXjBJI=
 github.com/opencloud-eu/opencloud v1.1.1-0.20261217164551-875159dba3d6/go.mod h1:gKVg+X9gLVjzalFn6rwfX8vaIRE28+8qHCdLzm+w9LM=
+github.com/opencloud-eu/opencloud v1.1.1-0.20261218153429-eb22319a8ed1 h1:jNBWgIb8BBV0y/ZTZwGoQvpiutkJt4fAd+XusRy5oVU=
+github.com/opencloud-eu/opencloud v1.1.1-0.20261218153429-eb22319a8ed1/go.mod h1:+iclQklcVqnVjqqLoRnu/EFdzYYCL83E5yt+TaAHxAE=
 github.com/opencloud-eu/reva/v3 v3.1.1-0.20261210151153-470481c2ef78 h1:0P/IxDSpE4uBMZFKKOeKjfSI6OS9r8A+ZuM+pwF4s3M=
 github.com/opencloud-eu/reva/v3 v3.1.1-0.20261210151153-470481c2ef78/go.mod h1:1xBd4+jxKleTbcrNgB0d7UyCWKaXXaKV2+9nzeo2bmU=
+github.com/opencloud-eu/reva/v3 v3.1.1-0.20261218075624-f3de08699f98 h1:Ltwzri8wqJoJt457rVrC7MdcMe8+ryZ/sUgRQawNgNI=
+github.com/opencloud-eu/reva/v3 v3.1.1-0.20261218075624-f3de08699f98/go.mod h1:xRNJQusMz+ldTHZ9OWLbEHdqmorPfIjdvRHxGcThKOo=
 github.com/opentracing/opentracing-go v1.1.0/go.mod h1:UkNAQd3GIcIGf0SeVgPpRdFStlNbqXla1AfSYxPUl2o=
 github.com/oxtoacart/bpool v0.0.0-20190530202638-03653db5a59c h1:rp5dCmg/yLR3mgFuSOe4oEnDDmGLROTvMragMUXpTQw=
 github.com/oxtoacart/bpool v0.0.0-20190530202638-03653db5a59c/go.mod h1:X07ZCGwUbLaax7L0S3Tw4hpejzu63ZrrQiUe6W0hcy0=
