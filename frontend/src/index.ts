@@ -20,7 +20,8 @@ export default defineWebApplication({
         path: '/',
         component: Music,
         meta: {
-          authContext: 'hybrid'
+          authContext: 'hybrid',
+          hasSideBar: false
         }
       }
     ]
