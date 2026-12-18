@@ -189,30 +189,34 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 	opensubsonic.Write(w, r, "songsByGenre", opensubsonic.Songs{Song: new(convertAll(found.Files, toChild))})
 }
 
-// Search3 returns the songs that match the query, and their artists and albums.
-// An empty query matches everything, some players load the library that way.
+// Search3 returns the songs that match the query by relevance, and their
+// artists and albums. An empty query matches everything, album by album: some
+// players load the library that way.
 //
 // (GET /rest/search3)
 func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubsonic.Search3Params) {
-	query := allSongs
+	search := opencloud.Search{
+		Query:  allSongs,
+		From:   countOr(0, params.SongOffset),
+		SortBy: []string{"audio.artist", "audio.album", "audio.disc", "audio.track", "name"},
+	}
 	if text := strings.TrimSpace(params.Query); text != "" && text != `""` {
 		quoted := opencloud.Quote(text)
-		query += " AND (content:" + quoted + " OR audio.title:" + quoted +
+		search.Query += " AND (content:" + quoted + " OR audio.title:" + quoted +
 			" OR audio.artist:" + quoted + " OR audio.album:" + quoted + ")"
+		search.SortBy = nil
 	}
 
 	artistCount, albumCount := countOr(20, params.ArtistCount), countOr(20, params.AlbumCount)
 	var artists []artist
 	if artistCount > 0 || albumCount > 0 {
 		var err error
-		if artists, err = s.artists(r.Context(), query); err != nil {
+		if artists, err = s.artists(r.Context(), search.Query); err != nil {
 			s.writeError(w, r, err)
 			return
 		}
 	}
-	songs, err := s.opencloud.Search(r.Context(), opencloud.Search{
-		Query: query, From: countOr(0, params.SongOffset), Size: countOr(20, params.SongCount),
-	})
+	songs, err := s.songs(r.Context(), search, min(countOr(20, params.SongCount), maxFiles))
 	if err != nil {
 		s.writeError(w, r, err)
 		return
@@ -220,6 +224,25 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubs
 	opensubsonic.Write(w, r, "searchResult3", opensubsonic.SearchResult3{
 		Artist: new(convertAll(page(artists, countOr(0, params.ArtistOffset), artistCount), artist.toID3)),
 		Album:  new(convertAll(page(albumsOf(artists), countOr(0, params.AlbumOffset), albumCount), album.toID3)),
-		Song:   new(convertAll(songs.Files, toChild)),
+		Song:   new(convertAll(songs, toChild)),
 	})
+}
+
+// songs returns up to count songs. OpenCloud answers with at most maxPage files,
+// so a longer list takes several requests.
+func (s *Server) songs(ctx context.Context, search opencloud.Search, count int) ([]*libregraph.DriveItem, error) {
+	var songs []*libregraph.DriveItem
+	for len(songs) < count {
+		search.Size = min(count-len(songs), maxPage)
+		found, err := s.opencloud.Search(ctx, search)
+		if err != nil {
+			return nil, err
+		}
+		songs = append(songs, found.Files...)
+		if len(found.Files) < search.Size {
+			break
+		}
+		search.From += search.Size
+	}
+	return songs, nil
 }

@@ -47,6 +47,19 @@ test('finds a song', async ({ request }) => {
   expect(searchResult3.song.map((song) => song.title)).toEqual(['Second Tone'])
 })
 
+test('lists the library album by album', async ({ request }) => {
+  const titles: string[] = []
+  for (let songOffset = 0; ; songOffset += 1000) {
+    const page = { query: '', songCount: '1000', songOffset: `${songOffset}` }
+    const { status, searchResult3 } = await subsonic(request, 'search3', page)
+    expect(status).toBe('ok')
+    const tones = searchResult3.song.filter((song) => song.album === 'Test Album')
+    titles.push(...tones.map((song) => song.title))
+    if (searchResult3.song.length < 1000) break
+  }
+  expect(titles).toEqual(['First Tone', 'Second Tone', 'Third Tone'])
+})
+
 test('tells artists with special characters apart', async ({ request }) => {
   const { artists } = await subsonic(request, 'getArtists')
   const all = artists.index.flatMap(({ artist }) => artist)

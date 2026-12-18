@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -294,5 +295,76 @@ func TestAlbumYear(t *testing.T) {
 	}
 	if body = get("getAlbum?id=" + albums[0].ID); got.Response.Album.Year != 1999 {
 		t.Fatalf("got %s", body)
+	}
+}
+
+func TestSearch3ManySongs(t *testing.T) {
+	const library = 12000
+	var sortedBy []string
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Requests []struct {
+				From, Size     int
+				SortProperties []struct{ Name string }
+			}
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		req := body.Requests[0]
+		if req.Size > 500 {
+			http.Error(w, "size must be between 0 and 500", http.StatusBadRequest)
+			return
+		}
+		sortedBy = nil
+		for _, property := range req.SortProperties {
+			sortedBy = append(sortedBy, property.Name)
+		}
+		var hits []string
+		for id := req.From; id < min(req.From+req.Size, library); id++ {
+			hits = append(hits, fmt.Sprintf(`{"resource":{"id":"%d","name":"S.mp3"}}`, id))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"hits":[` + strings.Join(hits, ",") + `]}]}]}`))
+	})
+	songs := func(params string) []string {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
+			"/rest/search3?f=json&u=alan&p=token&artistCount=0&albumCount=0"+params, nil))
+		var got struct {
+			Response struct {
+				Result struct{ Song []struct{ ID string } } `json:"searchResult3"`
+			} `json:"subsonic-response"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, song := range got.Response.Result.Song {
+			ids = append(ids, song.ID)
+		}
+		return ids
+	}
+
+	for _, c := range []struct {
+		params       string
+		first, count int
+	}{
+		{"&query=&songCount=501", 0, 501},
+		{"&query=&songCount=1200&songOffset=300", 300, 1200},
+		{"&query=&songCount=700&songOffset=11600", 11600, 400},
+		{"&query=&songCount=20000", 0, 10000},
+	} {
+		got := songs(c.params)
+		if len(got) != c.count || got[0] != strconv.Itoa(c.first) || got[len(got)-1] != strconv.Itoa(c.first+c.count-1) {
+			t.Errorf("%s: got %d songs, want %d from %d on", c.params, len(got), c.count, c.first)
+		}
+	}
+	if want := []string{"audio.artist", "audio.album", "audio.disc", "audio.track", "name"}; !reflect.DeepEqual(sortedBy, want) {
+		t.Errorf("the library is sorted by %v", sortedBy)
+	}
+	if songs("&query=x"); sortedBy != nil {
+		t.Errorf("a search is sorted by %v", sortedBy)
 	}
 }
