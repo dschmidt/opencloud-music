@@ -46,7 +46,5 @@ export default {
     }
   ],
   useVersionPrefixV: true,
-  // Remove this after the release of 1.0.0, the labels decide the version from then on.
-  getNextVersion: () => '1.0.0',
   useLatestRelease: ({ nextVersion }) => !nextVersion.includes('-')
 }
