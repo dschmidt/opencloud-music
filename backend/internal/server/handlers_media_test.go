@@ -9,6 +9,48 @@ import (
 	"testing"
 )
 
+func TestBrowsersDoNotRenderFiles(t *testing.T) {
+	const page = "storage$space!page"
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Query().Has("preview") {
+			w.Header().Set("Content-Disposition", `inline; filename="page.html"`)
+		} else if r.Header.Get("Range") == "" {
+			w.Header().Set("Content-Disposition", `attachment; filename="page.html"`)
+		}
+		_, _ = io.WriteString(w, "<script>alert(document.domain)</script>")
+	})
+
+	for name, tc := range map[string]struct {
+		endpoint, byteRange, disposition string
+	}{
+		"stream":                {"stream", "", `attachment; filename="page.html"`},
+		"download":              {"download", "", `attachment; filename="page.html"`},
+		"no disposition":        {"stream", "bytes=0-3", "attachment"},
+		"inline from OpenCloud": {"getCoverArt", "", "attachment"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			params := url.Values{"u": {"alan"}, "p": {"right"}, "id": {page}}
+			req := httptest.NewRequest(http.MethodGet, "/rest/"+tc.endpoint+"?"+params.Encode(), nil)
+			if tc.byteRange != "" {
+				req.Header.Set("Range", tc.byteRange)
+			}
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			for header, want := range map[string]string{
+				"Content-Type":            "text/html",
+				"Content-Disposition":     tc.disposition,
+				"Content-Security-Policy": "sandbox; default-src 'none'",
+				"X-Content-Type-Options":  "nosniff",
+			} {
+				if got := rec.Header().Get(header); got != want {
+					t.Errorf("%s: got %q, want %q", header, got, want)
+				}
+			}
+		})
+	}
+}
+
 func TestServeFiles(t *testing.T) {
 	const song = "storage$space!song"
 	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
