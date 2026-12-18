@@ -29,6 +29,7 @@ services:
       OC_LOG_LEVEL: ${LOG_LEVEL:-warn}
       PROXY_TLS: "false"
       IDM_ADMIN_PASSWORD: admin
+      IDM_CREATE_DEMO_USERS: "true"
       SEARCH_EXTRACTOR_TYPE: tika
       SEARCH_EXTRACTOR_TIKA_TIKA_URL: http://tika:9998
     volumes:

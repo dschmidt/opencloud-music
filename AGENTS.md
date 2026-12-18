@@ -67,6 +67,7 @@ For a quick visual test, put a throwaway extension with its own name and port in
 
 - **Do not run `pnpm build` (or `make frontend-build`) during development.** It is only for CI and the Docker image.
 - The bundled frontend dist mounted into OpenCloud is only for production/CI.
+- **After every change to how the Music view looks, run `make screenshot`** against the stack from `make docker-up` and commit `docs/site/screenshot.png`, the picture in the README.
 - The frontend is a placeholder — one `/music` view showing connection hints. End users configure Subsonic clients directly; the web UI isn't the product surface here.
 
 ## Releases
@@ -99,6 +100,7 @@ The compose modules come from `main` but run the image `latest`, so they have to
 - No co-author attribution.
 - Semantic branch names (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
 - Main branch is protected — all changes go through PRs. The `All Checks Passed` gate must be green before merge.
+- A PR that changes `README.md` links the rendered file of its branch in the description: `https://github.com/dschmidt/opencloud-music/blob/<branch>/README.md`.
 
 ## Issues
 
