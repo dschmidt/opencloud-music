@@ -207,9 +207,9 @@ func TestAlbumsByYear(t *testing.T) {
 }
 
 func TestRandomSongs(t *testing.T) {
-	const artists, songsPerArtist, untagged = 100, 100, 2000
-	library := artists*songsPerArtist + untagged
-	var from, withArtist, withoutArtist, start, end int
+	const artists, songsPerArtist = 120, 100
+	library := artists * songsPerArtist
+	var from, narrowed, start, end int
 	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Requests []struct {
@@ -223,6 +223,9 @@ func TestRandomSongs(t *testing.T) {
 			t.Error(err)
 		}
 		req := body.Requests[0]
+		if req.Query.QueryString != "mediatype:audio AND NOT (NOT audio.artist:*)" {
+			t.Errorf("asks for %s", req.Query.QueryString)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		if len(req.Aggregations) > 0 {
 			if req.Size != 0 {
@@ -237,14 +240,10 @@ func TestRandomSongs(t *testing.T) {
 			return
 		}
 		songs := library
-		switch {
-		case len(req.AggregationFilters) == 1:
-			withArtist++
+		if len(req.AggregationFilters) == 1 {
+			narrowed++
 			tokens := strings.Split(strings.TrimSuffix(strings.TrimPrefix(req.AggregationFilters[0], "audio.artist:or("), ")"), ",")
 			songs = len(tokens) * songsPerArtist
-		case strings.HasSuffix(req.Query.QueryString, " AND NOT audio.artist:*"):
-			withoutArtist++
-			songs = untagged
 		}
 		if req.From+req.Size > min(songs, 10000) {
 			t.Errorf("hits %d to %d of %d", req.From, req.From+req.Size, songs)
@@ -269,17 +268,50 @@ func TestRandomSongs(t *testing.T) {
 	}
 
 	play()
-	if withArtist < 400 || withoutArtist < 20 || from < 2000 {
-		t.Errorf("%d times by artist, %d times without one, up to hit %d", withArtist, withoutArtist, from)
+	if narrowed != 600 || from < 2000 {
+		t.Errorf("%d times by artist, up to hit %d", narrowed, from)
 	}
 
-	library, from, withArtist, withoutArtist, start, end = 9000, 0, 0, 0, 0, 0
+	library, from, narrowed, start, end = 9000, 0, 0, 0, 0
 	play()
-	if withArtist+withoutArtist != 0 || from < 5000 {
-		t.Errorf("small library: %d times narrowed, up to hit %d", withArtist+withoutArtist, from)
+	if narrowed != 0 || from < 5000 {
+		t.Errorf("small library: %d times narrowed, up to hit %d", narrowed, from)
 	}
 	if start < 3 || end < 3 {
 		t.Errorf("the first song played %d times, the last one %d times", start, end)
+	}
+}
+
+func TestSongsHaveAnArtist(t *testing.T) {
+	var queries []string
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Requests []struct {
+				Query        struct{ QueryString string }
+				Aggregations []struct{ Field string }
+			}
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		req := body.Requests[0]
+		if len(req.Aggregations) == 0 || req.Aggregations[0].Field == "audio.genre" {
+			queries = append(queries, req.Query.QueryString)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"total":1,"hits":[{"resource":{"id":"1","name":"S.mp3"}}]}]}]}`))
+	})
+	for _, list := range []string{"search3?query=", "search3?query=x", "getSongsByGenre?genre=g", "getRandomSongs?size=1", "getGenres?"} {
+		queries = nil
+		router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/rest/"+list+"&f=json&u=alan&p=token", nil))
+		if len(queries) == 0 {
+			t.Errorf("%s: no search", list)
+		}
+		for _, query := range queries {
+			if !strings.HasSuffix(query, " AND NOT (NOT audio.artist:*)") {
+				t.Errorf("%s: asks for %s", list, query)
+			}
+		}
 	}
 }
 

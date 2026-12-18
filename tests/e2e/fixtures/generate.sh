@@ -31,3 +31,7 @@ bare "Quoted Song" '"Weird Al" Tester' "Quoted Album" bare-quotes.mp3
 bare "Star Song" "*Star" "Star Album" bare-star.mp3
 bare "Plain Song" "Star" "Plain Album" bare-plain.mp3 \
   -i "$cover" -map 0:a -map 1:v -c:v copy -disposition:v attached_pic
+
+# no song: it has no artist
+ffmpeg -v error -y -f lavfi -i "sine=frequency=660:duration=5:sample_rate=22050" -ac 1 -b:a 24k \
+  -id3v2_version 3 -metadata title="Voice Memo" -metadata album="Memos" recording.mp3

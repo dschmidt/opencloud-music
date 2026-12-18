@@ -56,6 +56,6 @@ export default async function setup(config: FullConfig) {
       },
       { message: 'songs in the search index', timeout: 60_000 }
     )
-    .toBe(files.length)
+    .toBe(files.filter((name) => name !== 'recording.mp3').length)
   await api.dispose()
 }

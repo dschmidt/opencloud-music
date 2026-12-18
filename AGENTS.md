@@ -17,6 +17,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - **User-level APIs only**: every call to OpenCloud has to work with a regular account. People run the service standalone against an OpenCloud they don't administer.
 - **Errors** always go out as a Subsonic envelope, unknown endpoints included: clients parse every response and choke on plain text.
 - **Unsupported features** (playlists, stars, scrobbling, …) answer with empty or ok envelopes from `handlers_stubs.go` and persist nothing.
+- **Songs** are the audio files with an artist (`withArtist` in `library.go`): a cloud also holds recordings and other audio that is no music. Lists by artist ask without the condition: they drop the rest anyway, and it takes time.
 - **`internal/opensubsonic`** holds what the API specifies (generated types, envelope, error codes), **`internal/server`** our implementation. They are separate, because the auth middleware writes Subsonic errors too.
 - **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deployments/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched.
 
