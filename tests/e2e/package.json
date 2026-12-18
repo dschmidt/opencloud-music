@@ -4,7 +4,8 @@
   "license": "AGPL-3.0",
   "type": "module",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "screenshot": "playwright test -c screenshot.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

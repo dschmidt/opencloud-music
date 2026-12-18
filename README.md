@@ -44,7 +44,15 @@ curl -fsSL --create-dirs -o "custom/#1.yml" \
 COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:search/tika.yml:custom/music.yml:custom/traefik/music.yml
 ```
 
-**3. Run `docker compose up -d`** and connect your player:
+**3. Run `docker compose up -d`.** OpenCloud now has a Music app that shows the connection to the service:
+
+<p align="center">
+  <br>
+  <img src="docs/site/screenshot.png" alt="The Music app in OpenCloud, connected to the service" width="720">
+  <br><br>
+</p>
+
+**4. Connect your player:**
 
 | | |
 |---|---|
@@ -64,10 +72,9 @@ Press play. 🎶
 ## How it works
 
 ```mermaid
-flowchart LR
-  A["🎧 Your player"] -- Subsonic API --> B["OpenCloud Music"]
-  B -- "Graph search" --> C["☁️ OpenCloud"]
-  B -- "WebDAV streaming" --> C
+flowchart TD
+  A["🎧 Your player"] -- "Subsonic API" --> B["OpenCloud Music"]
+  B -- "Graph search, WebDAV streaming" --> C["☁️ OpenCloud"]
 ```
 
 Every request is translated on the fly, and OpenCloud stays the only place your library lives.
