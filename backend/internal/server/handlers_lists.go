@@ -326,5 +326,8 @@ func narrow(page opencloud.Search, groups []artistGroup) opencloud.Search {
 	}
 	page.Size = min(page.Size, end-page.From)
 	page.From -= groups[first].start
+	if page.From < maxFiles {
+		page.Size = min(page.Size, maxFiles-page.From)
+	}
 	return page
 }

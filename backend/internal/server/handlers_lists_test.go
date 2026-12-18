@@ -337,16 +337,33 @@ func TestAlbumYear(t *testing.T) {
 }
 
 func TestSearch3ManySongs(t *testing.T) {
-	// 400 artists with 29 songs each, then 400 songs without an artist. A song
-	// has its place in the library as ID.
-	const artists, perArtist, library = 400, 29, 12000
+	// The library in the order of the list, a song has its place as ID: 200
+	// artists, one of them with 9800 songs, then 400 songs without an artist.
+	type song struct{ artist, album string }
+	var library []song
+	for i := range 200 {
+		songs := 29
+		if i == 100 {
+			songs = 9800
+		}
+		for range songs {
+			library = append(library, song{fmt.Sprintf("%03d", i), "a"})
+		}
+	}
+	for range 400 {
+		library = append(library, song{})
+	}
+	values := map[string]func(song) string{
+		"audio.artist": func(s song) string { return s.artist },
+		"audio.album":  func(s song) string { return s.album },
+	}
 	var sortedBy []string
 	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Requests []struct {
 				From, Size         int
 				Query              struct{ QueryString string }
-				Aggregations       []any
+				Aggregations       []struct{ Field string }
 				AggregationFilters []string
 				SortProperties     []struct{ Name string }
 			}
@@ -359,42 +376,47 @@ func TestSearch3ManySongs(t *testing.T) {
 			http.Error(w, "beyond the page or the result window", http.StatusBadRequest)
 			return
 		}
+		var ids []int
+		for id, s := range library {
+			found := true
+			for field, value := range values {
+				if strings.Contains(req.Query.QueryString, " AND NOT "+field+":*") && value(s) != "" {
+					found = false
+				}
+				for _, filter := range req.AggregationFilters {
+					tokens, ok := strings.CutPrefix(strings.TrimSuffix(filter, ")"), field+":or(")
+					if ok && !slices.Contains(strings.Split(tokens, ","), "t"+value(s)) {
+						found = false
+					}
+				}
+			}
+			if found {
+				ids = append(ids, id)
+			}
+		}
 		w.Header().Set("Content-Type", "application/json")
 		if len(req.Aggregations) > 0 {
-			buckets := make([]string, artists)
-			for i := range buckets {
-				buckets[i] = fmt.Sprintf(`{"key":"%03d","count":%d,"aggregationFilterToken":"t%d"}`, i, perArtist, i)
+			field := req.Aggregations[0].Field
+			var buckets []string
+			count := 0
+			for i, id := range ids {
+				count++
+				key := values[field](library[id])
+				if i < len(ids)-1 && values[field](library[ids[i+1]]) == key {
+					continue
+				}
+				if key != "" {
+					buckets = append(buckets, fmt.Sprintf(`{"key":%q,"count":%d,"aggregationFilterToken":"t%s"}`, key, count, key))
+				}
+				count = 0
 			}
-			_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"total":%d,"aggregations":[{"field":"audio.artist","buckets":[%s]}]}]}]}`,
-				library, strings.Join(buckets, ","))
+			_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"total":%d,"aggregations":[{"field":%q,"buckets":[%s]}]}]}]}`,
+				len(ids), field, strings.Join(buckets, ","))
 			return
 		}
 		sortedBy = nil
 		for _, property := range req.SortProperties {
 			sortedBy = append(sortedBy, property.Name)
-		}
-		var ids []int
-		switch {
-		case strings.HasSuffix(req.Query.QueryString, " AND NOT audio.artist:*"):
-			for id := artists * perArtist; id < library; id++ {
-				ids = append(ids, id)
-			}
-		case len(req.AggregationFilters) == 1:
-			tokens := strings.Split(strings.TrimSuffix(strings.TrimPrefix(req.AggregationFilters[0], "audio.artist:or("), ")"), ",")
-			if len(tokens) > 500 {
-				t.Errorf("%d artists in a filter", len(tokens))
-			}
-			for _, token := range tokens {
-				artist, _ := strconv.Atoi(strings.TrimPrefix(token, "t"))
-				for song := range perArtist {
-					ids = append(ids, artist*perArtist+song)
-				}
-			}
-			slices.Sort(ids)
-		default:
-			for id := range library {
-				ids = append(ids, id)
-			}
 		}
 		var hits []string
 		for _, id := range page(ids, req.From, req.Size) {
@@ -428,12 +450,12 @@ func TestSearch3ManySongs(t *testing.T) {
 	}{
 		{"&query=&songCount=501", 0, 501},
 		{"&query=&songCount=1200&songOffset=300", 300, 1200},
-		{"&query=&songCount=500&songOffset=9800", 9800, 500},
-		{"&query=&songCount=500&songOffset=11400", 11400, 500},
-		{"&query=&songCount=700&songOffset=11700", 11700, 300},
+		{"&query=&songCount=500&songOffset=12500", 12500, 500},
+		{"&query=&songCount=500&songOffset=15400", 15400, 500},
+		{"&query=&songCount=700&songOffset=15700", 15700, 271},
 		{"&query=&songCount=20000", 0, 10000},
-		{"&query=&songCount=20000&songOffset=5000", 5000, 7000},
-		{"&query=&songCount=10&songOffset=12000", 0, 0},
+		{"&query=&songCount=20000&songOffset=7000", 7000, 8971},
+		{"&query=&songCount=10&songOffset=15971", 0, 0},
 	} {
 		got := songs(c.params)
 		for i, id := range got {
