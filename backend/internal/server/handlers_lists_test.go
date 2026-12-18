@@ -168,6 +168,43 @@ func TestNewestAlbums(t *testing.T) {
 	}
 }
 
+func TestAlbumsByYear(t *testing.T) {
+	router := handlerFor(t, func(w http.ResponseWriter, _ *http.Request) {
+		album := func(name string, year int) string {
+			return fmt.Sprintf(`{"key":"%s","count":1,"@libre.graph.subAggregations":[
+				{"field":"audio.year","@libre.graph.metric":{"kind":"max","value":%d}}]}`, name, year)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprintf(w, `{"value":[{"hitsContainers":[{"aggregations":[{"field":"audio.artist","buckets":[
+			{"key":"A","@libre.graph.subAggregations":[{"field":"audio.album","buckets":[%s,%s]}]},
+			{"key":"B","@libre.graph.subAggregations":[{"field":"audio.album","buckets":[%s,%s]}]}]}]}]}]}`,
+			album("Old", 1990), album("Young", 2010), album("Middle", 2000), album("Twin", 2000))
+	})
+
+	for params, want := range map[string][]string{
+		"&fromYear=1980&toYear=2020": {"Old", "Middle", "Twin", "Young"},
+		"&fromYear=2020&toYear=1980": {"Young", "Middle", "Twin", "Old"},
+	} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/rest/getAlbumList2?f=json&u=alan&p=token&type=byYear"+params, nil))
+		var got struct {
+			Response struct {
+				List struct{ Album []struct{ Name string } } `json:"albumList2"`
+			} `json:"subsonic-response"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, a := range got.Response.List.Album {
+			names = append(names, a.Name)
+		}
+		if !reflect.DeepEqual(names, want) {
+			t.Errorf("%s: got %v, want %v", params, names, want)
+		}
+	}
+}
+
 func TestRandomSongs(t *testing.T) {
 	const artists, songsPerArtist, untagged = 100, 100, 2000
 	library := artists*songsPerArtist + untagged
