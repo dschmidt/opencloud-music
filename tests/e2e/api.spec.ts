@@ -30,6 +30,13 @@ test('lists the album with its tags', async ({ request }) => {
   expect(album.song.map((song) => song.title)).toEqual(['First Tone', 'Second Tone', 'Third Tone'])
 })
 
+test('lists albums with their year', async ({ request }) => {
+  const { albumList2 } = await subsonic(request, 'getAlbumList2', { type: 'newest' })
+  const year = (name: string) => albumList2.album.find((album) => album.name === name).year
+  expect(year('Test Album')).toBe(2026)
+  expect(year('Bare Album')).toBeUndefined()
+})
+
 test('lists every song of an album without track numbers', async ({ request }) => {
   const album = await testAlbum(request, 'Bare Album')
   expect(album.song.map((song) => song.title)).toEqual(['No Cover', 'Also Bare'])
