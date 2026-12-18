@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"math/rand/v2"
 	"net/http"
@@ -56,6 +57,13 @@ func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params op
 		}
 	case "random":
 		shuffle(albums)
+	case "byYear":
+		slices.SortStableFunc(albums, func(a, b album) int {
+			if *params.FromYear > *params.ToYear {
+				a, b = b, a
+			}
+			return cmp.Compare(a.year, b.year)
+		})
 	case "alphabeticalByName":
 		slices.SortStableFunc(albums, func(a, b album) int { return compareNames(a.name, b.name) })
 	case "alphabeticalByArtist":
