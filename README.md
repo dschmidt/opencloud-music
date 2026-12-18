@@ -54,11 +54,11 @@ COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:search/tika.yml:custom/mus
 
 **4. Connect your player:**
 
-| | |
-|---|---|
-| **Server** | your OpenCloud address |
-| **Username** | your OpenCloud username |
-| **Password** | an app token from your OpenCloud user settings |
+<table>
+  <tr><th align="left">Server</th><td>your OpenCloud address</td></tr>
+  <tr><th align="left">Username</th><td>your OpenCloud username</td></tr>
+  <tr><th align="left">Password</th><td>an app token from your OpenCloud user settings</td></tr>
+</table>
 
 Press play. 🎶
 
