@@ -8,6 +8,7 @@
 
 ### 🐛 Bug Fixes
 
+- fix: list songs beyond 10000 on OpenSearch [[#95](https://github.com/dschmidt/opencloud-music/pull/95)]
 - fix: sort the byYear album list by year [[#81](https://github.com/dschmidt/opencloud-music/pull/81)]
 - fix: allow search3 with more than 500 songs [[#80](https://github.com/dschmidt/opencloud-music/pull/80)]
 - fix: send the year of albums in lists [[#78](https://github.com/dschmidt/opencloud-music/pull/78)]
