@@ -15,6 +15,7 @@
 
 ### 📚 Documentation
 
+- docs: show the music view in the README [[#71](https://github.com/dschmidt/opencloud-music/pull/71)]
 - docs: cover another Traefik in the install guide [[#67](https://github.com/dschmidt/opencloud-music/pull/67)]
 - docs: explain how to update [[#37](https://github.com/dschmidt/opencloud-music/pull/37)]
 - docs: overhaul documentation and branding [[#13](https://github.com/dschmidt/opencloud-music/pull/13)]
