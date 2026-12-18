@@ -2,26 +2,33 @@
   <div
     class="ext:flex ext:h-full ext:items-start ext:justify-center ext:overflow-auto ext:p-8 ext:pt-24"
   >
-    <div class="ext:w-full ext:max-w-xl ext:space-y-4">
-      <h1 class="ext:text-2xl ext:font-bold" data-testid="music-title">OpenCloud Music</h1>
+    <div
+      class="ext:w-full ext:max-w-xl ext:overflow-hidden ext:rounded-xl ext:border ext:border-role-outline-variant"
+    >
+      <h1 class="ext:m-0" data-testid="music-title">
+        <img :src="bannerUrl" alt="OpenCloud Music" class="ext:block ext:w-full" />
+      </h1>
 
-      <p class="ext:text-sm">
-        The Subsonic-compatible endpoint is active. Configure a Subsonic client (Symfonium,
-        play:Sub, Feishin, …) with this server's URL and an OpenCloud app token to start streaming
-        your library.
-      </p>
+      <div class="ext:space-y-4 ext:p-6 ext:text-sm">
+        <p>
+          The Subsonic-compatible endpoint is active. Configure a Subsonic client with this server's
+          URL and an OpenCloud
+          <router-link :to="appTokens" class="ext:underline">app token</router-link>
+          to start streaming your library.
+        </p>
 
-      <div
-        class="ext:rounded ext:border ext:border-role-outline ext:p-4 ext:text-sm"
-        data-testid="music-status"
-      >
-        <template v-if="loading">Checking backend connection…</template>
-        <template v-else-if="error">
-          <span class="ext:text-role-error">Backend unreachable:</span> {{ error }}
-        </template>
-        <template v-else-if="username">
-          Connected to music backend as <strong>{{ username }}</strong>
-        </template>
+        <p
+          class="ext:rounded-lg ext:bg-role-surface-container ext:px-4 ext:py-3"
+          data-testid="music-status"
+        >
+          <template v-if="loading">Checking backend connection…</template>
+          <template v-else-if="error">
+            <span class="ext:text-role-error">Backend unreachable:</span> {{ error }}
+          </template>
+          <template v-else-if="username">
+            Connected to music backend as <strong>{{ username }}</strong>
+          </template>
+        </p>
       </div>
     </div>
   </div>
@@ -30,8 +37,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useClientService } from '@opencloud-eu/web-pkg'
+import bannerUrl from '../assets/banner.svg'
 
 const { httpAuthenticated } = useClientService()
+
+const appTokens = {
+  name: 'account-extension',
+  query: { 'extension-id': 'com.github.opencloud-eu.web.runtime.preferences-panels.app-tokens' }
+}
 
 const loading = ref(true)
 const error = ref<string | null>(null)
