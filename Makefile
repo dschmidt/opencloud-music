@@ -1,4 +1,4 @@
-.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e docs docs-serve-prod docs-clean
+.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e screenshot docs docs-serve-prod docs-clean
 
 # --- Frontend ---
 
@@ -75,6 +75,9 @@ e2e-install:
 
 e2e:
 	cd tests/e2e && pnpm test
+
+screenshot:
+	cd tests/e2e && pnpm screenshot
 
 # --- Docs ---
 # Service reference site (env vars, example config, deprecations).
