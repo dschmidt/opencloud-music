@@ -21,8 +21,8 @@ type artist struct {
 }
 
 type album struct {
-	artist, name   string
-	songs, seconds int
+	artist, name         string
+	songs, seconds, year int
 }
 
 // artists returns the artists of the matching songs with their albums, both in
@@ -33,7 +33,8 @@ func (s *Server) artists(ctx context.Context, query string, filters ...string) (
 		Query:   query,
 		Filters: filters,
 		Aggregations: []libregraph.AggregationOption{
-			opencloud.Terms("audio.artist", opencloud.Terms("audio.album", opencloud.Sum("audio.duration"))),
+			opencloud.Terms("audio.artist", opencloud.Terms("audio.album",
+				opencloud.Sum("audio.duration"), opencloud.Max("audio.year"))),
 		},
 	})
 	if err != nil {
@@ -47,7 +48,8 @@ func (s *Server) artists(ctx context.Context, query string, filters ...string) (
 				artist:  a.GetKey(),
 				name:    b.GetKey(),
 				songs:   int(b.GetCount()),
-				seconds: int(opencloud.SumOf(b.LibreGraphSubAggregations, "audio.duration") / 1000),
+				seconds: int(opencloud.MetricOf(b.LibreGraphSubAggregations, "audio.duration") / 1000),
+				year:    int(opencloud.MetricOf(b.LibreGraphSubAggregations, "audio.year")),
 			})
 		}
 		artists = append(artists, row)
@@ -75,7 +77,7 @@ func (a artist) toID3() opensubsonic.ArtistID3 {
 
 func (a album) toID3() opensubsonic.AlbumID3 {
 	id := albumID(a.artist, a.name)
-	return opensubsonic.AlbumID3{
+	album := opensubsonic.AlbumID3{
 		Id:        id,
 		Name:      a.name,
 		Artist:    &a.artist,
@@ -84,6 +86,10 @@ func (a album) toID3() opensubsonic.AlbumID3 {
 		Duration:  a.seconds,
 		CoverArt:  &id,
 	}
+	if a.year > 0 {
+		album.Year = &a.year
+	}
+	return album
 }
 
 // convertAll converts a list. It is never nil, because players expect a list even

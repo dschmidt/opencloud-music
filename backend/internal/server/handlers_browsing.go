@@ -120,9 +120,12 @@ func (s *Server) GetAlbum(w http.ResponseWriter, r *http.Request, params opensub
 		if song.Duration != nil {
 			album.Duration += *song.Duration
 		}
+		if song.Year != nil && (album.Year == nil || *song.Year > *album.Year) {
+			album.Year = song.Year
+		}
 	}
 	if len(songs) > 0 {
-		album.Year, album.Genre = songs[0].Year, songs[0].Genre
+		album.Genre = songs[0].Genre
 	}
 	opensubsonic.Write(w, r, "album", album)
 }
