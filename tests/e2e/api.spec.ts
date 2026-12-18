@@ -80,6 +80,30 @@ test('finds a name with quotes', async ({ request }) => {
   expect(searchResult3.song.map((song) => song.title)).toEqual(['Quoted Song'])
 })
 
+test('leaves out audio files without an artist', async ({ request }) => {
+  const { u, p } = credentials()
+  await expect
+    .poll(
+      async () => {
+        const found = await request.post('/graph/v1beta1/search/query', {
+          headers: { Authorization: `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}` },
+          data: {
+            requests: [{ entityTypes: ['driveItem'], query: { queryString: 'audio.title:"Voice Memo"' }, from: 0, size: 1 }]
+          }
+        })
+        return (await found.json()).value?.[0].hitsContainers[0].total
+      },
+      { message: 'the recording in the search index', timeout: 60_000 }
+    )
+    .toBe(1)
+
+  const titles = async (endpoint: string, list: string, params: Record<string, string>) =>
+    ((await subsonic(request, endpoint, params))[list].song ?? []).map((song) => song.title)
+  expect(await titles('search3', 'searchResult3', { query: 'Memo' })).toEqual([])
+  expect(await titles('search3', 'searchResult3', { query: '', songCount: '500' })).not.toContain('Voice Memo')
+  expect(await titles('getRandomSongs', 'randomSongs', { size: '500' })).not.toContain('Voice Memo')
+})
+
 test('streams a part of every song', async ({ request }) => {
   for (const { id, title } of (await testAlbum(request)).song) {
     const response = await request.get('/rest/stream', {

@@ -31,8 +31,8 @@ existing files again:
 docker compose exec opencloud opencloud search index --all-spaces --force-rescan
 ```
 
-Only files with an artist and an album in their tags show up under artists and
-albums.
+Only files with an artist in their tags are part of the library, and only those
+with an album too show up under artists and albums.
 
 ## The player rejects the certificate
 

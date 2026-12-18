@@ -37,9 +37,9 @@ run the service standalone, use the address of your own machine.
 
 ## What to expect
 
-Your player shows all audio files you can access in OpenCloud, sorted by the
-artist, album and genre stored in the files. New uploads appear after a few
-seconds.
+Your player shows the audio files you can access in OpenCloud, sorted by the
+artist, album and genre stored in the files. Files without an artist, like voice
+recordings, are left out. New uploads appear after a few seconds.
 
 Playlists, favourites, ratings and play counts are not saved yet.
 [API support](api-support.md) has the full list.
