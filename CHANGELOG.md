@@ -6,7 +6,9 @@
 
 @dschmidt
 
+### 🐛 Bug Fixes
 
+- fix: send the year of albums in lists [[#78](https://github.com/dschmidt/opencloud-music/pull/78)]
 
 ## [1.0.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.0.0) - 2026-12-18
 
