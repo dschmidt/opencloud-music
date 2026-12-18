@@ -89,4 +89,5 @@ Browsing, search, streaming and cover art work today. Playlists, favourites, scr
 
 ## License
 
-[AGPL-3.0](LICENSE), like OpenCloud Web, which the web extension builds on. The music service in [`backend/`](backend) is [Apache-2.0](backend/LICENSE).
+- [AGPL-3.0](LICENSE), like OpenCloud Web, which the web extension builds on.
+- The music service in [`backend/`](backend) is [Apache-2.0](backend/LICENSE).
