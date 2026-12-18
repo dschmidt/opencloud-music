@@ -8,6 +8,7 @@
 
 ### 🐛 Bug Fixes
 
+- fix: serve files as attachments [[#99](https://github.com/dschmidt/opencloud-music/pull/99)]
 - fix: list more than 10000 songs of one artist on OpenSearch [[#97](https://github.com/dschmidt/opencloud-music/pull/97)]
 - fix: list songs beyond 10000 on OpenSearch [[#95](https://github.com/dschmidt/opencloud-music/pull/95)]
 - fix: sort the byYear album list by year [[#81](https://github.com/dschmidt/opencloud-music/pull/81)]
