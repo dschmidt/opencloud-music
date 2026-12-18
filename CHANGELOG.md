@@ -13,6 +13,12 @@
 - feat: publish the image for arm64 [[#30](https://github.com/dschmidt/opencloud-music/pull/30)]
 - feat: add an opencloud-compose module [[#12](https://github.com/dschmidt/opencloud-music/pull/12)]
 
+### 📚 Documentation
+
+- docs: cover another Traefik in the install guide [[#67](https://github.com/dschmidt/opencloud-music/pull/67)]
+- docs: explain how to update [[#37](https://github.com/dschmidt/opencloud-music/pull/37)]
+- docs: overhaul documentation and branding [[#13](https://github.com/dschmidt/opencloud-music/pull/13)]
+
 ### 📈 Enhancement
 
 - feat: restyle the music view [[#66](https://github.com/dschmidt/opencloud-music/pull/66)]
@@ -41,11 +47,6 @@
 - test: retry the sign-in of the E2E tests [[#54](https://github.com/dschmidt/opencloud-music/pull/54)]
 - chore: move the E2E tests to tests/e2e [[#46](https://github.com/dschmidt/opencloud-music/pull/46)]
 - test: add acceptance tests [[#24](https://github.com/dschmidt/opencloud-music/pull/24)]
-
-### 📚 Documentation
-
-- docs: explain how to update [[#37](https://github.com/dschmidt/opencloud-music/pull/37)]
-- docs: overhaul documentation and branding [[#13](https://github.com/dschmidt/opencloud-music/pull/13)]
 
 ### 📦️ Dependencies
 
