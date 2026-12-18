@@ -13,6 +13,10 @@
 - fix: allow search3 with more than 500 songs [[#80](https://github.com/dschmidt/opencloud-music/pull/80)]
 - fix: send the year of albums in lists [[#78](https://github.com/dschmidt/opencloud-music/pull/78)]
 
+### 📦️ Dependencies
+
+- chore(deps): update dependency vite to v8.4.4 [[#98](https://github.com/dschmidt/opencloud-music/pull/98)]
+
 ## [1.0.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.0.0) - 2026-12-18
 
 ### ❤️ Thanks to all contributors! ❤️
