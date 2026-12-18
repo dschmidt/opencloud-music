@@ -1,5 +1,5 @@
 ---
-# Traefik routes for Feishin, goes with ../frontend-feishin.yml
+# Traefik routes for Feishin, goes with ../music-frontend-feishin.yml
 services:
   feishin:
     labels:

@@ -1,5 +1,5 @@
 ---
-# Traefik routes for Aonsoku, goes with ../frontend-aonsoku.yml
+# Traefik routes for Aonsoku, goes with ../music-frontend-aonsoku.yml
 services:
   aonsoku:
     labels:

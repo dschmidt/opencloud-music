@@ -47,7 +47,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 
 `deployments/opencloud-compose/music.yml` is the recommended installation. Users download it from `main` into `custom/`, so a merged change reaches new installs immediately: keep existing variables and defaults working.
 
-`frontend-<player>.yml` each add an optional web player, configured for app token sign-in.
+`music-frontend-<player>.yml` each add an optional web player, configured for app token sign-in.
 
 Traefik labels go into `traefik/`, in a file named after the service, as in opencloud-compose. The modules publish no ports.
 
