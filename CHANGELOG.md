@@ -8,6 +8,7 @@
 
 ### 🐛 Bug Fixes
 
+- fix: allow search3 with more than 500 songs [[#80](https://github.com/dschmidt/opencloud-music/pull/80)]
 - fix: send the year of albums in lists [[#78](https://github.com/dschmidt/opencloud-music/pull/78)]
 
 ## [1.0.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.0.0) - 2026-12-18
