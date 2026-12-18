@@ -163,7 +163,7 @@ func trackOrLast(song *libregraph.DriveItem) int32 {
 // (GET /rest/getGenres)
 func (s *Server) GetGenres(w http.ResponseWriter, r *http.Request) {
 	found, err := s.opencloud.Search(r.Context(), opencloud.Search{
-		Query:        allSongs,
+		Query:        songsWithArtist,
 		Aggregations: []libregraph.AggregationOption{opencloud.Terms("audio.genre", opencloud.Terms("audio.album"))},
 	})
 	if err != nil {

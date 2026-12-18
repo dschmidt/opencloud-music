@@ -113,7 +113,7 @@ func (s *Server) newestFirst(ctx context.Context, query string, albums []album, 
 //
 // (GET /rest/getRandomSongs)
 func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params opensubsonic.GetRandomSongsParams) {
-	query := allSongs
+	query := songsWithArtist
 	if params.Genre != nil && *params.Genre != "" {
 		query += " AND audio.genre:" + opencloud.Quote(*params.Genre)
 	}
@@ -139,7 +139,7 @@ func (s *Server) randomPage(ctx context.Context, query string) ([]*libregraph.Dr
 	}
 	search, total := opencloud.Search{Query: query, Size: maxPage}, library.Total
 	if total > maxFiles {
-		search.Query, search.Filters, total = randomArtists(query, library)
+		search.Filters, total = randomArtists(library)
 	}
 	// Half a page beyond both ends, or the first and the last songs hardly ever play.
 	from := rand.IntN(max(total, 1)) - maxPage/2
@@ -151,19 +151,10 @@ func (s *Server) randomPage(ctx context.Context, query string) ([]*libregraph.Dr
 	return found.Files, nil
 }
 
-// randomArtists narrows a query to at least one page of songs, if there are as
-// many, and returns their number. Songs without an artist are in no group, they
-// get their share of the draws.
-func randomArtists(query string, library *opencloud.Result) (string, []string, int) {
+// randomArtists narrows a search to at least one page of songs, if there are as
+// many, and returns their number.
+func randomArtists(library *opencloud.Result) ([]string, int) {
 	artists := opencloud.Buckets(library.Aggregations, "audio.artist")
-	untagged := library.Total
-	for _, a := range artists {
-		untagged -= int(a.GetCount())
-	}
-	if rand.IntN(library.Total) < untagged {
-		return query + " AND NOT audio.artist:*", nil, min(untagged, maxFiles)
-	}
-
 	shuffle(artists)
 	var tokens []string
 	songs := 0
@@ -174,7 +165,7 @@ func randomArtists(query string, library *opencloud.Result) (string, []string, i
 		tokens = append(tokens, a.GetAggregationFilterToken())
 		songs += int(a.GetCount())
 	}
-	return query, []string{"audio.artist:or(" + strings.Join(tokens, ",") + ")"}, min(songs, maxFiles)
+	return []string{"audio.artist:or(" + strings.Join(tokens, ",") + ")"}, min(songs, maxFiles)
 }
 
 func shuffle[T any](items []T) {
@@ -186,7 +177,7 @@ func shuffle[T any](items []T) {
 // (GET /rest/getSongsByGenre)
 func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params opensubsonic.GetSongsByGenreParams) {
 	found, err := s.opencloud.Search(r.Context(), opencloud.Search{
-		Query: allSongs + " AND audio.genre:" + opencloud.Quote(params.Genre),
+		Query: songsWithArtist + " AND audio.genre:" + opencloud.Quote(params.Genre),
 		From:  countOr(0, params.Offset),
 		Size:  pageSize(params.Count),
 	})
@@ -204,14 +195,17 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 // (GET /rest/search3)
 func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubsonic.Search3Params) {
 	search := opencloud.Search{
-		Query:  allSongs,
+		Query:  songsWithArtist,
 		From:   countOr(0, params.SongOffset),
 		SortBy: []string{"audio.artist", "audio.album", "audio.disc", "audio.track", "name"},
 	}
+	byArtist := allSongs
 	if text := strings.TrimSpace(params.Query); text != "" && text != `""` {
 		quoted := opencloud.Quote(text)
-		search.Query += " AND (content:" + quoted + " OR audio.title:" + quoted +
+		match := " AND (content:" + quoted + " OR audio.title:" + quoted +
 			" OR audio.artist:" + quoted + " OR audio.album:" + quoted + ")"
+		search.Query += match
+		byArtist += match
 		search.SortBy = nil
 	}
 
@@ -219,7 +213,7 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubs
 	var artists []artist
 	if artistCount > 0 || albumCount > 0 {
 		var err error
-		if artists, err = s.artists(r.Context(), search.Query); err != nil {
+		if artists, err = s.artists(r.Context(), byArtist); err != nil {
 			s.writeError(w, r, err)
 			return
 		}

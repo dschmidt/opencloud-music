@@ -9,8 +9,13 @@ import (
 	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
 )
 
-// allSongs is the KQL query for every song the user has access to.
+// allSongs is the KQL query for every audio file the user has access to.
 const allSongs = "mediatype:audio"
+
+// songsWithArtist is the query for lists of songs: an audio file without an
+// artist is a recording or the like. Lists by artist drop those anyway and use
+// the faster allSongs.
+const songsWithArtist = allSongs + " AND audio.artist:*"
 
 // maxPage is the most entries a Subsonic list can have.
 const maxPage = 500
