@@ -12,10 +12,14 @@ import (
 // allSongs is the KQL query for every audio file the user has access to.
 const allSongs = "mediatype:audio"
 
-// songsWithArtist is the query for lists of songs: an audio file without an
-// artist is a recording or the like. Lists by artist drop those anyway and use
-// the faster allSongs.
-const songsWithArtist = allSongs + " AND audio.artist:*"
+// withArtist narrows a query to the songs: an audio file without an artist is
+// a recording or the like. Lists by artist drop those anyway and do without it,
+// which is faster. The condition is a double negation at the end of the query,
+// because bleve ranks the hits of audio.artist:* by how rare their artist is,
+// and OpenCloud drops what follows a negation in brackets.
+func withArtist(query string) string {
+	return query + " AND NOT (NOT audio.artist:*)"
+}
 
 // maxPage is the most entries a Subsonic list can have.
 const maxPage = 500

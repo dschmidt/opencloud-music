@@ -113,11 +113,11 @@ func (s *Server) newestFirst(ctx context.Context, query string, albums []album, 
 //
 // (GET /rest/getRandomSongs)
 func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params opensubsonic.GetRandomSongsParams) {
-	query := songsWithArtist
+	query := allSongs
 	if params.Genre != nil && *params.Genre != "" {
 		query += " AND audio.genre:" + opencloud.Quote(*params.Genre)
 	}
-	songs, err := s.randomPage(r.Context(), query)
+	songs, err := s.randomPage(r.Context(), withArtist(query))
 	if err != nil {
 		s.writeError(w, r, err)
 		return
@@ -177,7 +177,7 @@ func shuffle[T any](items []T) {
 // (GET /rest/getSongsByGenre)
 func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params opensubsonic.GetSongsByGenreParams) {
 	found, err := s.opencloud.Search(r.Context(), opencloud.Search{
-		Query: songsWithArtist + " AND audio.genre:" + opencloud.Quote(params.Genre),
+		Query: withArtist(allSongs + " AND audio.genre:" + opencloud.Quote(params.Genre)),
 		From:  countOr(0, params.Offset),
 		Size:  pageSize(params.Count),
 	})
@@ -195,17 +195,14 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 // (GET /rest/search3)
 func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubsonic.Search3Params) {
 	search := opencloud.Search{
-		Query:  songsWithArtist,
+		Query:  allSongs,
 		From:   countOr(0, params.SongOffset),
 		SortBy: []string{"audio.artist", "audio.album", "audio.disc", "audio.track", "name"},
 	}
-	byArtist := allSongs
 	if text := strings.TrimSpace(params.Query); text != "" && text != `""` {
 		quoted := opencloud.Quote(text)
-		match := " AND (content:" + quoted + " OR audio.title:" + quoted +
+		search.Query += " AND (content:" + quoted + " OR audio.title:" + quoted +
 			" OR audio.artist:" + quoted + " OR audio.album:" + quoted + ")"
-		search.Query += match
-		byArtist += match
 		search.SortBy = nil
 	}
 
@@ -213,11 +210,12 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubs
 	var artists []artist
 	if artistCount > 0 || albumCount > 0 {
 		var err error
-		if artists, err = s.artists(r.Context(), byArtist); err != nil {
+		if artists, err = s.artists(r.Context(), search.Query); err != nil {
 			s.writeError(w, r, err)
 			return
 		}
 	}
+	search.Query = withArtist(search.Query)
 	songs, err := s.songs(r.Context(), search, min(countOr(20, params.SongCount), maxFiles))
 	if err != nil {
 		s.writeError(w, r, err)

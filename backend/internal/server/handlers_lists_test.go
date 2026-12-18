@@ -222,7 +222,7 @@ func TestRandomSongs(t *testing.T) {
 			t.Error(err)
 		}
 		req := body.Requests[0]
-		if req.Query.QueryString != "mediatype:audio AND audio.artist:*" {
+		if req.Query.QueryString != "mediatype:audio AND NOT (NOT audio.artist:*)" {
 			t.Errorf("asks for %s", req.Query.QueryString)
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -307,7 +307,7 @@ func TestSongsHaveAnArtist(t *testing.T) {
 			t.Errorf("%s: no search", list)
 		}
 		for _, query := range queries {
-			if !strings.HasPrefix(query, "mediatype:audio AND audio.artist:*") {
+			if !strings.HasSuffix(query, " AND NOT (NOT audio.artist:*)") {
 				t.Errorf("%s: asks for %s", list, query)
 			}
 		}
