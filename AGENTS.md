@@ -47,7 +47,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 
 They run on both stacks. Tests of what an OpenCloud Web of the last release shows are tagged `@legacy`: the stable stack runs only those, the stack `next` all others. `make e2e` picks them by `STACK`.
 
-The frontend builds against the packages of the Web that `dev/build-web.sh` names (`.cache/web/packages`, `make frontend-install` builds them once per commit), so it imports what came after the release 9.0.0 like anything else. At runtime it gets the Web of the installation, which can be older: `index.ts` looks for the progress bar extension point, the last of what the player needs, and without it the app is the connect page alone, with a note that it needs OpenCloud 9.4. That is the one check for the Web at hand, the rest of the code relies on it. It goes by the feature, not the version: Web from `main` calls itself 9.0.0 until its next release.
+The frontend builds against the Web that `dev/build-web.sh` names (see Frontend dev workflow), so it imports what came after the release 9.0.0 like anything else. At runtime it gets the Web of the installation, which can be older: `index.ts` looks for the progress bar extension point, the last of what the player needs, and without it the app is the connect page alone, with a note that it needs OpenCloud 9.4. That is the one check for the Web at hand, the rest of the code relies on it. It goes by the feature, not the version: Web from `main` calls itself 9.0.0 until its next release.
 
 ## opencloud-compose module
 
@@ -62,6 +62,8 @@ Traefik labels go into `traefik/`, in a file named after the service, as in open
 Test changes against a fresh clone of opencloud-compose inside `docker:dind`. Every Traefik on a Docker daemon reads the labels of all its containers, so a test stack on the host daemon breaks the routing of other running stacks.
 
 ## Frontend dev workflow
+
+Install with `make frontend-install`, not with `pnpm install` alone. The frontend builds against the packages of the Web commit that `dev/build-web.sh` names, not against a release on npm: the script builds `design-system`, `web-client` and `web-pkg` of that commit into `.cache/web/packages`, and `package.json`, the `overrides` in `pnpm-workspace.yaml` and the lockfile point there. The first run takes a few minutes, later ones skip the build until the commit changes. After moving it, run `make frontend-install` again and commit the lockfile with it. CI does the same: the job `web` builds the packages, `frontend` installs them.
 
 To see the extension in OpenCloud, run `pnpm serve` in `frontend/` and open `https://host.docker.internal:9201`. That is the [opencloud-eu/web](https://github.com/opencloud-eu/web) vite dev server, which uses the OpenCloud instance on 9200. The user usually has both running already: attach to them.
 
