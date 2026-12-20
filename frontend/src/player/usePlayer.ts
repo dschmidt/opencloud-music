@@ -275,6 +275,17 @@ async function insert(tracks: Track[], beforeId?: number) {
 
 const append = (tracks: Track[]) => insert(tracks)
 
+/** puts tracks behind the current entry and plays the first of them, the playlist goes on after them */
+async function playNow(tracks: Track[]) {
+  const entries = unref(playlist)
+  const current = unref(currentEntry)
+  const index = current ? entries.findIndex(({ id }) => id === current.id) : -1
+  const added = await insert(tracks, index === -1 ? undefined : entries[index + 1]?.id)
+  if (current && added.length) {
+    await playEntry(added[0])
+  }
+}
+
 /** plays tracks in place of the playlist */
 async function replace(tracks: Track[]) {
   if (!tracks.length) {
@@ -457,6 +468,7 @@ export function usePlayer() {
     volume,
     append,
     replace,
+    playNow,
     enqueue,
     insert,
     move,

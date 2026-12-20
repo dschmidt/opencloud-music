@@ -55,6 +55,16 @@ export function createLibrary(http: Http, { searchPageSize = 500, searchLimit = 
       }
     },
 
+    /**
+     * the artists, albums and tracks with a word that starts like the text, a few of each.
+     * `folderId` leaves those below one folder.
+     */
+    find: (
+      text: string,
+      count: { artists: number; albums: number; tracks: number },
+      folderId?: string
+    ) => subsonic.find(`${text.toLowerCase()}*`, count, folderId),
+
     /** the tracks of all albums of an artist, the oldest album first */
     async getArtistTracks(artistId: string) {
       const byYear = [...(await getAlbums(artistId))].sort(

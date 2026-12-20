@@ -56,7 +56,8 @@ describe('the app', () => {
     ])
     expect(unref(extensions).map(({ id }) => id)).toEqual([
       'app.music.menuItem',
-      'app.music.sidebar-nav.library-browser'
+      'app.music.sidebar-nav.library-browser',
+      'app.music.search'
     ])
   })
 })
