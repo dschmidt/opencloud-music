@@ -39,10 +39,15 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`. Players: `https://aonsoku.localhost:9500` and `https://feishin.localhost:9500`, they need an app token.
 - App token: `docker compose exec opencloud opencloud auth-app create --user-name=admin --expiration=24h`
 - `docker compose down -v` removes the stack and its data.
+- `STACK=next` (`make docker-up STACK=next`, `make e2e STACK=next`) runs the daily build of OpenCloud instead of its last release, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`. The daily build still ships the last release of Web, so only this stack has what the next release of Web brings. Change the commit in the script to test the branches our changes to Web sit on.
 
 ## E2E tests
 
 `tests/e2e/` holds Playwright tests that run against the local stack: `make e2e-install` once, then `make e2e`. They upload the songs in `tests/e2e/fixtures/` and check the API, the web extension, and that both players sign in and play. In CI they run against the freshly built image, and `latest` is only pushed when they pass.
+
+They run on both stacks. Tests of what an OpenCloud Web of the last release shows are tagged `@legacy`: the stable stack runs only those, the stack `next` all others. `make e2e` picks them by `STACK`.
+
+The app needs what OpenCloud Web brought after its release 9.0.0. `index.ts` looks for the progress bar extension point (`progressBar.ts`): without it the app is the connect page alone, with a note that it needs OpenCloud 9.4. It goes by the feature, not the version: Web from `main` calls itself 9.0.0 until its next release.
 
 ## opencloud-compose module
 
@@ -68,7 +73,7 @@ For a quick visual test, put a throwaway extension with its own name and port in
 
 - **Do not run `pnpm build` (or `make frontend-build`) during development.** It is only for CI and the Docker image.
 - The bundled frontend dist mounted into OpenCloud is only for production/CI.
-- **After every change to how the Music view looks, run `make screenshot`** against the stack from `make docker-up` and commit `docs/site/screenshot.png`, the picture in the README.
+- **After every change to how the connect page looks, run `make screenshot`** against the stack from `make docker-up` and commit `docs/site/screenshot.png`, the picture in the README.
 - The frontend is a placeholder — one `/music` view showing connection hints. End users configure Subsonic clients directly; the web UI isn't the product surface here.
 
 ## Releases

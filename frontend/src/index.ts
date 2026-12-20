@@ -8,30 +8,38 @@ import {
 import { urlJoin } from '@opencloud-eu/web-client'
 import { computed } from 'vue'
 import iconUrl from './assets/icon.svg'
+import { progressBarExtensionPoint } from './progressBar'
+import ConnectPlayer from './views/ConnectPlayer.vue'
 import Music from './views/Music.vue'
 
 const appId = 'music'
 
+const appInfo = {
+  name: 'Music',
+  id: appId,
+  icon: { src: iconUrl }
+} satisfies ApplicationInformation
+
+const meta = { authContext: 'hybrid', hasSideBar: false }
+
+const placeholderRoutes = [
+  {
+    name: `${appId}-index`,
+    path: '/',
+    alias: '/connect',
+    component: ConnectPlayer,
+    props: { placeholder: true },
+    meta
+  }
+]
+
+const routes = [
+  { name: `${appId}-index`, path: '/', component: Music, meta },
+  { name: `${appId}-connect`, path: '/connect', component: ConnectPlayer, meta }
+]
+
 export default defineWebApplication({
   setup() {
-    const routes = [
-      {
-        name: `${appId}-index`,
-        path: '/',
-        component: Music,
-        meta: {
-          authContext: 'hybrid',
-          hasSideBar: false
-        }
-      }
-    ]
-
-    const appInfo = {
-      name: 'Music',
-      id: appId,
-      icon: { src: iconUrl }
-    } satisfies ApplicationInformation
-
     const menuItem: AppMenuItemExtension = {
       id: `app.${appInfo.id}.menuItem`,
       type: 'appMenuItem',
@@ -41,12 +49,10 @@ export default defineWebApplication({
       path: urlJoin(appInfo.id)
     }
 
-    const extensions = computed<Extension[]>(() => [menuItem])
-
     return {
       appInfo,
-      routes,
-      extensions
+      routes: progressBarExtensionPoint ? routes : placeholderRoutes,
+      extensions: computed<Extension[]>(() => [menuItem])
     }
   }
 })
