@@ -94,6 +94,38 @@ func TestSearch3Offsets(t *testing.T) {
 	}
 }
 
+func TestSearch3Folder(t *testing.T) {
+	for params, want := range map[string]string{
+		"":                         "",
+		"&musicFolderId=":          "",
+		"&musicFolderId=1":         "",
+		"&musicFolderId=a$b!c":     ` AND scope:"a$b!c"`,
+		"&musicFolderId=x%22+OR+y": ` AND scope:"x"" OR y"`,
+	} {
+		var queries []string
+		router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+			var body struct {
+				Requests []struct{ Query struct{ QueryString string } }
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			queries = append(queries, body.Requests[0].Query.QueryString)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{}]}]}`))
+		})
+		search3(t, router, params)
+		if len(queries) != 2 {
+			t.Fatalf("%s: got %d searches, want one for the artists and one for the songs", params, len(queries))
+		}
+		for _, query := range queries {
+			if got := strings.Count(query, " AND scope:"); want == "" && got != 0 || want != "" && (got != 1 || !strings.Contains(query, want)) {
+				t.Errorf("%s: got %q, want it to hold %q", params, query, want)
+			}
+		}
+	}
+}
+
 func TestSearch3ZeroCounts(t *testing.T) {
 	router := searchRouter(t)
 	for params, want := range map[string]searchResult{
