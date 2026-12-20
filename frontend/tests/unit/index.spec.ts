@@ -1,13 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { unref } from 'vue'
 
 const progressBar = vi.hoisted(() => ({ progressBarExtensionPoint: undefined as unknown }))
 vi.mock('../../src/progressBar', () => progressBar)
+vi.mock('../../src/player/streamUrl', () => ({ useStreamUrl: () => vi.fn() }))
+vi.mock('../../src/player/mediaSession', () => ({ connectMediaSession: vi.fn() }))
+vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => ({}) }))
+vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useMessages: () => ({ showErrorMessage: vi.fn() })
+}))
 
 const setup = async () => {
   const { default: app } = await import('../../src/index')
+  const { default: App } = await import('../../src/App.vue')
   const { default: ConnectPlayer } = await import('../../src/views/ConnectPlayer.vue')
-  const { default: Music } = await import('../../src/views/Music.vue')
-  return { ...app.setup({ applicationConfig: {} }), ConnectPlayer, Music }
+  const { default: CurrentPlaylist } = await import('../../src/views/CurrentPlaylist.vue')
+  return { ...app.setup({ applicationConfig: {} }), App, ConnectPlayer, CurrentPlaylist }
 }
 
 describe('the app', () => {
@@ -15,7 +24,7 @@ describe('the app', () => {
 
   it('stands in with the connect page on an OpenCloud Web without the progress bar', async () => {
     progressBar.progressBarExtensionPoint = undefined
-    const { routes, ConnectPlayer } = await setup()
+    const { routes, extensions, ConnectPlayer } = await setup()
 
     expect(routes).toEqual([
       expect.objectContaining({
@@ -25,15 +34,26 @@ describe('the app', () => {
         props: { placeholder: true }
       })
     ])
+    expect(unref(extensions).map(({ type }) => type)).toEqual(['appMenuItem'])
   })
 
-  it('has the page of the new app and the connect page on an OpenCloud Web with the progress bar', async () => {
+  it('plays on an OpenCloud Web with the progress bar, with the connect page beside it', async () => {
     progressBar.progressBarExtensionPoint = { id: 'app.runtime.progress-bar' }
-    const { routes, ConnectPlayer, Music } = await setup()
+    const { routes, extensions, App, ConnectPlayer, CurrentPlaylist } = await setup()
 
     expect(routes).toEqual([
-      expect.objectContaining({ path: '/', component: Music }),
-      expect.objectContaining({ path: '/connect', component: ConnectPlayer })
+      expect.objectContaining({
+        path: '/',
+        component: App,
+        children: [
+          expect.objectContaining({ path: '', component: CurrentPlaylist }),
+          expect.objectContaining({ path: 'connect', component: ConnectPlayer })
+        ]
+      })
+    ])
+    expect(unref(extensions).map(({ id }) => id)).toEqual([
+      'app.music.menuItem',
+      'app.music.sidebar-nav.library-browser'
     ])
   })
 })

@@ -17,14 +17,47 @@ test(
   },
 );
 
-test("the new app is announced", async ({ page }) => {
+test("the player plays an artist of the collection", async ({ page }) => {
   await signIn(page);
   await page.goto("/music");
   await page
-    .getByTestId("music-coming-soon")
-    .getByRole("link", { name: "connect a player" })
-    .click();
-  await expect(page).toHaveURL(/\/music\/connect/);
+    .getByTestId("music-collection-browser")
+    .getByText("Test Artist", { exact: true })
+    .dblclick();
+
+  const rows = page.getByTestId("music-playlist").locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText("First Tone");
+  await expect(page.getByTestId("music-player-time")).toHaveText(
+    /^0:0[1-9] \/ 0:20$/,
+    { timeout: 15_000 },
+  );
+});
+
+test("a second right click opens the menu at another row", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/music");
+  await page
+    .getByTestId("music-collection-browser")
+    .getByText("Test Artist", { exact: true })
+    .dblclick();
+  const rows = page.getByTestId("music-playlist").locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  const remove = page.getByRole("menuitem", { name: "Remove from playlist" });
+
+  await rows.nth(0).getByRole("cell", { name: "First Tone", exact: true }).click({
+    button: "right",
+  });
+  await expect(remove).toBeVisible();
+  const before = (await remove.boundingBox())!;
+  await rows.nth(2).getByRole("cell", { name: "0:20" }).click({
+    button: "right",
+  });
+  await expect(remove).toBeVisible();
+  const after = (await remove.boundingBox())!;
+  expect(after.y).toBeGreaterThan(before.y);
 });
 
 test("the extension in OpenCloud Web reaches the service", async ({ page }) => {

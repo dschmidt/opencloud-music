@@ -3,7 +3,8 @@
 set -eu
 
 repo=https://github.com/opencloud-eu/web.git
-ref=f248f149bc29f30d28e1de39652d16924a32a49c
+# music/web-player-base: main with opencloud-eu/web#4894, #4895 and #4896
+ref=30583f967ce27fb6229a158d3ad89f500ce123d0
 
 cache="$(cd "$(dirname "$0")/.." && pwd)/.cache/web"
 if [ "$(cat "$cache/dist.ref" 2>/dev/null)" = "$ref" ]; then
