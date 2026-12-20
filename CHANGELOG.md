@@ -1,6 +1,14 @@
 # Changelog
 
-## [1.1.1](https://github.com/dschmidt/opencloud-music/releases/tag/v1.1.1) - 2026-12-20
+## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-20
+
+### ❤️ Thanks to all contributors! ❤️
+
+@dschmidt
+
+### 📈 Enhancement
+
+- Add infrastructure to build a frontend for OpenCloud 9.4 [[#113](https://github.com/dschmidt/opencloud-music/pull/113)]
 
 ### 📦️ Dependencies
 
