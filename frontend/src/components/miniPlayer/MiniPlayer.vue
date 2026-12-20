@@ -1,6 +1,21 @@
 <template>
+  <Teleport v-if="playerWindow && currentTrack" :to="playerWindow.document.body">
+    <div
+      class="ext:flex ext:h-dvh ext:flex-col ext:bg-role-surface ext:text-role-on-surface"
+      data-testid="music-player-window"
+    >
+      <custom-component-target
+        :extension-point="progressBarExtensionPoint"
+        :component-props="progressProps"
+      />
+      <div class="ext:flex ext:min-h-0 ext:grow ext:items-center ext:gap-1 ext:p-2">
+        <now-playing class="ext:flex-1" />
+        <transport-buttons :stop-menu="false" />
+      </div>
+    </div>
+  </Teleport>
   <div
-    v-if="isOutside && currentTrack"
+    v-else-if="isOutside && currentTrack"
     class="ext:mt-2 ext:flex ext:justify-end"
     data-testid="music-mini-player"
   >
@@ -38,6 +53,17 @@
         </oc-button>
         <transport-buttons />
         <oc-button
+          v-if="canOpenWindow"
+          v-oc-tooltip="'Open the player window'"
+          appearance="raw"
+          class="ext:p-2"
+          aria-label="Open the player window"
+          data-testid="music-mini-player-window"
+          @click="togglePlayerWindow"
+        >
+          <oc-icon name="picture-in-picture" fill-type="line" size="small" />
+        </oc-button>
+        <oc-button
           v-oc-tooltip="'Collapse the player'"
           appearance="raw"
           class="ext:p-2"
@@ -53,12 +79,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, unref } from 'vue'
+import { computed, ref, unref, watch } from 'vue'
 import {
   CustomComponentTarget,
   progressBarExtensionPoint,
   useActiveApp
 } from '@opencloud-eu/web-pkg'
+import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { CLOCK_MS, usePlayer } from '../../player/usePlayer'
 import CoverImage from '../CoverImage.vue'
 import NowPlaying from '../playerBar/NowPlaying.vue'
@@ -74,6 +101,13 @@ const progressProps = computed(() => ({
 const activeApp = useActiveApp()
 const isOutside = computed(() => unref(activeApp) !== 'music')
 const isCollapsed = ref(false)
+
+const canOpenWindow = canOpenPlayerWindow()
+watch(currentTrack, (track) => {
+  if (!track) {
+    unref(playerWindow)?.close()
+  }
+})
 
 const boxClass =
   'ext:rounded-xl ext:border ext:border-role-surface-container-highest ext:bg-role-surface ext:shadow-sm/10'

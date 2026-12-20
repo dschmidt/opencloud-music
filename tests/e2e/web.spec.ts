@@ -188,3 +188,46 @@ test("the mini player goes on in the other apps and leads back", async ({
   await expect(page).toHaveURL(/\/music\/?$/);
   await expect(miniPlayer).toBeHidden();
 });
+
+test("the mini player moves into a window that stays on top", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/music");
+  await page
+    .getByTestId("music-collection-browser")
+    .getByText("Test Artist", { exact: true })
+    .dblclick();
+  await expect(page.getByTestId("music-player-title")).toHaveText("First Tone");
+  await page.getByRole("button", { name: "Application Switcher" }).click();
+  await page.locator("#app-switcher-dropdown").getByText("Files").click();
+
+  await page.getByTestId("music-mini-player-window").click();
+  await expect(page.getByTestId("music-mini-player")).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          window.documentPictureInPicture.window?.document.querySelector(
+            '[data-testid="music-player-window"] [data-testid="music-player-title"]',
+          )?.textContent,
+      ),
+    )
+    .toBe("First Tone");
+
+  await page.evaluate(() =>
+    document.documentElement.setAttribute("data-color-scheme", "dark"),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.documentPictureInPicture.window?.document.documentElement.getAttribute(
+          "data-color-scheme",
+        ),
+      ),
+    )
+    .toBe("dark");
+
+  await page.evaluate(() => window.documentPictureInPicture.window?.close());
+  await expect(page.getByTestId("music-mini-player")).toBeVisible();
+});

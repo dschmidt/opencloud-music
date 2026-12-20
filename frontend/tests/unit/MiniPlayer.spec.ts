@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { createLibrary } from '../../src/library/library'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { createFakeService, getAlbumTracks } from './fixtures/library'
+import { createFakeWindow } from './fixtures/playerWindow'
 import { ContextActionMenu, OcDrop } from './fixtures/table'
 
 const activeApp = ref('files')
@@ -113,6 +114,40 @@ describe('MiniPlayer', () => {
     activeApp.value = 'files'
     await nextTick()
     expect(wrapper.find('[data-testid="music-mini-player-expand"]').exists()).toBe(true)
+  })
+
+  it('opens the player window where the browser has one to offer', async () => {
+    const requestWindow = vi.fn(async () => createFakeWindow())
+    vi.stubGlobal('documentPictureInPicture', { requestWindow })
+    const wrapper = await mountMiniPlayer()
+    await wrapper.find('[data-testid="music-mini-player-window"]').trigger('click')
+    expect(requestWindow).toHaveBeenCalled()
+  })
+
+  it('moves into the player window and leaves the notification area', async () => {
+    const wrapper = await mountMiniPlayer()
+    const { playerWindow } = await import('../../src/player/playerWindow')
+    const opened = createFakeWindow()
+    playerWindow.value = opened
+    await nextTick()
+
+    expect(findMiniPlayer(wrapper).exists()).toBe(false)
+    const title = opened.document.body.querySelector(
+      '[data-testid="music-player-window"] [data-testid="music-player-title"]'
+    )
+    expect(title?.textContent).toBe('Breaking the Law')
+  })
+
+  it('closes the player window when nothing is left to play', async () => {
+    await mountMiniPlayer()
+    const { playerWindow } = await import('../../src/player/playerWindow')
+    const { usePlayer } = await import('../../src/player/usePlayer')
+    const opened = createFakeWindow()
+    playerWindow.value = opened
+
+    await usePlayer().clear()
+    await nextTick()
+    expect(opened.close).toHaveBeenCalled()
   })
 
   it('hands the progress to the progress bar the user picked', async () => {

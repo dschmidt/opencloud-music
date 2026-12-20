@@ -154,6 +154,23 @@
           v-text="time"
         />
         <oc-button
+          v-if="canOpenWindow"
+          v-oc-tooltip="windowLabel"
+          appearance="raw"
+          class="ext:p-2"
+          :aria-label="windowLabel"
+          :aria-pressed="!!playerWindow"
+          :disabled="!currentTrack"
+          data-testid="music-player-window-toggle"
+          @click="togglePlayerWindow"
+        >
+          <oc-icon
+            :name="playerWindow ? 'picture-in-picture-exit' : 'picture-in-picture'"
+            fill-type="line"
+            size="small"
+          />
+        </oc-button>
+        <oc-button
           v-oc-tooltip="'Current track details'"
           appearance="raw"
           class="ext:p-2"
@@ -176,6 +193,7 @@
 <script setup lang="ts">
 import { computed, ref, unref } from 'vue'
 import { CustomComponentTarget, progressBarExtensionPoint, useSideBar } from '@opencloud-eu/web-pkg'
+import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { CLOCK_MS, formatDuration, usePlayer } from '../../player/usePlayer'
 import NowPlaying from './NowPlaying.vue'
 import TransportButtons from './TransportButtons.vue'
@@ -243,6 +261,11 @@ const volumeIcon = computed(() => {
   }
   return unref(volume) < 0.5 ? 'volume-down' : 'volume-up'
 })
+
+const canOpenWindow = canOpenPlayerWindow()
+const windowLabel = computed(() =>
+  unref(playerWindow) ? 'Close the player window' : 'Open the player window'
+)
 
 const sideBarStore = useSideBar()
 const { isCurrentSelected, select } = usePlaylistSelection()

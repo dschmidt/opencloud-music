@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick, reactive, unref } from 'vue'
 import { createLibrary } from '../../src/library/library'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { createFakeService, getAlbumTracks } from './fixtures/library'
+import { createFakeWindow } from './fixtures/playerWindow'
 import { ContextActionMenu, OcDrop } from './fixtures/table'
 
 const sideBar = reactive({
@@ -236,6 +237,24 @@ describe('PlayerBar', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="music-player-seek"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="music-player-volume-area"]').exists()).toBe(false)
+  })
+
+  it('opens the player window where the browser has one to offer', async () => {
+    const requestWindow = vi.fn(async () => createFakeWindow())
+    vi.stubGlobal('documentPictureInPicture', { requestWindow })
+    const wrapper = await mountPlayerBar()
+    const toggle = wrapper.find('[data-testid="music-player-window-toggle"]')
+    expect(toggle.attributes('aria-label')).toBe('Open the player window')
+
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(requestWindow).toHaveBeenCalled()
+    expect(toggle.attributes('aria-label')).toBe('Close the player window')
+  })
+
+  it('offers no player window in a browser that has none', async () => {
+    const wrapper = await mountPlayerBar()
+    expect(wrapper.find('[data-testid="music-player-window-toggle"]').exists()).toBe(false)
   })
 
   it('shows the details of the current track, and hides them again', async () => {
