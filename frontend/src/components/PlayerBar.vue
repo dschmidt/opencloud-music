@@ -159,17 +159,17 @@
           v-text="time"
         />
         <oc-button
-          v-oc-tooltip="'Track details'"
+          v-oc-tooltip="'Current track details'"
           appearance="raw"
           class="ext:p-2"
-          aria-label="Track details"
-          :aria-pressed="sideBarStore.isSideBarOpen"
+          aria-label="Current track details"
+          :aria-pressed="showsCurrentDetails"
           data-testid="music-player-details"
-          @click="sideBarStore.toggleSideBar()"
+          @click="toggleCurrentDetails"
         >
           <oc-icon
             name="information"
-            :fill-type="sideBarStore.isSideBarOpen ? 'fill' : 'line'"
+            :fill-type="showsCurrentDetails ? 'fill' : 'line'"
             size="small"
           />
         </oc-button>
@@ -185,8 +185,10 @@ import { CLOCK_MS, formatDuration, usePlayer } from '../player/usePlayer'
 import { progressBarExtensionPoint, progressBarTarget } from '../progressBar'
 import NowPlaying from './NowPlaying.vue'
 import TransportButtons from './TransportButtons.vue'
+import { usePlaylistSelection } from '../views/playlistSelection'
 
 const {
+  currentEntry,
   currentTrack,
   isShuffled,
   toggleShuffle,
@@ -249,6 +251,18 @@ const volumeIcon = computed(() => {
 })
 
 const sideBarStore = useSideBar()
+const { isCurrentSelected, select } = usePlaylistSelection()
+const showsCurrentDetails = computed(() => sideBarStore.isSideBarOpen && unref(isCurrentSelected))
+
+function toggleCurrentDetails() {
+  const entry = unref(currentEntry)
+  if (!entry || unref(showsCurrentDetails)) {
+    sideBarStore.toggleSideBar()
+    return
+  }
+  select(entry.id)
+  sideBarStore.openSideBar()
+}
 </script>
 
 <style>

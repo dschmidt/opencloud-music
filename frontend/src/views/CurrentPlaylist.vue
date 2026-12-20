@@ -137,7 +137,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, unref, useTemplateRef } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  unref,
+  useTemplateRef,
+  watch
+} from 'vue'
 import {
   ContextActionMenu,
   ContextMenuQuickAction,
@@ -157,7 +167,7 @@ import {
   type PlaylistEntry,
   type PlaylistSorting
 } from '../player/usePlayer'
-import { useSelection } from './useSelection'
+import { usePlaylistSelection } from './playlistSelection'
 
 const {
   playlist,
@@ -250,14 +260,7 @@ function onSort(sorted: { sortBy: string; sortDir: string }) {
   sort(sorted as PlaylistSorting)
 }
 
-const {
-  selectedIds,
-  isSelected,
-  select,
-  step,
-  selectAll,
-  clear: deselect
-} = useSelection(() => unref(playlist).map(({ id }) => id))
+const { selectedIds, isSelected, select, step, selectAll, clear: deselect } = usePlaylistSelection()
 const isEntrySelected = ({ id }: PlaylistEntry) => isSelected(id)
 
 // the menu of a row opens inside of it
@@ -393,14 +396,25 @@ function onContextMenu(_row: unknown, event: MouseEvent, entry: PlaylistEntry) {
   showMenu(entry, event)
 }
 
+function reveal(id: number) {
+  unref(view)
+    ?.querySelector(`.oc-tbody-tr-${getDomSelector({ id })}`)
+    ?.scrollIntoView({ block: 'nearest' })
+}
+
 function stepTo(offset: 1 | -1, isExtending = false) {
   const id = step(offset, isExtending)
   if (id !== undefined) {
-    unref(view)
-      ?.querySelector(`.oc-tbody-tr-${getDomSelector({ id })}`)
-      ?.scrollIntoView({ block: 'nearest' })
+    reveal(id)
   }
 }
+
+watch(selectedIds, async (ids) => {
+  if (ids.length === 1) {
+    await nextTick()
+    reveal(ids[0])
+  }
+})
 
 const keys = useKeyboardActions()
 keys.bindKeyAction({ primary: Key.ArrowDown }, () => stepTo(1))

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { nextTick, unref } from 'vue'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { getAlbumTracks } from './fixtures/library'
@@ -78,6 +78,8 @@ const dragIn = (dataTransfer: DataTransfer, getTracks: () => Promise<Track[]>) =
   ])
 
 describe('CurrentPlaylist', () => {
+  enableAutoUnmount(afterEach)
+
   beforeEach(async () => {
     document.body.innerHTML = ''
     showErrorMessage.mockClear()

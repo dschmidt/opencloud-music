@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, unref } from 'vue'
+import { defineComponent, h, nextTick, reactive, unref } from 'vue'
 import { createLibrary } from '../../src/library/library'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { createFakeService, getAlbumTracks } from './fixtures/library'
 import { ContextActionMenu, OcDrop } from './fixtures/table'
 
-const toggleSideBar = vi.fn()
+const sideBar = reactive({
+  isSideBarOpen: false,
+  toggleSideBar: vi.fn(() => (sideBar.isSideBarOpen = !sideBar.isSideBarOpen)),
+  openSideBar: vi.fn(() => (sideBar.isSideBarOpen = true))
+})
 const progressBarExtensionPoint = { id: 'app.runtime.global-progress-bar' }
 const CustomComponentTarget = defineComponent({
   name: 'CustomComponentTarget',
@@ -25,7 +29,7 @@ const mountPlayerBar = async (
   vi.resetModules()
   vi.doMock('@opencloud-eu/web-pkg', () => ({
     default: shared,
-    useSideBar: () => ({ isSideBarOpen: false, toggleSideBar }),
+    useSideBar: () => sideBar,
     ContextActionMenu
   }))
   vi.doMock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
@@ -57,7 +61,7 @@ const mountPlayerBar = async (
 describe('PlayerBar', () => {
   beforeEach(() => {
     localStorage.clear()
-    toggleSideBar.mockClear()
+    sideBar.isSideBarOpen = false
     URL.createObjectURL = vi.fn(() => 'blob:cover')
   })
 
@@ -239,9 +243,38 @@ describe('PlayerBar', () => {
     expect(wrapper.find('[data-testid="music-player-volume-area"]').exists()).toBe(false)
   })
 
-  it('opens the track details in the sidebar', async () => {
+  it('shows the details of the current track, and hides them again', async () => {
     const wrapper = await mountPlayerBar({})
-    await wrapper.find('[data-testid="music-player-details"]').trigger('click')
-    expect(toggleSideBar).toHaveBeenCalled()
+    const { usePlaylistSelection } = await import('../../src/views/playlistSelection')
+    const { selectedEntries } = usePlaylistSelection()
+    const button = wrapper.find('[data-testid="music-player-details"]')
+    expect(button.attributes('aria-pressed')).toBe('false')
+
+    await button.trigger('click')
+    expect(sideBar.isSideBarOpen).toBe(true)
+    expect(unref(selectedEntries).map(({ track }) => track.title)).toEqual(['Breaking the Law'])
+    expect(button.attributes('aria-pressed')).toBe('true')
+
+    await button.trigger('click')
+    expect(sideBar.isSideBarOpen).toBe(false)
+  })
+
+  it('shows the details of the current track while the sidebar shows others', async () => {
+    const wrapper = await mountPlayerBar({}, 'al-overkill')
+    const { usePlaylistSelection } = await import('../../src/views/playlistSelection')
+    const { usePlayer } = await import('../../src/player/usePlayer')
+    const { select, isCurrentSelected } = usePlaylistSelection()
+    const { append, playlist } = usePlayer()
+    await append((await getAlbumTracks('al-overkill')).slice(0, 1))
+    select(unref(playlist)[1].id)
+    sideBar.isSideBarOpen = true
+    await nextTick()
+    const button = wrapper.find('[data-testid="music-player-details"]')
+    expect(button.attributes('aria-pressed')).toBe('false')
+
+    await button.trigger('click')
+    expect(sideBar.isSideBarOpen).toBe(true)
+    expect(unref(isCurrentSelected)).toBe(true)
+    expect(button.attributes('aria-pressed')).toBe('true')
   })
 })

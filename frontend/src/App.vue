@@ -16,7 +16,7 @@
         :loading="false"
       >
         <template #rootHeader>
-          <h2 class="ext:m-0 ext:px-2 ext:text-lg ext:font-semibold">Track details</h2>
+          <h2 class="ext:m-0 ext:px-2 ext:text-lg ext:font-semibold" v-text="detailsTitle" />
         </template>
       </side-bar>
     </div>
@@ -26,20 +26,25 @@
 </template>
 
 <script setup lang="ts">
-import { markRaw } from 'vue'
+import { computed, markRaw, unref } from 'vue'
 import { SideBar, useSideBar, type SideBarPanel } from '@opencloud-eu/web-pkg'
 import DragGhost from './components/DragGhost.vue'
 import LogoWatermark from './components/LogoWatermark.vue'
 import PlayerBar from './components/PlayerBar.vue'
 import TrackDetailsPanel from './components/TrackDetailsPanel.vue'
+import { usePlaylistSelection } from './views/playlistSelection'
 
 const sideBarStore = useSideBar()
+const { isCurrentSelected } = usePlaylistSelection()
+const detailsTitle = computed(() =>
+  unref(isCurrentSelected) ? 'Current track details' : 'Track details'
+)
 
 const panels: SideBarPanel<unknown, unknown, unknown>[] = [
   {
     name: 'track-details',
     icon: 'information',
-    title: () => 'Track details',
+    title: () => unref(detailsTitle),
     isVisible: () => true,
     isRoot: () => true,
     component: markRaw(TrackDetailsPanel)
