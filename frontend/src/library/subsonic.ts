@@ -1,0 +1,112 @@
+import type { Album, Artist, ArtistIndex, Track } from './types'
+
+export interface Http {
+  get<T>(
+    url: string,
+    config?: { params?: Record<string, unknown>; responseType?: 'blob' }
+  ): Promise<{ data: T }>
+}
+
+interface Envelope {
+  status?: string
+  error?: { message?: string }
+}
+
+interface Song {
+  id: string
+  title: string
+  artist?: string
+  album?: string
+  artistId?: string
+  albumId?: string
+  year?: number
+  track?: number
+  discNumber?: number
+  duration?: number
+  coverArt?: string
+  contentType?: string
+}
+
+interface Answers {
+  getArtists: { artists?: { index?: { name: string; artist?: { id: string; name: string }[] }[] } }
+  getArtist: { artist?: { album?: Album[] } }
+  getAlbum: { album?: { song?: Song[] } }
+  search3: { searchResult3?: { artist?: Artist[]; album?: Album[]; song?: Song[] } }
+}
+
+const toTrack = (song: Song): Track => ({
+  id: song.id,
+  title: song.title,
+  artist: song.artist ?? '',
+  album: song.album ?? '',
+  artistId: song.artistId,
+  albumId: song.albumId,
+  year: song.year,
+  number: song.track,
+  disc: song.discNumber,
+  duration: song.duration ?? 0,
+  coverArt: song.coverArt,
+  contentType: song.contentType
+})
+
+const REST = '/api/music/rest'
+
+export function createSubsonic(http: Http) {
+  async function call<E extends keyof Answers>(endpoint: E, params?: Record<string, unknown>) {
+    const { data } = await http.get<{ 'subsonic-response'?: Envelope & Answers[E] }>(
+      `${REST}/${endpoint}`,
+      { params: { f: 'json', ...params } }
+    )
+    const response = data['subsonic-response']
+    if (response?.status !== 'ok') {
+      throw new Error(response?.error?.message ?? `${endpoint} failed`)
+    }
+    return response
+  }
+
+  return {
+    async getArtistIndexes(): Promise<ArtistIndex[]> {
+      const { artists } = await call('getArtists')
+      return (artists?.index ?? []).map(({ name, artist = [] }) => ({
+        name,
+        artists: artist.map(({ id, name }) => ({ id, name }))
+      }))
+    },
+
+    async getAlbums(artistId: string): Promise<Album[]> {
+      const { artist } = await call('getArtist', { id: artistId })
+      return (artist?.album ?? []).map(({ id, name, artist, year, coverArt }) => ({
+        id,
+        name,
+        artist,
+        year,
+        coverArt
+      }))
+    },
+
+    async getTracks(albumId: string): Promise<Track[]> {
+      const { album } = await call('getAlbum', { id: albumId })
+      return (album?.song ?? []).map(toTrack)
+    },
+
+    async search(query: string, limit: number, offset = 0): Promise<Track[]> {
+      const { searchResult3 } = await call('search3', {
+        query,
+        songCount: limit,
+        songOffset: offset,
+        artistCount: 0,
+        albumCount: 0
+      })
+      return (searchResult3?.song ?? []).map(toTrack)
+    },
+
+    /** a missing picture comes as an error envelope, not as a picture */
+    async getCover(coverArt: string, size: number): Promise<Blob | undefined> {
+      const { data } = await http.get<Blob>(`${REST}/getCoverArt`, {
+        params: { id: coverArt, size },
+        responseType: 'blob'
+      })
+      return data.type.startsWith('image/') ? data : undefined
+    }
+  }
+}

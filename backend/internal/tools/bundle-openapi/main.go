@@ -160,7 +160,7 @@ func (b *bundler) load(abs string) (any, error) {
 
 // stripTrailingCommas removes JSON trailing commas (a `,` immediately
 // before `}` or `]`, with optional whitespace in between). The
-// OpenSubsonic spec includes them in several schema files — standard
+// OpenSubsonic spec includes them in several schema files: standard
 // JSON doesn't allow them but hand-edited specs commonly do. Commas
 // inside string literals are preserved via a tiny parser state
 // machine.
@@ -219,7 +219,7 @@ func (b *bundler) walk(node any, dir string) (any, error) {
 			if internal, ok := b.byAbs[abs]; ok {
 				return map[string]any{"$ref": internal}, nil
 			}
-			// Orphan external ref — inline the loaded content in place
+			// Orphan external ref: inline the loaded content in place
 			// rather than hoisting. Hoisting into components.schemas
 			// would be wrong for PathItem refs (the `paths` section
 			// points at ./endpoints/*.json files which are operation
@@ -261,7 +261,7 @@ func asRef(v any) string {
 }
 
 // resolveRef turns a JSON-Schema `$ref` value into an absolute
-// filesystem path. Any JSON-pointer fragment is stripped — this
+// filesystem path. Any JSON-pointer fragment is stripped: this
 // bundler assumes refs point at whole files (which matches the
 // OpenSubsonic layout).
 func resolveRef(ref, baseDir string) (string, error) {

@@ -10,7 +10,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  # Follows wherever the repo lives — no hardcoded org. Works on the
+  # Follows wherever the repo lives, no hardcoded org. Works on the
   # dschmidt fork today and will self-correct once the repo lands in
   # opencloud-eu/. ghcr expects lowercase, which matches github org
   # conventions (both dschmidt and opencloud-eu are already lowercase).
@@ -19,6 +19,7 @@ env:
 jobs:
   frontend:
     name: Frontend
+    needs: web
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,6 +36,11 @@ jobs:
           node-version: 26
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: opencloud-web-packages
+          path: .cache/web/packages/
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
@@ -165,6 +171,12 @@ jobs:
         with:
           name: opencloud-web
           path: .cache/web/dist/
+          retention-days: 1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: opencloud-web-packages
+          path: .cache/web/packages/
           retention-days: 1
 
   e2e:

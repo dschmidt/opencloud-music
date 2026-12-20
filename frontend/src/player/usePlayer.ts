@@ -1,0 +1,485 @@
+import { computed, ref, shallowRef, unref, watch } from 'vue'
+import type { Track } from '../library/types'
+import { positionAt, type EngineState, type PlaybackEngine } from './engine'
+
+export interface PlaylistEntry {
+  id: number
+  track: Track
+}
+
+/** what plays again by itself: the current track, or the playlist after its last track */
+export type RepeatMode = 'off' | 'playlist' | 'track'
+const repeatModes: RepeatMode[] = ['off', 'playlist', 'track']
+
+export type SortKey = 'title' | 'artist' | 'album' | 'year' | 'duration'
+export interface PlaylistSorting {
+  sortBy: SortKey
+  sortDir: 'asc' | 'desc'
+}
+
+const volumeKey = 'music.volume'
+/** how often the position moves on while the time passes, in ms */
+export const CLOCK_MS = 250
+
+let engine!: PlaybackEngine
+const engineState = shallowRef<EngineState>({
+  isPlaying: false,
+  position: { seconds: 0, at: 0, rate: 0 },
+  volume: 1,
+  capabilities: { seek: false, gapless: false, volume: 'slider' }
+})
+/** the clock the position follows between the snapshots of the engine, it runs while the time passes */
+const now = ref(Date.now())
+let clock: ReturnType<typeof setInterval> | undefined
+watch(
+  () => unref(engineState).position.rate,
+  (rate) => {
+    clearInterval(clock)
+    now.value = Date.now()
+    if (rate) {
+      clock = setInterval(() => {
+        now.value = Date.now()
+      }, CLOCK_MS)
+    }
+  }
+)
+/** the volume to come back to from silence, and the one of the next visit */
+let audibleVolume = Number(localStorage.getItem(volumeKey)) || 1
+
+/** gives the player what plays its tracks in the page. it keeps the first one it gets. */
+export function connectEngine(create: () => PlaybackEngine) {
+  if (engine) {
+    return
+  }
+  engine = create()
+  let hasState = false
+  engine.subscribe((state) => {
+    hasState = true
+    engineState.value = state
+  })
+  // the engine may play already, e.g. a native one that went on while the page was away
+  engine.getState().then((state) => {
+    if (!hasState) {
+      engineState.value = state
+    }
+  })
+  engine.onEnded(({ id }) => {
+    if (id === unref(stopAfterId)) {
+      stopAfterId.value = undefined
+      engine.load(undefined)
+    }
+  })
+  engine.setVolume(audibleVolume)
+}
+
+let nextEntryId = 0
+const toEntries = (tracks: Track[]): PlaylistEntry[] =>
+  tracks.map((track) => ({ id: nextEntryId++, track }))
+
+const playlist = ref<PlaylistEntry[]>([])
+/** the ids of the entries that play next, in that order, before the playlist goes on */
+const queue = ref<number[]>([])
+/** the id of the entry that playback stops after: nothing is current then */
+const stopAfterId = ref<number>()
+/** whether that entry is the last one of the queue, however long the queue gets */
+const stopsAfterQueue = ref(false)
+/** how the playlist got sorted, until its order changes in another way */
+const sorting = ref<PlaylistSorting>()
+const isShuffled = ref(false)
+/** the ids of the entries in the order they play in while shuffled: every entry gets its turn once */
+const shuffleOrder = ref<number[]>([])
+const repeatMode = ref<RepeatMode>('off')
+
+const currentId = computed(() => unref(engineState).itemId)
+const currentEntry = computed(() => unref(playlist).find(({ id }) => id === unref(currentId)))
+const currentTrack = computed<Track | undefined>(() => unref(currentEntry)?.track)
+const isPlaying = computed(() => unref(engineState).isPlaying)
+/** in seconds */
+const position = computed(() => {
+  const seconds = positionAt(unref(engineState).position, Math.max(unref(now), Date.now()))
+  const duration = unref(currentTrack)?.duration
+  return duration ? Math.min(seconds, duration) : seconds
+})
+const capabilities = computed(() => unref(engineState).capabilities)
+/** 0 is silent, 1 is full */
+const volume = computed(() => unref(engineState).volume)
+/** 0 to 100 */
+const progress = computed(() => {
+  const track = unref(currentTrack)
+  return track ? Math.min((unref(position) / track.duration) * 100, 100) : null
+})
+
+/** the entries in the order they play in */
+const playOrder = computed(() => {
+  if (!unref(isShuffled)) {
+    return unref(playlist)
+  }
+  const byId = new Map(unref(playlist).map((entry) => [entry.id, entry]))
+  return unref(shuffleOrder)
+    .map((id) => byId.get(id))
+    .filter((entry) => !!entry)
+})
+
+const queuedEntry = computed(() => {
+  const queuedId = unref(queue).find((id) => id !== unref(currentId))
+  return unref(playlist).find(({ id }) => id === queuedId)
+})
+
+const stopsAfterCurrent = computed(
+  () => unref(currentId) !== undefined && unref(currentId) === unref(stopAfterId)
+)
+
+const nextEntry = computed(() => {
+  const entries = unref(playOrder)
+  const index = entries.findIndex(({ id }) => id === unref(currentId))
+  if (index === -1 || unref(stopsAfterCurrent)) {
+    return undefined
+  }
+  if (unref(repeatMode) === 'track') {
+    return entries[index]
+  }
+  const first = unref(repeatMode) === 'playlist' ? entries[0] : undefined
+  return unref(queuedEntry) ?? entries[index + 1] ?? first
+})
+
+watch(
+  currentId,
+  (id, previousId) => {
+    if (id !== undefined && unref(queue).includes(id)) {
+      queue.value = unref(queue).filter((queued) => queued !== id)
+    }
+    if (previousId !== undefined && previousId === unref(stopAfterId)) {
+      stopAfterId.value = undefined
+    }
+  },
+  { flush: 'sync' }
+)
+
+function shuffle(ids: number[]) {
+  const shuffled = [...ids]
+  for (let last = shuffled.length - 1; last > 0; last--) {
+    const other = Math.floor(Math.random() * (last + 1))
+    ;[shuffled[last], shuffled[other]] = [shuffled[other], shuffled[last]]
+  }
+  return shuffled
+}
+
+/** what plays stays, all others get a turn after it */
+function toggleShuffle() {
+  isShuffled.value = !unref(isShuffled)
+  if (!unref(isShuffled)) {
+    shuffleOrder.value = []
+    return
+  }
+  const ids = unref(playlist).map(({ id }) => id)
+  const isCurrent = (id: number) => id === unref(currentId)
+  shuffleOrder.value = [...ids.filter(isCurrent), ...shuffle(ids.filter((id) => !isCurrent(id)))]
+}
+
+// what joins the playlist gets its turn among the entries that still wait for theirs
+watch(
+  playlist,
+  (entries) => {
+    if (!unref(isShuffled)) {
+      return
+    }
+    const ids = new Set(entries.map(({ id }) => id))
+    const kept = unref(shuffleOrder).filter((id) => ids.has(id))
+    const known = new Set(kept)
+    const added = [...ids].filter((id) => !known.has(id))
+    if (!added.length) {
+      shuffleOrder.value = kept
+      return
+    }
+    const waitingFrom = kept.indexOf(unref(currentId) as number) + 1
+    shuffleOrder.value = [
+      ...kept.slice(0, waitingFrom),
+      ...shuffle([...kept.slice(waitingFrom), ...added])
+    ]
+  },
+  { flush: 'sync' }
+)
+
+// an entry that gets started ahead of its turn takes it right away, so the skipped ones still get theirs
+watch(
+  currentId,
+  (id, previousId) => {
+    const order = unref(shuffleOrder)
+    const from = order.indexOf(previousId as number)
+    const isPreviousGone = previousId !== undefined && from === -1
+    if (id === undefined || isPreviousGone || order.indexOf(id) <= from + 1) {
+      return
+    }
+    const others = order.filter((other) => other !== id)
+    shuffleOrder.value = [...others.slice(0, from + 1), id, ...others.slice(from + 1)]
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  queue,
+  (ids) => {
+    if (!unref(stopsAfterQueue)) {
+      return
+    }
+    if (ids.length) {
+      stopAfterId.value = ids.at(-1)
+    } else if (unref(stopAfterId) !== unref(currentId)) {
+      stopAfterId.value = undefined
+    }
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  stopAfterId,
+  (id) => {
+    if (id === undefined) {
+      stopsAfterQueue.value = false
+    }
+  },
+  { flush: 'sync' }
+)
+
+// the engine goes on by itself, so it always has to hold what follows in the playlist
+watch(
+  () => [unref(engineState).nextItemId, unref(nextEntry)] as const,
+  ([heldId, entry]) => {
+    if (heldId !== entry?.id) {
+      engine.setNext(entry)
+    }
+  },
+  { flush: 'sync' }
+)
+
+const playEntry = (entry: PlaylistEntry) => engine.load(entry, { autoplay: true })
+
+const seek = (seconds: number) => engine.seek(seconds)
+
+/** puts tracks in front of an entry, without one at the end, and returns their entries */
+async function insert(tracks: Track[], beforeId?: number) {
+  const added = toEntries(tracks)
+  if (!added.length) {
+    return added
+  }
+  const entries = unref(playlist)
+  const index = entries.findIndex(({ id }) => id === beforeId)
+  const at = index === -1 ? entries.length : index
+  playlist.value = [...entries.slice(0, at), ...added, ...entries.slice(at)]
+  sorting.value = undefined
+  if (!unref(currentEntry)) {
+    await playEntry(added[0])
+  }
+  return added
+}
+
+const append = (tracks: Track[]) => insert(tracks)
+
+/** plays tracks in place of the playlist */
+async function replace(tracks: Track[]) {
+  if (!tracks.length) {
+    return
+  }
+  await clear()
+  await insert(tracks)
+}
+
+/** puts tracks behind what plays next so far, and at the end of the queue */
+async function enqueue(tracks: Track[]) {
+  const entries = unref(playlist)
+  const lastId = unref(queue).at(-1) ?? unref(currentId)
+  const index = entries.findIndex(({ id }) => id === lastId)
+  const added = await insert(tracks, index === -1 ? undefined : entries[index + 1]?.id)
+  const ids = added.map(({ id }) => id).filter((id) => id !== unref(currentId))
+  queue.value = [...unref(queue), ...ids]
+}
+
+/** moves entries in front of an entry, without one to the end. they keep their order. */
+function move(ids: number[], beforeId?: number) {
+  const moving = new Set(ids)
+  const entries = unref(playlist)
+  const from = entries.findIndex(({ id }) => id === beforeId)
+  const target = from === -1 ? undefined : entries.slice(from).find(({ id }) => !moving.has(id))
+  const others = entries.filter(({ id }) => !moving.has(id))
+  const at = target ? others.indexOf(target) : others.length
+  const moved = [
+    ...others.slice(0, at),
+    ...entries.filter(({ id }) => moving.has(id)),
+    ...others.slice(at)
+  ]
+  if (moved.every((entry, index) => entry === entries[index])) {
+    return
+  }
+  playlist.value = moved
+  sorting.value = undefined
+}
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+function sort({ sortBy, sortDir }: PlaylistSorting) {
+  const direction = sortDir === 'asc' ? 1 : -1
+  playlist.value = [...unref(playlist)].sort(({ track: a }, { track: b }) => {
+    const [left, right] = [a[sortBy], b[sortBy]]
+    // tracks that lack the value come last, either way
+    if (left === undefined || right === undefined) {
+      return Number(left === undefined) - Number(right === undefined)
+    }
+    if (typeof left === 'number' && typeof right === 'number') {
+      return direction * (left - right)
+    }
+    return direction * collator.compare(String(left), String(right))
+  })
+  sorting.value = { sortBy, sortDir }
+}
+
+/**
+ * Puts entries at the end of the queue, in the order of the playlist. Takes them out instead when
+ * all of them wait there. What plays cannot wait.
+ */
+function toggleQueued(ids: number[]) {
+  const picked = new Set(ids)
+  const candidates = unref(playlist)
+    .map(({ id }) => id)
+    .filter((id) => picked.has(id) && id !== unref(currentId))
+  const waiting = unref(queue)
+  queue.value = candidates.every((id) => waiting.includes(id))
+    ? waiting.filter((id) => !picked.has(id))
+    : [...waiting, ...candidates.filter((id) => !waiting.includes(id))]
+}
+
+/** playback stops after that entry, or goes on after it again when it was to stop there */
+function toggleStopAfter(id: number) {
+  const isSet = unref(stopAfterId) === id
+  stopsAfterQueue.value = false
+  stopAfterId.value = isSet ? undefined : id
+}
+
+/** playback stops after what waits in the queue, or goes on after it again */
+function toggleStopAfterQueue() {
+  if (unref(stopsAfterQueue)) {
+    stopAfterId.value = undefined
+    return
+  }
+  const last = unref(queue).at(-1)
+  if (last !== undefined) {
+    stopAfterId.value = last
+    stopsAfterQueue.value = true
+  }
+}
+
+/** ends playback: nothing is current then */
+const stop = () => engine.load(undefined)
+
+async function remove(ids: number[]) {
+  const removed = new Set(ids)
+  const isKept = ({ id }: PlaylistEntry) => !removed.has(id)
+  const entries = unref(playOrder)
+  const index = entries.findIndex(({ id }) => id === unref(currentId))
+  playlist.value = unref(playlist).filter(isKept)
+  queue.value = unref(queue).filter((id) => !removed.has(id))
+  if (removed.has(unref(stopAfterId) as number)) {
+    stopAfterId.value = undefined
+  }
+  if (index !== -1 && removed.has(entries[index].id)) {
+    const next =
+      entries.slice(index + 1).find(isKept) ?? entries.slice(0, index).reverse().find(isKept)
+    await engine.load(next, { autoplay: unref(isPlaying) })
+  }
+}
+
+async function clear() {
+  playlist.value = []
+  queue.value = []
+  stopAfterId.value = undefined
+  sorting.value = undefined
+  await engine.load(undefined)
+}
+
+function cycleRepeat() {
+  const next = repeatModes.indexOf(unref(repeatMode)) + 1
+  repeatMode.value = repeatModes[next % repeatModes.length]
+}
+
+async function setVolume(value: number) {
+  const newVolume = Math.min(Math.max(value, 0), 1)
+  if (newVolume > 0) {
+    audibleVolume = newVolume
+    localStorage.setItem(volumeKey, String(newVolume))
+  }
+  await engine.setVolume(newVolume)
+}
+
+function toggleMute() {
+  const heard = unref(volume)
+  if (heard > 0) {
+    audibleVolume = heard
+  }
+  return setVolume(heard > 0 ? 0 : audibleVolume)
+}
+
+async function togglePlay() {
+  if (unref(currentEntry)) {
+    await (unref(isPlaying) ? engine.pause() : engine.play())
+    return
+  }
+  const first = unref(queuedEntry) ?? unref(playOrder)[0]
+  if (first) {
+    await playEntry(first)
+  }
+}
+
+async function step(offset: number) {
+  const entries = unref(playOrder)
+  if (!entries.length) {
+    return
+  }
+  const index = entries.findIndex(({ id }) => id === unref(currentId))
+  const target = index === -1 ? 0 : (index + offset + entries.length) % entries.length
+  const entry = (offset > 0 && unref(queuedEntry)) || entries[target]
+  await engine.load(entry, { autoplay: unref(isPlaying) })
+}
+
+export function usePlayer() {
+  return {
+    playlist,
+    queue,
+    stopAfterId,
+    stopsAfterQueue,
+    sorting,
+    currentEntry,
+    currentTrack,
+    isPlaying,
+    isShuffled,
+    repeatMode,
+    progress,
+    position,
+    capabilities,
+    volume,
+    append,
+    replace,
+    enqueue,
+    insert,
+    move,
+    sort,
+    playEntry,
+    toggleQueued,
+    toggleStopAfter,
+    toggleStopAfterQueue,
+    stop,
+    toggleShuffle,
+    cycleRepeat,
+    remove,
+    clear,
+    togglePlay,
+    seek,
+    setVolume,
+    toggleMute,
+    next: () => step(1),
+    previous: () => step(-1)
+  }
+}
+
+export function formatDuration(seconds: number) {
+  const rounded = Math.round(seconds)
+  return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`
+}
