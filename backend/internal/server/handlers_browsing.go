@@ -15,12 +15,15 @@ import (
 	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
 )
 
+// allSpacesFolder is the ID of the one music folder, which stands for all spaces.
+const allSpacesFolder = 1
+
 // GetMusicFolders returns one folder, which stands for all spaces.
 //
 // (GET /rest/getMusicFolders)
 func (s *Server) GetMusicFolders(w http.ResponseWriter, r *http.Request) {
 	opensubsonic.Write(w, r, "musicFolders", opensubsonic.MusicFolders{
-		MusicFolder: &[]opensubsonic.MusicFolder{{Id: 1, Name: new("Music")}},
+		MusicFolder: &[]opensubsonic.MusicFolder{{Id: allSpacesFolder, Name: new("Music")}},
 	})
 }
 
