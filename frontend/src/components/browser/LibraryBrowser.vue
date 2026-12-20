@@ -57,7 +57,7 @@
         data-testid="music-browser-title"
         v-text="activeLabel"
       />
-      <collection-browser />
+      <collection-browser v-show="activeBrowser === 'collection'" />
     </div>
   </div>
 </template>
