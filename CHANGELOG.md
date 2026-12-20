@@ -19,6 +19,7 @@
 
 ### 📦️ Dependencies
 
+- chore(deps): update traefik docker tag to v3.8.3 [[#122](https://github.com/dschmidt/opencloud-music/pull/122)]
 - chore(deps): update dependency vue-tsc to v3.4.3 [[#111](https://github.com/dschmidt/opencloud-music/pull/111)]
 - chore(deps): update dependency vue-tsc to v3.4.2 [[#106](https://github.com/dschmidt/opencloud-music/pull/106)]
 
