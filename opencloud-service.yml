@@ -24,6 +24,6 @@ site:
 pins:
   # opencloud-eu/markdown-docs-generator
   generator_ref: e3b179b86f9a0285706e9272b7b39b4f4ceb17e1
-  # opencloud-eu/docs (theme source; AGPL-3.0 — inherits to published site)
+  # opencloud-eu/docs (theme source; AGPL-3.0, inherits to published site)
   theme_ref: c520a0ee1e23a9cf58ad2fec1372ce21950d3eda
   # opencloud-eu/opencloud version is resolved automatically from backend/go.mod.

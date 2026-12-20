@@ -1,0 +1,75 @@
+import { createSubsonic, type Http } from './subsonic'
+import type { Album, Track } from './types'
+
+function remember<T>(
+  known: Map<string, Promise<T>>,
+  key: string,
+  load: () => Promise<T>,
+  isFresh = false
+) {
+  let entry = isFresh ? undefined : known.get(key)
+  if (!entry) {
+    entry = load()
+    known.set(key, entry)
+    entry.catch(() => known.delete(key))
+  }
+  return entry
+}
+
+/**
+ * The collection of the user. It keeps what it loaded for the session, `isFresh` asks the
+ * server again.
+ */
+export function createLibrary(http: Http, { searchPageSize = 500, searchLimit = 5000 } = {}) {
+  const subsonic = createSubsonic(http)
+  const albums = new Map<string, Promise<Album[]>>()
+  const tracks = new Map<string, Promise<Track[]>>()
+  const covers = new Map<string, Promise<string | undefined>>()
+
+  const getAlbums = (artistId: string, isFresh = false) =>
+    remember(albums, artistId, () => subsonic.getAlbums(artistId), isFresh)
+  const getTracks = (albumId: string, isFresh = false) =>
+    remember(tracks, albumId, () => subsonic.getTracks(albumId), isFresh)
+
+  return {
+    getArtistIndexes: subsonic.getArtistIndexes,
+    getAlbums,
+    getTracks,
+
+    /**
+     * The tracks with a word that starts like the text, in title, artist or album. It asks page
+     * by page until it has all of them. `isCut` tells that it gave up at `searchLimit`.
+     */
+    async search(text: string, signal?: AbortSignal) {
+      const query = `${text.toLowerCase()}*`
+      const found: Track[] = []
+      for (;;) {
+        const page = await subsonic.search(query, searchPageSize, found.length)
+        found.push(...page)
+        if (page.length < searchPageSize || signal?.aborted) {
+          return { tracks: found, isCut: false }
+        }
+        if (found.length >= searchLimit) {
+          return { tracks: found, isCut: true }
+        }
+      }
+    },
+
+    /** the tracks of all albums of an artist, the oldest album first */
+    async getArtistTracks(artistId: string) {
+      const byYear = [...(await getAlbums(artistId))].sort(
+        (a, b) => (a.year ?? 9999) - (b.year ?? 9999)
+      )
+      return (await Promise.all(byYear.map(({ id }) => getTracks(id)))).flat()
+    },
+
+    /** the URL of a picture, `undefined` when there is none */
+    getCoverUrl: (coverArt: string, size: number) =>
+      remember(covers, `${coverArt}/${size}`, async () => {
+        const picture = await subsonic.getCover(coverArt, size).catch((): undefined => undefined)
+        return picture && URL.createObjectURL(picture)
+      })
+  }
+}
+
+export type Library = ReturnType<typeof createLibrary>
