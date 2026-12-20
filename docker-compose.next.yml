@@ -1,0 +1,8 @@
+# OpenCloud daily with the OpenCloud Web of dev/build-web.sh: `make docker-up STACK=next`
+services:
+  opencloud:
+    image: opencloudeu/opencloud-rolling:daily@sha256:4043f0bce5f4b38941e735c5aa0f4ab3e91c56b56516306ab2ed43241c70dae5
+    environment:
+      WEB_ASSET_CORE_PATH: /web
+    volumes:
+      - ./.cache/web/dist:/web:ro
