@@ -1,68 +1,59 @@
 <template>
-  <template v-if="tree">
-    <component
-      :is="tree"
-      v-model:expanded="expanded"
-      v-model:selected="selectedIds"
-      multiple
-      :aria-label="label"
-      :data="nodes"
-      :item-props="getItemProps"
-      :load-children="loadChildren"
-      @load-error="onLoadError"
-    >
-      <template #item="{ node }">
-        <oc-icon
-          v-if="node.icon"
-          :name="node.icon"
-          fill-type="line"
-          size="small"
-          class="ext:shrink-0"
-        />
-        <cover-image
-          v-if="node.coverArt"
-          :cover-art="node.coverArt"
-          icon-size="xsmall"
-          class="ext:size-5 ext:shrink-0 ext:rounded-xs"
-        />
-        <span
-          v-if="node.prefix"
-          class="ext:min-w-[2ch] ext:shrink-0 ext:text-end ext:text-role-on-surface-variant ext:tabular-nums"
-          v-text="node.prefix"
-        />
-        <span class="ext:min-w-0 ext:grow ext:truncate" :title="node.label" v-text="node.label" />
-        <oc-button
-          v-oc-tooltip="'Show context menu'"
-          appearance="raw"
-          tabindex="-1"
-          class="music-browser-menu-button ext:shrink-0"
-          :aria-label="`Show context menu of ${node.label}`"
-          aria-haspopup="menu"
-          data-testid="music-browser-menu-button"
-          @click="showMenu(node, $event)"
-        >
-          <oc-icon name="more-2" size="small" />
-        </oc-button>
-      </template>
-    </component>
-    <oc-drop
-      ref="menu"
-      drop-id="music-browser-menu"
-      :title="menuTitle"
-      mode="manual"
-      padding-size="small"
-      close-on-click
-    >
-      <context-action-menu :menu-sections="menuSections" :action-options="{}" />
-    </oc-drop>
-  </template>
-  <p
-    v-else
-    class="ext:m-0 ext:px-2 ext:text-sm ext:text-role-on-surface-variant"
-    data-testid="music-browser-no-tree"
+  <component
+    :is="tree"
+    v-model:expanded="expanded"
+    v-model:selected="selectedIds"
+    multiple
+    :aria-label="label"
+    :data="nodes"
+    :item-props="getItemProps"
+    :load-children="loadChildren"
+    @load-error="onLoadError"
   >
-    Browsing needs a newer OpenCloud Web.
-  </p>
+    <template #item="{ node }">
+      <oc-icon
+        v-if="node.icon"
+        :name="node.icon"
+        fill-type="line"
+        size="small"
+        class="ext:shrink-0"
+      />
+      <cover-image
+        v-if="node.coverArt"
+        :cover-art="node.coverArt"
+        icon-size="xsmall"
+        class="ext:size-5 ext:shrink-0 ext:rounded-xs"
+      />
+      <span
+        v-if="node.prefix"
+        class="ext:min-w-[2ch] ext:shrink-0 ext:text-end ext:text-role-on-surface-variant ext:tabular-nums"
+        v-text="node.prefix"
+      />
+      <span class="ext:min-w-0 ext:grow ext:truncate" :title="node.label" v-text="node.label" />
+      <oc-button
+        v-oc-tooltip="'Show context menu'"
+        appearance="raw"
+        tabindex="-1"
+        class="music-browser-menu-button ext:shrink-0"
+        :aria-label="`Show context menu of ${node.label}`"
+        aria-haspopup="menu"
+        data-testid="music-browser-menu-button"
+        @click="showMenu(node, $event)"
+      >
+        <oc-icon name="more-2" size="small" />
+      </oc-button>
+    </template>
+  </component>
+  <oc-drop
+    ref="menu"
+    drop-id="music-browser-menu"
+    :title="menuTitle"
+    mode="manual"
+    padding-size="small"
+    close-on-click
+  >
+    <context-action-menu :menu-sections="menuSections" :action-options="{}" />
+  </oc-drop>
 </template>
 
 <script setup lang="ts">
@@ -83,7 +74,7 @@ import type { BrowserNode } from './browserState'
 defineProps<{ nodes: BrowserNode[]; label: string }>()
 const expanded = defineModel<string[]>('expanded', { default: (): string[] => [] })
 
-// `OcTree` came after OpenCloud Web 9.0.0, it is only there when OpenCloud Web registered it
+// the packages of OpenCloud Web 9.0.0 know no `OcTree`, the player only runs on a Web that has it
 const tree = getCurrentInstance()?.appContext.components.OcTree
 
 const { append, replace, enqueue } = usePlayer()
@@ -183,7 +174,6 @@ const rowClass = 'music-browser-row ext:select-none'
 const dividerClass =
   'ext:relative ext:mt-8 ext:before:pointer-events-none ext:before:absolute ext:before:start-[var(--oc-tree-item-indent,0px)] ext:before:bottom-full ext:before:mb-1 ext:before:border-b ext:before:border-role-outline-variant ext:before:px-2 ext:before:pb-0.5 ext:before:text-xs ext:before:font-semibold ext:before:text-role-on-surface-variant ext:before:content-[attr(data-divider)]'
 
-// as in Amarok: a click selects, a double click or Enter appends to the playlist
 function getItemProps(node: BrowserNode) {
   const { children, divider, subdivider } = node
   shownNodes.set(node.id, node)

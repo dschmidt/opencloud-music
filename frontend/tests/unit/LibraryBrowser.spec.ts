@@ -577,10 +577,4 @@ describe('LibraryBrowser', () => {
     await nextTick()
     expect(link.props('to')).toEqual({ name: 'music-index' })
   })
-
-  it('tells that browsing needs a newer OpenCloud Web when it has no OcTree', async () => {
-    const wrapper = await mountBrowser({})
-    expect(wrapper.findComponent(OcTree).exists()).toBe(false)
-    expect(wrapper.find('[data-testid="music-browser-no-tree"]').exists()).toBe(true)
-  })
 })
