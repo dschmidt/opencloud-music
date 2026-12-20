@@ -1,9 +1,10 @@
 # Changelog
 
-## [1.1.1](https://github.com/dschmidt/opencloud-music/releases/tag/v1.1.1) - 2026-12-19
+## [1.1.1](https://github.com/dschmidt/opencloud-music/releases/tag/v1.1.1) - 2026-12-20
 
 ### 📦️ Dependencies
 
+- chore(deps): update dependency vue-tsc to v3.4.3 [[#111](https://github.com/dschmidt/opencloud-music/pull/111)]
 - chore(deps): update dependency vue-tsc to v3.4.2 [[#106](https://github.com/dschmidt/opencloud-music/pull/106)]
 
 ## [1.1.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.1.0) - 2026-12-18
