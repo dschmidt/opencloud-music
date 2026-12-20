@@ -85,6 +85,7 @@ import {
   progressBarExtensionPoint,
   useActiveApp
 } from '@opencloud-eu/web-pkg'
+import { appId } from '../../appId'
 import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { CLOCK_MS, usePlayer } from '../../player/usePlayer'
 import CoverImage from '../CoverImage.vue'
@@ -99,7 +100,7 @@ const progressProps = computed(() => ({
 }))
 
 const activeApp = useActiveApp()
-const isOutside = computed(() => unref(activeApp) !== 'music')
+const isOutside = computed(() => unref(activeApp) !== appId)
 const isCollapsed = ref(false)
 
 const canOpenWindow = canOpenPlayerWindow()

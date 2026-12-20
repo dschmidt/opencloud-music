@@ -15,6 +15,7 @@ import { computed, markRaw, unref } from 'vue'
 import iconUrl from './assets/icon.svg'
 import playingIconUrl from './assets/icon-playing.svg'
 import App from './App.vue'
+import { appId } from './appId'
 import LibraryBrowser from './components/browser/LibraryBrowser.vue'
 import MiniPlayer from './components/miniPlayer/MiniPlayer.vue'
 import { useLibrary } from './library/useLibrary'
@@ -26,8 +27,6 @@ import { useStreamUrl } from './player/streamUrl'
 import { connectEngine, usePlayer } from './player/usePlayer'
 import ConnectPlayer from './views/ConnectPlayer.vue'
 import CurrentPlaylist from './components/playlist/CurrentPlaylist.vue'
-
-const appId = 'music'
 
 const appInfo = {
   name: 'Music',
