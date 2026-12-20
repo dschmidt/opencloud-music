@@ -21,6 +21,7 @@ interface Song {
   albumId?: string
   year?: number
   track?: number
+  discNumber?: number
   duration?: number
   coverArt?: string
   contentType?: string
@@ -42,6 +43,7 @@ const toTrack = (song: Song): Track => ({
   albumId: song.albumId,
   year: song.year,
   number: song.track,
+  disc: song.discNumber,
   duration: song.duration ?? 0,
   coverArt: song.coverArt,
   contentType: song.contentType

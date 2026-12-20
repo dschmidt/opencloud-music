@@ -181,16 +181,16 @@ const isOnControl = (event: Event) => !!(event.target as HTMLElement).closest('b
 const rowClass = 'music-browser-row ext:select-none'
 // `OcTree` renders items only, so a divider is drawn above the row of the item it belongs to
 const dividerClass =
-  'ext:relative ext:mt-8 ext:before:pointer-events-none ext:before:absolute ext:before:inset-x-0 ext:before:bottom-full ext:before:mb-1 ext:before:border-b ext:before:border-role-outline-variant ext:before:px-2 ext:before:pb-0.5 ext:before:text-xs ext:before:font-semibold ext:before:text-role-on-surface-variant ext:before:content-[attr(data-divider)]'
+  'ext:relative ext:mt-8 ext:before:pointer-events-none ext:before:absolute ext:before:start-[var(--oc-tree-item-indent,0px)] ext:before:bottom-full ext:before:mb-1 ext:before:border-b ext:before:border-role-outline-variant ext:before:px-2 ext:before:pb-0.5 ext:before:text-xs ext:before:font-semibold ext:before:text-role-on-surface-variant ext:before:content-[attr(data-divider)]'
 
 // as in Amarok: a click selects, a double click or Enter appends to the playlist
 function getItemProps(node: BrowserNode) {
-  const { children, divider } = node
+  const { children, divider, subdivider } = node
   shownNodes.set(node.id, node)
   return {
     isExpandable: !!(children || node.loadChildren),
-    class: divider ? `${rowClass} ${dividerClass}` : rowClass,
-    'data-divider': divider,
+    class: [rowClass, divider && `${dividerClass} ext:before:end-0`, subdivider && dividerClass],
+    'data-divider': divider ?? subdivider,
     draggable: 'true',
     onDragstart: (event: DragEvent) =>
       startDrag(

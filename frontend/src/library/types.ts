@@ -27,6 +27,8 @@ export interface Track {
   year?: number
   /** its number on the album */
   number?: number
+  /** the number of the disc of the album it is on */
+  disc?: number
   /** in seconds */
   duration: number
   coverArt?: string
