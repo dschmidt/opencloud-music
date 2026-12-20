@@ -5,9 +5,9 @@ vi.mock('../../src/progressBar', () => progressBar)
 
 const setup = async () => {
   const { default: app } = await import('../../src/index')
-  const { default: ComingSoon } = await import('../../src/views/ComingSoon.vue')
+  const { default: ConnectPlayer } = await import('../../src/views/ConnectPlayer.vue')
   const { default: Music } = await import('../../src/views/Music.vue')
-  return { ...app.setup({ applicationConfig: {} }), ComingSoon, Music }
+  return { ...app.setup({ applicationConfig: {} }), ConnectPlayer, Music }
 }
 
 describe('the app', () => {
@@ -15,13 +15,13 @@ describe('the app', () => {
 
   it('stands in with the connect page on an OpenCloud Web without the progress bar', async () => {
     progressBar.progressBarExtensionPoint = undefined
-    const { routes, Music } = await setup()
+    const { routes, ConnectPlayer } = await setup()
 
     expect(routes).toEqual([
       expect.objectContaining({
         path: '/',
         alias: '/connect',
-        component: Music,
+        component: ConnectPlayer,
         props: { placeholder: true }
       })
     ])
@@ -29,11 +29,11 @@ describe('the app', () => {
 
   it('has the page of the new app and the connect page on an OpenCloud Web with the progress bar', async () => {
     progressBar.progressBarExtensionPoint = { id: 'app.runtime.progress-bar' }
-    const { routes, ComingSoon, Music } = await setup()
+    const { routes, ConnectPlayer, Music } = await setup()
 
     expect(routes).toEqual([
-      expect.objectContaining({ path: '/', component: ComingSoon }),
-      expect.objectContaining({ path: '/connect', component: Music })
+      expect.objectContaining({ path: '/', component: Music }),
+      expect.objectContaining({ path: '/connect', component: ConnectPlayer })
     ])
   })
 })

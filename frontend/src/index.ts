@@ -9,7 +9,7 @@ import { urlJoin } from '@opencloud-eu/web-client'
 import { computed } from 'vue'
 import iconUrl from './assets/icon.svg'
 import { progressBarExtensionPoint } from './progressBar'
-import ComingSoon from './views/ComingSoon.vue'
+import ConnectPlayer from './views/ConnectPlayer.vue'
 import Music from './views/Music.vue'
 
 const appId = 'music'
@@ -27,15 +27,15 @@ const placeholderRoutes = [
     name: `${appId}-index`,
     path: '/',
     alias: '/connect',
-    component: Music,
+    component: ConnectPlayer,
     props: { placeholder: true },
     meta
   }
 ]
 
 const routes = [
-  { name: `${appId}-index`, path: '/', component: ComingSoon, meta },
-  { name: `${appId}-connect`, path: '/connect', component: Music, meta }
+  { name: `${appId}-index`, path: '/', component: Music, meta },
+  { name: `${appId}-connect`, path: '/connect', component: ConnectPlayer, meta }
 ]
 
 export default defineWebApplication({
