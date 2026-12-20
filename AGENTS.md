@@ -128,6 +128,7 @@ Punctuate with commas, colons, parentheses or periods, never with an em dash (�
 - No co-author attribution.
 - Semantic branch names (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
 - Main branch is protected: all changes go through PRs. The `All Checks Passed` gate must be green before merge.
+- A PR that changes the UI shows at least one screenshot in its description, the one that shows best what the change does. A PR that changes what is already there shows it before and after.
 - A PR that changes `README.md` links the rendered file of its branch in the description: `https://github.com/dschmidt/opencloud-music/blob/<branch>/README.md`.
 
 ## Issues
