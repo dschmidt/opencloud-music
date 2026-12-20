@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, unref } from 'vue'
 import { createLibrary, type Library } from '../../src/library/library'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { createFakeService } from './fixtures/library'
@@ -115,7 +115,7 @@ describe('search provider', () => {
 
   it('plays the albums of an artist, the oldest first', async () => {
     const hit = await mountHit('Overkill', 'artist:ar-motorhead')
-    await hit.get('[data-testid="music-search-hit-replace"]').trigger('click')
+    await hit.get('[data-testid="music-search-hit-play"]').trigger('click')
     await flushPromises()
     expect(getTitles()).toEqual([
       'Overkill',
@@ -125,6 +125,15 @@ describe('search provider', () => {
       'Love Me Like a Reptile'
     ])
     expect(showMessage).toHaveBeenCalledWith({ title: 'Motörhead plays' })
+  })
+
+  it('plays a hit behind the current track and keeps the playlist', async () => {
+    await usePlayer().append(await library.getTracks('al-painkiller'))
+    const hit = await mountHit('Overkill', 'track:al-overkill-2')
+    await hit.get('[data-testid="music-search-hit-play"]').trigger('click')
+    await flushPromises()
+    expect(getTitles()).toEqual(['Painkiller', 'Stay Clean', 'Hell Patrol'])
+    expect(unref(usePlayer().currentTrack)?.title).toBe('Stay Clean')
   })
 
   it('adds an album to the playlist', async () => {
@@ -145,7 +154,7 @@ describe('search provider', () => {
   it('tells when the tracks of a hit could not be loaded', async () => {
     const hit = await mountHit('Overkill', 'album:al-overkill')
     service.failing.add('getAlbum')
-    await hit.get('[data-testid="music-search-hit-replace"]').trigger('click')
+    await hit.get('[data-testid="music-search-hit-play"]').trigger('click')
     await flushPromises()
     expect(showErrorMessage).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Overkill could not be added to the playlist' })

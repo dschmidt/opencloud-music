@@ -62,10 +62,10 @@ interface HitAction {
 const hit = computed(() => searchResult.data as Hit)
 const router = useRouter()
 const { showMessage, showErrorMessage } = useMessages()
-const { append, replace, enqueue } = usePlayer()
+const { append, playNow, enqueue } = usePlayer()
 
 const actions: HitAction[] = [
-  { name: 'replace', icon: 'play', label: 'Play', done: 'plays', add: replace },
+  { name: 'play', icon: 'play', label: 'Play', done: 'plays', add: playNow },
   { name: 'queue', icon: 'play-list-add', label: 'Add to queue', done: 'plays next', add: enqueue },
   { name: 'append', icon: 'add', label: 'Add to playlist', done: 'is in the playlist', add: append }
 ]
