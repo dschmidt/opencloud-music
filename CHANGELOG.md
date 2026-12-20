@@ -8,6 +8,7 @@
 
 ### 📈 Enhancement
 
+- Search in any folder [[#114](https://github.com/dschmidt/opencloud-music/pull/114)]
 - Add infrastructure to build a frontend for OpenCloud 9.4 [[#113](https://github.com/dschmidt/opencloud-music/pull/113)]
 
 ### 📦️ Dependencies
