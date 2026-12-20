@@ -8,7 +8,8 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
 
 import Music from '../../src/views/Music.vue'
 
-const mountMusic = () => mount(Music, { global: { stubs: { RouterLink: RouterLinkStub } } })
+const mountMusic = (props = {}) =>
+  mount(Music, { props, global: { stubs: { RouterLink: RouterLinkStub } } })
 
 describe('Music view', () => {
   it('renders the banner and placeholder copy', async () => {
@@ -50,5 +51,14 @@ describe('Music view', () => {
     const status = wrapper.find('[data-testid="music-status"]')
     expect(status.text()).toContain('Backend unreachable')
     expect(status.text()).toContain('proxy down')
+  })
+
+  it('tells that the full app needs a newer OpenCloud where it stands in for it', async () => {
+    get.mockResolvedValue({ data: { 'subsonic-response': { status: 'ok' } } })
+    expect(mountMusic().find('[data-testid="music-placeholder"]').exists()).toBe(false)
+    expect(
+      mountMusic({ placeholder: true }).find('[data-testid="music-placeholder"]').text()
+    ).toContain('OpenCloud 9.4 or newer')
+    await flushPromises()
   })
 })
