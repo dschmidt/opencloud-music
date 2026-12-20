@@ -16,6 +16,7 @@ import iconUrl from './assets/icon.svg'
 import playingIconUrl from './assets/icon-playing.svg'
 import App from './App.vue'
 import LibraryBrowser from './components/browser/LibraryBrowser.vue'
+import MiniPlayer from './components/miniPlayer/MiniPlayer.vue'
 import { useLibrary } from './library/useLibrary'
 import { createSearchProvider } from './search/searchProvider'
 import { createAudioEngine } from './player/audioEngine'
@@ -113,11 +114,19 @@ function setupPlayer(): ClassicApplicationScript {
     searchProvider: createSearchProvider(library)
   }
 
+  const miniPlayer: CustomComponentExtension = {
+    id: `app.${appInfo.id}.mini-player`,
+    extensionPointIds: ['app.runtime.snackbars'],
+    type: 'customComponent',
+    content: markRaw(MiniPlayer)
+  }
+
   const { isPlaying } = usePlayer()
   const extensions = computed<Extension[]>(() => [
     menuItem(unref(isPlaying) ? { src: playingIconUrl } : appInfo.icon),
     libraryBrowser,
-    search
+    search,
+    miniPlayer
   ])
 
   return { appInfo: { ...appInfo, sidebarNav: { defaultWidth: 'max' } }, routes, extensions }
