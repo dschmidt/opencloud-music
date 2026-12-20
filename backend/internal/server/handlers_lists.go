@@ -190,7 +190,9 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 
 // Search3 returns the songs that match the query by relevance, and their
 // artists and albums. An empty query matches everything, album by album: some
-// players load the library that way.
+// players load the library that way. musicFolderId narrows it down to a
+// folder: besides the one of getMusicFolders it takes the ID of any folder in
+// OpenCloud.
 //
 // (GET /rest/search3)
 func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubsonic.Search3Params) {
@@ -204,6 +206,10 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubs
 		search.Query += " AND (content:" + quoted + " OR audio.title:" + quoted +
 			" OR audio.artist:" + quoted + " OR audio.album:" + quoted + ")"
 		search.SortBy = nil
+	}
+
+	if folder := params.MusicFolderId; folder != nil && *folder != "" && *folder != strconv.Itoa(allSpacesFolder) {
+		search.Query += " AND scope:" + opencloud.Quote(*folder)
 	}
 
 	artistCount, albumCount := countOr(20, params.ArtistCount), countOr(20, params.AlbumCount)

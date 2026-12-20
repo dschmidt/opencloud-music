@@ -22,6 +22,11 @@ Answers are XML, or JSON with `f=json`, as in the Subsonic specification.
 `alphabeticalByName`, `alphabeticalByArtist`, `byGenre` and `byYear`. The lists
 `frequent`, `highest` and `starred` are always empty.
 
+`getMusicFolders` lists one folder, which stands for everything the user can
+see. `search3` takes more for `musicFolderId` than that list has: the ID of any
+folder in OpenCloud, and then finds only the songs below it, with their artists
+and albums. The other endpoints ignore `musicFolderId`.
+
 Every endpoint also takes its parameters by POST (extension `formPost`), which
 keeps the app token out of the URL.
 
