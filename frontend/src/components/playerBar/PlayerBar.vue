@@ -4,36 +4,7 @@
     aria-label="Player"
     data-testid="music-player-bar"
   >
-    <div class="ext:relative ext:overflow-x-clip" data-testid="music-progress">
-      <input
-        v-if="currentTrack && capabilities.seek"
-        type="range"
-        min="0"
-        :max="currentTrack.duration"
-        step="1"
-        :value="shownPosition"
-        aria-label="Seek"
-        :aria-valuetext="time"
-        class="ext:peer ext:absolute ext:inset-x-0 ext:top-1/2 ext:z-10 ext:m-0 ext:h-5 ext:w-full ext:-translate-y-1/2 ext:cursor-pointer ext:opacity-0 ext:active:cursor-grabbing"
-        data-testid="music-player-seek"
-        @input="onScrub"
-        @change="onScrubEnd"
-      />
-      <div
-        class="music-player-progress ext:pointer-events-none ext:transition-transform ext:duration-150 ext:peer-hover:scale-150 ext:peer-focus-visible:scale-150 ext:peer-active:scale-150"
-        :style="{ transformOrigin: `${shownProgress ?? 0}% 50%` }"
-        data-testid="music-progress-bar"
-      >
-        <custom-component-target
-          :extension-point="progressBarExtensionPoint"
-          :component-props="{
-            progress: shownProgress,
-            active: !!currentTrack,
-            updateInterval: isPlaying && scrubPosition === null ? CLOCK_MS : undefined
-          }"
-        />
-      </div>
-    </div>
+    <seek-bar v-model:scrub-position="scrubPosition" />
 
     <div
       class="music-player-controls ext:grid ext:items-center ext:gap-x-4 ext:gap-y-1 ext:px-4 ext:py-2"
@@ -154,6 +125,23 @@
           v-text="time"
         />
         <oc-button
+          v-if="canOpenWindow"
+          v-oc-tooltip="windowLabel"
+          appearance="raw"
+          class="ext:p-2"
+          :aria-label="windowLabel"
+          :aria-pressed="!!playerWindow"
+          :disabled="!currentTrack"
+          data-testid="music-player-window-toggle"
+          @click="togglePlayerWindow"
+        >
+          <oc-icon
+            :name="playerWindow ? 'picture-in-picture-exit' : 'picture-in-picture'"
+            fill-type="line"
+            size="small"
+          />
+        </oc-button>
+        <oc-button
           v-oc-tooltip="'Current track details'"
           appearance="raw"
           class="ext:p-2"
@@ -175,9 +163,11 @@
 
 <script setup lang="ts">
 import { computed, ref, unref } from 'vue'
-import { CustomComponentTarget, progressBarExtensionPoint, useSideBar } from '@opencloud-eu/web-pkg'
-import { CLOCK_MS, formatDuration, usePlayer } from '../../player/usePlayer'
+import { useSideBar } from '@opencloud-eu/web-pkg'
+import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
+import { formatDuration, usePlayer } from '../../player/usePlayer'
 import NowPlaying from './NowPlaying.vue'
+import SeekBar from './SeekBar.vue'
 import TransportButtons from './TransportButtons.vue'
 import { usePlaylistSelection } from '../playlist/playlistSelection'
 
@@ -188,12 +178,9 @@ const {
   toggleShuffle,
   repeatMode,
   cycleRepeat,
-  progress,
   position,
-  isPlaying,
   capabilities,
   volume,
-  seek,
   setVolume,
   toggleMute
 } = usePlayer()
@@ -206,28 +193,12 @@ const repeatLabels = {
 const pressedClass =
   'ext:rounded-full ext:bg-role-tertiary-container ext:text-role-on-tertiary-container'
 
-// the bar only shows a progress, so the slider lies on top of it and the bar follows it. while
-// the slider is used the bar grows around the point of the progress.
 const scrubPosition = ref<number | null>(null)
 const shownPosition = computed(() => unref(scrubPosition) ?? unref(position))
-const shownProgress = computed(() => {
-  const track = unref(currentTrack)
-  const scrubbed = unref(scrubPosition)
-  return track && scrubbed !== null ? (scrubbed / track.duration) * 100 : unref(progress)
-})
 const time = computed(() => {
   const track = unref(currentTrack)
   return track ? `${formatDuration(unref(shownPosition))} / ${formatDuration(track.duration)}` : ''
 })
-
-function onScrub(event: Event) {
-  scrubPosition.value = Number((event.target as HTMLInputElement).value)
-}
-
-async function onScrubEnd(event: Event) {
-  await seek(Number((event.target as HTMLInputElement).value))
-  scrubPosition.value = null
-}
 
 const onVolumeWheel = ({ deltaY }: WheelEvent) =>
   setVolume(Math.round((unref(volume) - Math.sign(deltaY) * 0.05) * 100) / 100)
@@ -243,6 +214,11 @@ const volumeIcon = computed(() => {
   }
   return unref(volume) < 0.5 ? 'volume-down' : 'volume-up'
 })
+
+const canOpenWindow = canOpenPlayerWindow()
+const windowLabel = computed(() =>
+  unref(playerWindow) ? 'Close the player window' : 'Open the player window'
+)
 
 const sideBarStore = useSideBar()
 const { isCurrentSelected, select } = usePlaylistSelection()
@@ -316,11 +292,5 @@ function toggleCurrentDetails() {
   left: 50%;
   width: 96px;
   transform: translate(-50%, -50%) rotate(-90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .music-player-bar .music-player-progress {
-    transition: none;
-  }
 }
 </style>
