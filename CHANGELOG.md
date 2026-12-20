@@ -6,16 +6,17 @@
 
 @dschmidt
 
-### 🐛 Bug Fixes
-
-- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
-
 ### 📈 Enhancement
 
+- feat: add a mini player [[#120](https://github.com/dschmidt/opencloud-music/pull/120)]
 - feat: add a search provider [[#119](https://github.com/dschmidt/opencloud-music/pull/119)]
 - feat: implement web player [[#116](https://github.com/dschmidt/opencloud-music/pull/116)]
 - Search in any folder [[#114](https://github.com/dschmidt/opencloud-music/pull/114)]
 - Add infrastructure to build a frontend for OpenCloud 9.4 [[#113](https://github.com/dschmidt/opencloud-music/pull/113)]
+
+### 🐛 Bug Fixes
+
+- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
 
 ### 📦️ Dependencies
 
