@@ -6,6 +6,10 @@
 
 @dschmidt
 
+### 🐛 Bug Fixes
+
+- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
+
 ### 📈 Enhancement
 
 - feat: add a search provider [[#119](https://github.com/dschmidt/opencloud-music/pull/119)]
