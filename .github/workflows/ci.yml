@@ -10,7 +10,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  # Follows wherever the repo lives — no hardcoded org. Works on the
+  # Follows wherever the repo lives, no hardcoded org. Works on the
   # dschmidt fork today and will self-correct once the repo lands in
   # opencloud-eu/. ghcr expects lowercase, which matches github org
   # conventions (both dschmidt and opencloud-eu are already lowercase).

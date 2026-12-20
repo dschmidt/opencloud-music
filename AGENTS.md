@@ -114,14 +114,18 @@ The compose modules come from `main` but run the image `latest`, so they have to
 
 - Service-specific vars use the bare service name uppercase: `MUSIC_HTTP_ADDR`, `MUSIC_LOG_LEVEL`. This matches every other OpenCloud service (`STORAGE_USERS_*`, `ACTIVITYLOG_*`, `SSE_*`, …).
 - Cross-service shared vars use `OC_`: `OC_URL`, `OC_INSECURE`, `OC_LOG_LEVEL`.
-- Never introduce an `OC_MUSIC_*` prefix — no other OpenCloud service does that.
+- Never introduce an `OC_MUSIC_*` prefix: no other OpenCloud service does that.
+
+## Writing
+
+Punctuate with commas, colons, parentheses or periods, never with an em dash (—). This holds for everything: code, comments, docs, commit messages, pull requests and issues.
 
 ## Commits
 
 - Conventional commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
 - No co-author attribution.
 - Semantic branch names (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
-- Main branch is protected — all changes go through PRs. The `All Checks Passed` gate must be green before merge.
+- Main branch is protected: all changes go through PRs. The `All Checks Passed` gate must be green before merge.
 - A PR that changes `README.md` links the rendered file of its branch in the description: `https://github.com/dschmidt/opencloud-music/blob/<branch>/README.md`.
 
 ## Issues

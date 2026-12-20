@@ -28,7 +28,7 @@ frontend-test-unit:
 	cd frontend && pnpm test:unit --watch=false
 
 # --- Backend ---
-# Delegates to backend/Makefile — keeps the Go module self-contained
+# Delegates to backend/Makefile, keeps the Go module self-contained
 # under backend/ and matches the layout of other OpenCloud extension
 # repos (synaplan-opencloud etc.).
 
@@ -93,7 +93,7 @@ screenshot:
 # --- Docs ---
 # Service reference site (env vars, example config, deprecations).
 # Runs dschmidt/opencloud-service-docs-action at the SHA pinned in
-# .github/workflows/docs.yml — identical code path to CI.
+# .github/workflows/docs.yml, identical code path to CI.
 
 docs:
 	bash dev/build-docs.sh
