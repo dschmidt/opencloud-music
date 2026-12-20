@@ -4,7 +4,13 @@ cd "$(dirname "$0")"
 
 cover=$(mktemp --suffix .jpg)
 trap 'rm -f "$cover"' EXIT
-ffmpeg -v error -y -f lavfi -i color=c=0x20434f:s=300x300 -frames:v 1 "$cover"
+r='hypot(X-150,Y-150)'
+ring="lt(mod($r,9),2)"
+disc() { echo "if(lt($r,140),if(lt($r,34),if(lt($r,6),20,$1),$2+18*$ring),$3)"; }
+ffmpeg -v error -y -f lavfi -i "color=c=black:s=300x300,format=rgb24,geq=\
+r='$(disc 240 25 '32+160*Y/H')':\
+g='$(disc 140 25 '67+60*Y/H')':\
+b='$(disc 40 30 '79+30*Y/H')'" -frames:v 1 "$cover"
 
 track() {
   ffmpeg -v error -y -f lavfi -i "sine=frequency=$3:duration=20:sample_rate=22050" -i "$cover" \

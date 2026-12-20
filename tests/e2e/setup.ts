@@ -43,11 +43,13 @@ export default async function setup(config: FullConfig) {
     extraHTTPHeaders: { Authorization: `Basic ${Buffer.from(`admin:${token}`).toString('base64')}` }
   })
   const drive = await (await api.get('/graph/v1.0/me/drive')).json()
-  const folder = await api.fetch(`${drive.root.webDavUrl}/no-music`, { method: 'MKCOL' })
-  expect([201, 405], 'folder without music').toContain(folder.status())
+  for (const name of ['Music', 'no-music']) {
+    const folder = await api.fetch(`${drive.root.webDavUrl}/${name}`, { method: 'MKCOL' })
+    expect([201, 405], `folder ${name}`).toContain(folder.status())
+  }
   const files = readdirSync(fixtures).filter((name) => /\.(mp3|flac)$/.test(name))
   for (const name of files) {
-    const upload = await api.put(`${drive.root.webDavUrl}/${name}`, { data: readFileSync(new URL(name, fixtures)) })
+    const upload = await api.put(`${drive.root.webDavUrl}/Music/${name}`, { data: readFileSync(new URL(name, fixtures)) })
     expect(upload.ok(), `upload of ${name}`).toBe(true)
   }
   await expect
