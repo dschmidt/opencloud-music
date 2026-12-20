@@ -4,10 +4,7 @@
       class="ext:flex ext:h-dvh ext:flex-col ext:bg-role-surface ext:text-role-on-surface"
       data-testid="music-player-window"
     >
-      <custom-component-target
-        :extension-point="progressBarExtensionPoint"
-        :component-props="progressProps"
-      />
+      <seek-bar />
       <div class="ext:flex ext:min-h-0 ext:grow ext:items-center ext:gap-1 ext:p-2">
         <now-playing class="ext:flex-1" />
         <transport-buttons :stop-menu="false" />
@@ -35,10 +32,7 @@
       :class="`music-mini-player ext:max-w-lg ext:overflow-hidden ${boxClass}`"
       aria-label="Music"
     >
-      <custom-component-target
-        :extension-point="progressBarExtensionPoint"
-        :component-props="progressProps"
-      />
+      <seek-bar />
       <div class="ext:flex ext:items-center ext:gap-1 ext:p-2">
         <oc-button
           v-oc-tooltip="'Open the playlist'"
@@ -80,24 +74,16 @@
 
 <script setup lang="ts">
 import { computed, ref, unref, watch } from 'vue'
-import {
-  CustomComponentTarget,
-  progressBarExtensionPoint,
-  useActiveApp
-} from '@opencloud-eu/web-pkg'
+import { useActiveApp } from '@opencloud-eu/web-pkg'
 import { appId } from '../../appId'
 import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
-import { CLOCK_MS, usePlayer } from '../../player/usePlayer'
+import { usePlayer } from '../../player/usePlayer'
 import CoverImage from '../CoverImage.vue'
 import NowPlaying from '../playerBar/NowPlaying.vue'
+import SeekBar from '../playerBar/SeekBar.vue'
 import TransportButtons from '../playerBar/TransportButtons.vue'
 
-const { currentTrack, progress, isPlaying } = usePlayer()
-const progressProps = computed(() => ({
-  progress: unref(progress),
-  active: true,
-  updateInterval: unref(isPlaying) ? CLOCK_MS : undefined
-}))
+const { currentTrack } = usePlayer()
 
 const activeApp = useActiveApp()
 const isOutside = computed(() => unref(activeApp) !== appId)

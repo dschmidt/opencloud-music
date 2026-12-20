@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, unref } from 'vue'
 import { createLibrary } from '../../src/library/library'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { createFakeService, getAlbumTracks } from './fixtures/library'
@@ -157,5 +157,20 @@ describe('MiniPlayer', () => {
     const target = wrapper.findComponent(CustomComponentTarget)
     expect(target.props('extensionPoint')).toEqual(progressBarExtensionPoint)
     expect(target.props('componentProps')).toEqual({ progress: 20, active: true })
+  })
+
+  it('seeks with the slider on top of the progress bar', async () => {
+    const wrapper = await mountMiniPlayer()
+    const { usePlayer } = await import('../../src/player/usePlayer')
+    const slider = wrapper.find<HTMLInputElement>('[data-testid="music-player-seek"]')
+
+    slider.element.value = '62'
+    await slider.trigger('input')
+    expect(wrapper.findComponent(CustomComponentTarget).props('componentProps')).toEqual({
+      progress: 40,
+      active: true
+    })
+    await slider.trigger('change')
+    expect(unref(usePlayer().position)).toBe(62)
   })
 })

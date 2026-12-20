@@ -181,6 +181,9 @@ test("the mini player goes on in the other apps and leads back", async ({
     "Play",
   );
 
+  await miniPlayer.getByTestId("music-player-seek").fill("2");
+  await expect(miniPlayer.getByTestId("music-player-seek")).toHaveValue("2");
+
   await miniPlayer.getByTestId("music-mini-player-collapse").click();
   await expect(miniPlayer.getByTestId("music-player-title")).toBeHidden();
   await miniPlayer.getByTestId("music-mini-player-expand").click();
