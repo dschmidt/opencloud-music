@@ -2,7 +2,7 @@
   "name": "opencloud-music",
   "version": "0.0.0-dev",
   "private": true,
-  "description": "OpenCloud Music \u2014 OpenSubsonic-compatible music server for OpenCloud",
+  "description": "OpenCloud Music: OpenSubsonic-compatible music server for OpenCloud",
   "license": "AGPL-3.0",
   "type": "module",
   "scripts": {
