@@ -202,6 +202,7 @@ function getItemProps(node: BrowserNode) {
     onDblclick: (event: MouseEvent) => {
       if (!isOnControl(event)) {
         appendTracks(node)
+        selectedIds.value = []
       }
     },
     onKeydown: (event: KeyboardEvent) => {

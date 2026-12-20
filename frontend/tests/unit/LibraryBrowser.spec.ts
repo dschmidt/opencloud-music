@@ -278,6 +278,14 @@ describe('LibraryBrowser', () => {
       expect(getPlaylistTitles()).toEqual(['Overkill', "(I Won't) Pay Your Price"])
     })
 
+    it('selects nothing any more after a double click appended', async () => {
+      const wrapper = await mountBrowser()
+      const tracks = await getTracksOfOverkill(wrapper)
+      await select(wrapper, tracks, [tracks[0].id, tracks[2].id])
+      await doubleClick(wrapper, tracks[2])
+      expect(getTree(wrapper).props('selected')).toEqual([])
+    })
+
     it('appends only a node that is not among the selected ones', async () => {
       const wrapper = await mountBrowser()
       const tracks = await getTracksOfOverkill(wrapper)
