@@ -1,0 +1,4 @@
+overrides:
+  '@opencloud-eu/design-system': file:../.cache/web/packages/design-system.tgz
+  '@opencloud-eu/web-client': file:../.cache/web/packages/web-client.tgz
+  '@opencloud-eu/web-pkg': file:../.cache/web/packages/web-pkg.tgz

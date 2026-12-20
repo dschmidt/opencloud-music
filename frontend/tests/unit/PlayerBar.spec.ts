@@ -22,13 +22,13 @@ const library = createLibrary(createFakeService().http)
 
 // the player bar with the last track of an album, waiting at its start
 const mountPlayerBar = async (
-  shared: Record<string, unknown>,
   albumId = 'al-british-steel',
   engineOptions?: Parameters<typeof createFakeEngine>[0]
 ) => {
   vi.resetModules()
   vi.doMock('@opencloud-eu/web-pkg', () => ({
-    default: shared,
+    progressBarExtensionPoint,
+    CustomComponentTarget,
     useSideBar: () => sideBar,
     ContextActionMenu
   }))
@@ -72,7 +72,7 @@ describe('PlayerBar', () => {
 
   it('hands the progress to the progress bar the user picked', async () => {
     vi.useFakeTimers()
-    const wrapper = await mountPlayerBar({ progressBarExtensionPoint, CustomComponentTarget })
+    const wrapper = await mountPlayerBar()
     const target = wrapper.findComponent(CustomComponentTarget)
     expect(target.props('extensionPoint')).toEqual(progressBarExtensionPoint)
     expect(target.props('componentProps')).toEqual({ progress: 0, active: true })
@@ -89,7 +89,7 @@ describe('PlayerBar', () => {
   })
 
   it('moves the progress bar along while scrubbing and seeks when done', async () => {
-    const wrapper = await mountPlayerBar({ progressBarExtensionPoint, CustomComponentTarget })
+    const wrapper = await mountPlayerBar()
     const { usePlayer } = await import('../../src/player/usePlayer')
     const target = wrapper.findComponent(CustomComponentTarget)
     const slider = wrapper.find<HTMLInputElement>('[data-testid="music-player-seek"]')
@@ -107,13 +107,8 @@ describe('PlayerBar', () => {
     expect(target.props('componentProps')).toEqual({ progress: 40, active: true })
   })
 
-  it('shows no progress bar in an OpenCloud Web without the extension point', async () => {
-    const wrapper = await mountPlayerBar({ CustomComponentTarget })
-    expect(wrapper.find('[data-testid="music-progress"]').exists()).toBe(false)
-  })
-
   it('shows the current track and toggles between play and pause', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     expect(wrapper.find('[data-testid="music-player-title"]').text()).toBe('Breaking the Law')
     const toggle = wrapper.find('[data-testid="music-player-toggle"]')
     expect(toggle.attributes('aria-label')).toBe('Play')
@@ -122,21 +117,21 @@ describe('PlayerBar', () => {
   })
 
   it('shows the cover of the current track', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     await flushPromises()
     const cover = wrapper.find('[data-testid="music-player-cover"]')
     expect(cover.attributes('src')).toBe('blob:cover')
   })
 
   it('shows a placeholder for a track without a cover', async () => {
-    const wrapper = await mountPlayerBar({}, 'al-ace-of-spades')
+    const wrapper = await mountPlayerBar('al-ace-of-spades')
     await flushPromises()
     const cover = wrapper.find('[data-testid="music-player-cover"]')
     expect(cover.element.tagName).toBe('SPAN')
   })
 
   it('sets the volume with its slider', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     const { usePlayer } = await import('../../src/player/usePlayer')
     const slider = wrapper.find<HTMLInputElement>('[data-testid="music-player-volume"]')
     expect(slider.element.value).toBe('100')
@@ -147,7 +142,7 @@ describe('PlayerBar', () => {
   })
 
   it('follows the wheel of the mouse over the volume', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     const { usePlayer } = await import('../../src/player/usePlayer')
     const area = wrapper.find('[data-testid="music-player-volume-area"]')
     await area.trigger('wheel', { deltaY: 120 })
@@ -163,7 +158,7 @@ describe('PlayerBar', () => {
   })
 
   it('shuffles with its button and tells so', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     const { usePlayer } = await import('../../src/player/usePlayer')
     const { isShuffled } = usePlayer()
     const button = wrapper.find('[aria-label="Shuffle"]')
@@ -178,7 +173,7 @@ describe('PlayerBar', () => {
   })
 
   it('tells how it repeats and goes through the ways to do so', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     const repeat = wrapper.find('[data-testid="music-player-repeat"]')
     expect(repeat.attributes()).toMatchObject({
       'aria-label': 'Repeat: off',
@@ -201,7 +196,7 @@ describe('PlayerBar', () => {
   })
 
   it('goes silent with its button and comes back', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     const { usePlayer } = await import('../../src/player/usePlayer')
     await usePlayer().setVolume(0.4)
     const mute = wrapper.find('[data-testid="music-player-mute"]')
@@ -218,7 +213,7 @@ describe('PlayerBar', () => {
   })
 
   it('has the volume behind a button as well, for a bar without room for the slider', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     const { usePlayer } = await import('../../src/player/usePlayer')
     const toggle = wrapper.find('[data-testid="music-player-volume-toggle"]')
     expect(wrapper.find('#music-player-volume-drop').exists()).toBe(false)
@@ -235,7 +230,7 @@ describe('PlayerBar', () => {
   })
 
   it('offers seeking and a volume only where the engine has them', async () => {
-    const wrapper = await mountPlayerBar({}, undefined, {
+    const wrapper = await mountPlayerBar(undefined, {
       capabilities: { seek: false, gapless: false, volume: 'system' }
     })
     await flushPromises()
@@ -244,7 +239,7 @@ describe('PlayerBar', () => {
   })
 
   it('shows the details of the current track, and hides them again', async () => {
-    const wrapper = await mountPlayerBar({})
+    const wrapper = await mountPlayerBar()
     const { usePlaylistSelection } = await import('../../src/views/playlistSelection')
     const { selectedEntries } = usePlaylistSelection()
     const button = wrapper.find('[data-testid="music-player-details"]')
@@ -260,7 +255,7 @@ describe('PlayerBar', () => {
   })
 
   it('shows the details of the current track while the sidebar shows others', async () => {
-    const wrapper = await mountPlayerBar({}, 'al-overkill')
+    const wrapper = await mountPlayerBar('al-overkill')
     const { usePlaylistSelection } = await import('../../src/views/playlistSelection')
     const { usePlayer } = await import('../../src/player/usePlayer')
     const { select, isCurrentSelected } = usePlaylistSelection()

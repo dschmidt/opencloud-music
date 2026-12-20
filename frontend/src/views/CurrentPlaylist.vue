@@ -90,7 +90,7 @@
       <template #duration="{ item }">{{ formatDuration(item.track.duration) }}</template>
       <template #actions="{ item }">
         <context-menu-quick-action
-          :ref="(menu: unknown) => setMenu(item.id, menu)"
+          :ref="(quickAction) => setMenu(item.id, quickAction as QuickAction | null)"
           :item="item"
           :resource-dom-selector="getDomSelector"
           :title="menuTitle"
@@ -159,6 +159,7 @@ import {
   type Action,
   type MenuSection
 } from '@opencloud-eu/web-pkg'
+import type { OcDrop } from '@opencloud-eu/design-system/components'
 import type { FieldType } from '@opencloud-eu/design-system/helpers'
 import { getDragged, startDrag } from '../player/dragging'
 import {
@@ -361,15 +362,13 @@ const menuTitle = computed(() => {
   return selected.length === 1 ? selected[0].track.title : `${selected.length} tracks`
 })
 
-interface Menu {
-  show: (options?: { anchorElement?: HTMLElement; move?: boolean }) => unknown
-}
+type QuickAction = InstanceType<typeof ContextMenuQuickAction>
 // the menu of a row opens next to its button, towards the table. At the pointer it opens like any other menu.
-const menus = new Map<number, Menu>()
-const pointerMenu = useTemplateRef<Menu>('pointerMenu')
+const menus = new Map<number, QuickAction['drop']>()
+const pointerMenu = useTemplateRef<InstanceType<typeof OcDrop>>('pointerMenu')
 
-function setMenu(id: number, quickAction: unknown) {
-  const menu = (quickAction as { drop?: Menu } | null)?.drop
+function setMenu(id: number, quickAction: QuickAction | null) {
+  const menu = quickAction?.drop
   if (menu) {
     menus.set(id, menu)
     return

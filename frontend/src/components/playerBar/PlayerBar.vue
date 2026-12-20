@@ -4,11 +4,7 @@
     aria-label="Player"
     data-testid="music-player-bar"
   >
-    <div
-      v-if="progressBarTarget"
-      class="ext:relative ext:overflow-x-clip"
-      data-testid="music-progress"
-    >
+    <div class="ext:relative ext:overflow-x-clip" data-testid="music-progress">
       <input
         v-if="currentTrack && capabilities.seek"
         type="range"
@@ -28,8 +24,7 @@
         :style="{ transformOrigin: `${shownProgress ?? 0}% 50%` }"
         data-testid="music-progress-bar"
       >
-        <component
-          :is="progressBarTarget"
+        <custom-component-target
           :extension-point="progressBarExtensionPoint"
           :component-props="{
             progress: shownProgress,
@@ -180,9 +175,8 @@
 
 <script setup lang="ts">
 import { computed, ref, unref } from 'vue'
-import { useSideBar } from '@opencloud-eu/web-pkg'
+import { CustomComponentTarget, progressBarExtensionPoint, useSideBar } from '@opencloud-eu/web-pkg'
 import { CLOCK_MS, formatDuration, usePlayer } from '../../player/usePlayer'
-import { progressBarExtensionPoint, progressBarTarget } from '../progressBar'
 import NowPlaying from './NowPlaying.vue'
 import TransportButtons from './TransportButtons.vue'
 import { usePlaylistSelection } from '../../views/playlistSelection'

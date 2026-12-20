@@ -2,9 +2,11 @@ import '@opencloud-eu/extension-sdk/tailwind.css'
 import {
   defineWebApplication,
   type AppMenuItemExtension,
+  type ClassicApplicationScript,
   type ApplicationInformation,
   type CustomComponentExtension,
   type Extension,
+  progressBarExtensionPoint,
   useMessages
 } from '@opencloud-eu/web-pkg'
 import { urlJoin } from '@opencloud-eu/web-client'
@@ -19,7 +21,6 @@ import type { EngineItem } from './player/engine'
 import { connectMediaSession } from './player/mediaSession'
 import { useStreamUrl } from './player/streamUrl'
 import { connectEngine, usePlayer } from './player/usePlayer'
-import { progressBarExtensionPoint } from './progressBar'
 import ConnectPlayer from './views/ConnectPlayer.vue'
 import CurrentPlaylist from './views/CurrentPlaylist.vue'
 
@@ -42,7 +43,7 @@ const menuItem = (icon = appInfo.icon): AppMenuItemExtension => ({
   path: urlJoin(appInfo.id)
 })
 
-function setupPlaceholder() {
+function setupPlaceholder(): ClassicApplicationScript {
   const routes = [
     {
       name: `${appId}-index`,
@@ -56,7 +57,7 @@ function setupPlaceholder() {
   return { appInfo, routes, extensions: computed<Extension[]>(() => [menuItem()]) }
 }
 
-function setupPlayer() {
+function setupPlayer(): ClassicApplicationScript {
   const getUrl = useStreamUrl()
   const { showErrorMessage } = useMessages()
   connectEngine(() => {
@@ -109,11 +110,11 @@ function setupPlayer() {
     libraryBrowser
   ])
 
-  // opencloud-eu/web#4896, older Web ignores it
-  const playerAppInfo = { ...appInfo, sidebarNav: { defaultWidth: 'max' as const } }
-  return { appInfo: playerAppInfo, routes, extensions }
+  return { appInfo: { ...appInfo, sidebarNav: { defaultWidth: 'max' } }, routes, extensions }
 }
 
 export default defineWebApplication({
+  // the one check for what OpenCloud Web brings: the progress bar extension point came last, an
+  // older Web hands over undefined for it
   setup: () => (progressBarExtensionPoint ? setupPlayer() : setupPlaceholder())
 })

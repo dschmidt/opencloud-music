@@ -3,6 +3,7 @@
 # --- Frontend ---
 
 frontend-install:
+	dev/build-web.sh
 	cd frontend && pnpm install
 
 frontend-serve:
@@ -72,7 +73,6 @@ endif
 
 docker-up: backend-generate frontend-install frontend-build
 	$(MAKE) -C backend build-linux-$$(go env GOARCH)
-	$(if $(filter next,$(STACK)),dev/build-web.sh)
 	docker compose up -d --build
 
 docker-down:

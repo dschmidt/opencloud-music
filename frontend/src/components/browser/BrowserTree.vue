@@ -1,6 +1,5 @@
 <template>
-  <component
-    :is="tree"
+  <oc-tree
     v-model:expanded="expanded"
     v-model:selected="selectedIds"
     multiple
@@ -43,7 +42,7 @@
         <oc-icon name="more-2" size="small" />
       </oc-button>
     </template>
-  </component>
+  </oc-tree>
   <oc-drop
     ref="menu"
     drop-id="music-browser-menu"
@@ -57,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref, shallowRef, unref, useTemplateRef } from 'vue'
+import { computed, ref, shallowRef, unref, useTemplateRef } from 'vue'
 import {
   ContextActionMenu,
   createVirtualCursorElement,
@@ -65,6 +64,7 @@ import {
   type Action,
   type MenuSection
 } from '@opencloud-eu/web-pkg'
+import type { OcDrop } from '@opencloud-eu/design-system/components'
 import type { Track } from '../../library/types'
 import { startDrag } from '../../player/dragging'
 import { usePlayer } from '../../player/usePlayer'
@@ -73,9 +73,6 @@ import type { BrowserNode } from './browserState'
 
 defineProps<{ nodes: BrowserNode[]; label: string }>()
 const expanded = defineModel<string[]>('expanded', { default: (): string[] => [] })
-
-// the packages of OpenCloud Web 9.0.0 know no `OcTree`, the player only runs on a Web that has it
-const tree = getCurrentInstance()?.appContext.components.OcTree
 
 const { append, replace, enqueue } = usePlayer()
 const { showErrorMessage } = useMessages()
@@ -120,10 +117,7 @@ async function addTracks(node: BrowserNode, add: (tracks: Track[]) => Promise<un
 
 const appendTracks = (node: BrowserNode) => addTracks(node, append)
 
-interface Menu {
-  show: (options?: { anchorElement?: HTMLElement; move?: boolean }) => unknown
-}
-const menu = useTemplateRef<Menu>('menu')
+const menu = useTemplateRef<InstanceType<typeof OcDrop>>('menu')
 const menuNode = shallowRef<BrowserNode>()
 
 const getAction = (

@@ -40,6 +40,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, unref, useTemplateRef } from 'vue'
+import type { OcDrop } from '@opencloud-eu/design-system/components'
 import { ContextActionMenu, type Action, type MenuSection } from '@opencloud-eu/web-pkg'
 import { usePlayer } from '../../player/usePlayer'
 
@@ -92,10 +93,7 @@ const menuSections = computed<MenuSection[]>(() => {
   return [{ name: 'stop', items: items.filter((action) => action.isVisible()) }]
 })
 
-interface Menu {
-  show: (options?: { anchorElement?: HTMLElement }) => unknown
-}
-const menu = useTemplateRef<Menu>('menu')
+const menu = useTemplateRef<InstanceType<typeof OcDrop>>('menu')
 const menuItems = useTemplateRef<HTMLElement>('menuItems')
 // the hint of the button would lie on top of the menu
 const isMenuOpen = ref(false)

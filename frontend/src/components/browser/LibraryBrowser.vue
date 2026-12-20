@@ -15,24 +15,24 @@
         class="ext:flex ext:flex-col ext:gap-1"
       >
         <button
-          v-for="browser in browsers"
-          :id="`music-browser-tab-${browser.id}`"
-          :key="browser.id"
+          v-for="tab in tabs"
+          :id="`music-browser-tab-${tab.id}`"
+          :key="tab.id"
           type="button"
           role="tab"
-          :aria-selected="browser.id === activeBrowser"
+          :aria-selected="tab.id === activeBrowser"
           aria-controls="music-browser-panel"
           class="ext:flex ext:cursor-pointer ext:flex-col-reverse ext:items-center ext:gap-2 ext:border-y ext:border-s ext:px-0 ext:py-3 ext:text-sm"
           :class="
-            browser.id === activeBrowser
+            tab.id === activeBrowser
               ? 'ext:relative ext:z-10 ext:-me-px ext:rounded-s-xl ext:border-role-surface-container-highest ext:bg-role-surface-container ext:font-semibold ext:text-role-on-surface'
               : 'ext:rounded-lg ext:border-transparent ext:bg-transparent ext:text-role-on-surface-variant ext:hover:bg-role-surface-container-highest'
           "
-          :data-testid="`music-browser-tab-${browser.id}`"
-          @click="activeBrowser = browser.id"
+          :data-testid="`music-browser-tab-${tab.id}`"
+          @click="activeBrowser = tab.id"
         >
-          <oc-icon :name="browser.icon" fill-type="line" size="small" />
-          <span class="ext:rotate-180 ext:[writing-mode:vertical-rl]" v-text="browser.label" />
+          <oc-icon :name="tab.icon" fill-type="line" size="small" />
+          <span class="ext:rotate-180 ext:[writing-mode:vertical-rl]" v-text="tab.label" />
         </button>
       </div>
       <!-- the icon changes with the route, before the navigation looks for a link around what got clicked: the click lands on the link itself -->
@@ -68,11 +68,11 @@ import { useRoute } from '@opencloud-eu/web-pkg'
 import CollectionBrowser from './CollectionBrowser.vue'
 import { activeBrowser, type BrowserId } from './browserState'
 
-const browsers: { id: BrowserId; label: string; icon: string }[] = [
+const tabs: { id: BrowserId; label: string; icon: string }[] = [
   { id: 'collection', label: 'Collection', icon: 'album' }
 ]
 
-const activeLabel = computed(() => browsers.find(({ id }) => id === unref(activeBrowser))?.label)
+const activeLabel = computed(() => tabs.find(({ id }) => id === unref(activeBrowser))?.label)
 
 const route = useRoute()
 

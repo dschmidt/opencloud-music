@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds OpenCloud Web for the stack "next" into .cache/web/dist, once per ref.
+# Builds OpenCloud Web once per ref: its packages into .cache/web/packages, which the frontend
+# builds against, and the web app into .cache/web/dist, which the stack "next" runs.
 set -eu
 
 repo=https://github.com/opencloud-eu/web.git
@@ -17,5 +18,11 @@ git -C "$cache/src" fetch -q --depth 1 "$repo" "$ref"
 git -C "$cache/src" checkout -q FETCH_HEAD
 (cd "$cache/src" && pnpm install --frozen-lockfile && pnpm build)
 mv "$cache/src/dist" "$cache/dist"
+
+mkdir "$cache/packages"
+for package in design-system web-client web-pkg; do
+  (cd "$cache/src/packages/$package" && pnpm build && pnpm pack --out "$cache/packages/$package.tgz")
+done
+
 rm -rf "$cache/src"
 echo "$ref" >"$cache/dist.ref"

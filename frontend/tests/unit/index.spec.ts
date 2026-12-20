@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { unref } from 'vue'
 
-const progressBar = vi.hoisted(() => ({ progressBarExtensionPoint: undefined as unknown }))
-vi.mock('../../src/progressBar', () => progressBar)
+const shared = vi.hoisted(() => ({ progressBarExtensionPoint: undefined as unknown }))
 vi.mock('../../src/player/streamUrl', () => ({ useStreamUrl: () => vi.fn() }))
 vi.mock('../../src/player/mediaSession', () => ({ connectMediaSession: vi.fn() }))
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => ({}) }))
 vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  get progressBarExtensionPoint() {
+    return shared.progressBarExtensionPoint
+  },
   useMessages: () => ({ showErrorMessage: vi.fn() })
 }))
 
@@ -23,7 +25,7 @@ describe('the app', () => {
   beforeEach(() => vi.resetModules())
 
   it('stands in with the connect page on an OpenCloud Web without the progress bar', async () => {
-    progressBar.progressBarExtensionPoint = undefined
+    shared.progressBarExtensionPoint = undefined
     const { routes, extensions, ConnectPlayer } = await setup()
 
     expect(routes).toEqual([
@@ -38,7 +40,7 @@ describe('the app', () => {
   })
 
   it('plays on an OpenCloud Web with the progress bar, with the connect page beside it', async () => {
-    progressBar.progressBarExtensionPoint = { id: 'app.runtime.progress-bar' }
+    shared.progressBarExtensionPoint = { id: 'app.runtime.progress-bar' }
     const { routes, extensions, App, ConnectPlayer, CurrentPlaylist } = await setup()
 
     expect(routes).toEqual([

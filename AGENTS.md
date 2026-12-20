@@ -39,7 +39,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`. Players: `https://aonsoku.localhost:9500` and `https://feishin.localhost:9500`, they need an app token.
 - App token: `docker compose exec opencloud opencloud auth-app create --user-name=admin --expiration=24h`
 - `docker compose down -v` removes the stack and its data.
-- `STACK=next` (`make docker-up STACK=next`, `make e2e STACK=next`) runs the daily build of OpenCloud instead of its last release, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`. The daily build still ships the last release of Web, so only this stack has what the next release of Web brings. The script names a commit of `music/web-player-base` in opencloud-eu/web: `main` with our open pull requests to Web merged. Merge a new one there and move the commit, and build that branch again on a newer `main` once a pull request is merged.
+- `STACK=next` (`make docker-up STACK=next`, `make e2e STACK=next`) runs the daily build of OpenCloud instead of its last release, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`, and its packages, which the frontend builds against. The daily build still ships the last release of Web, so only this stack has what the next release of Web brings. The script names a commit of `music/web-player-base` in opencloud-eu/web: `main` with our open pull requests to Web merged. Merge a new one there and move the commit, and build that branch again on a newer `main` once a pull request is merged.
 
 ## E2E tests
 
@@ -47,7 +47,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 
 They run on both stacks. Tests of what an OpenCloud Web of the last release shows are tagged `@legacy`: the stable stack runs only those, the stack `next` all others. `make e2e` picks them by `STACK`.
 
-The app needs what OpenCloud Web brought after its release 9.0.0: the progress bar extension point and `OcTree`. `progressBar.ts` and `BrowserTree.vue` look them up at runtime, because the packages of 9.0.0 we build against know neither. `index.ts` looks for the progress bar extension point alone, it came after `OcTree`: without it the app is the connect page alone, with a note that it needs OpenCloud 9.4. It goes by the feature, not the version: Web from `main` calls itself 9.0.0 until its next release.
+The frontend builds against the packages of the Web that `dev/build-web.sh` names (`.cache/web/packages`, `make frontend-install` builds them once per commit), so it imports what came after the release 9.0.0 like anything else. At runtime it gets the Web of the installation, which can be older: `index.ts` looks for the progress bar extension point, the last of what the player needs, and without it the app is the connect page alone, with a note that it needs OpenCloud 9.4. That is the one check for the Web at hand, the rest of the code relies on it. It goes by the feature, not the version: Web from `main` calls itself 9.0.0 until its next release.
 
 ## opencloud-compose module
 
