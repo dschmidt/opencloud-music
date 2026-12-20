@@ -22,7 +22,7 @@ import { connectMediaSession } from './player/mediaSession'
 import { useStreamUrl } from './player/streamUrl'
 import { connectEngine, usePlayer } from './player/usePlayer'
 import ConnectPlayer from './views/ConnectPlayer.vue'
-import CurrentPlaylist from './views/CurrentPlaylist.vue'
+import CurrentPlaylist from './components/playlist/CurrentPlaylist.vue'
 
 const appId = 'music'
 

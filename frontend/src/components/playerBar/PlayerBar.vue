@@ -179,7 +179,7 @@ import { CustomComponentTarget, progressBarExtensionPoint, useSideBar } from '@o
 import { CLOCK_MS, formatDuration, usePlayer } from '../../player/usePlayer'
 import NowPlaying from './NowPlaying.vue'
 import TransportButtons from './TransportButtons.vue'
-import { usePlaylistSelection } from '../../views/playlistSelection'
+import { usePlaylistSelection } from '../playlist/playlistSelection'
 
 const {
   currentEntry,

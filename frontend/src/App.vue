@@ -29,10 +29,10 @@
 import { computed, markRaw, unref } from 'vue'
 import { SideBar, useSideBar, type SideBarPanel } from '@opencloud-eu/web-pkg'
 import DragGhost from './components/DragGhost.vue'
-import LogoWatermark from './components/LogoWatermark.vue'
+import LogoWatermark from './components/playlist/LogoWatermark.vue'
 import PlayerBar from './components/playerBar/PlayerBar.vue'
 import TrackDetailsPanel from './components/TrackDetailsPanel.vue'
-import { usePlaylistSelection } from './views/playlistSelection'
+import { usePlaylistSelection } from './components/playlist/playlistSelection'
 
 const sideBarStore = useSideBar()
 const { isCurrentSelected } = usePlaylistSelection()

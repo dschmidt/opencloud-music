@@ -17,7 +17,8 @@ const setup = async () => {
   const { default: app } = await import('../../src/index')
   const { default: App } = await import('../../src/App.vue')
   const { default: ConnectPlayer } = await import('../../src/views/ConnectPlayer.vue')
-  const { default: CurrentPlaylist } = await import('../../src/views/CurrentPlaylist.vue')
+  const { default: CurrentPlaylist } =
+    await import('../../src/components/playlist/CurrentPlaylist.vue')
   return { ...app.setup({ applicationConfig: {} }), App, ConnectPlayer, CurrentPlaylist }
 }
 

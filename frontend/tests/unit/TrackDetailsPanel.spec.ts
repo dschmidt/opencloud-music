@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { unref } from 'vue'
 import TrackDetailsPanel from '../../src/components/TrackDetailsPanel.vue'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
-import { usePlaylistSelection } from '../../src/views/playlistSelection'
+import { usePlaylistSelection } from '../../src/components/playlist/playlistSelection'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { getAlbumTracks } from './fixtures/library'
 

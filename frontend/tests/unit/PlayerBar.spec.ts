@@ -240,7 +240,7 @@ describe('PlayerBar', () => {
 
   it('shows the details of the current track, and hides them again', async () => {
     const wrapper = await mountPlayerBar()
-    const { usePlaylistSelection } = await import('../../src/views/playlistSelection')
+    const { usePlaylistSelection } = await import('../../src/components/playlist/playlistSelection')
     const { selectedEntries } = usePlaylistSelection()
     const button = wrapper.find('[data-testid="music-player-details"]')
     expect(button.attributes('aria-pressed')).toBe('false')
@@ -256,7 +256,7 @@ describe('PlayerBar', () => {
 
   it('shows the details of the current track while the sidebar shows others', async () => {
     const wrapper = await mountPlayerBar('al-overkill')
-    const { usePlaylistSelection } = await import('../../src/views/playlistSelection')
+    const { usePlaylistSelection } = await import('../../src/components/playlist/playlistSelection')
     const { usePlayer } = await import('../../src/player/usePlayer')
     const { select, isCurrentSelected } = usePlaylistSelection()
     const { append, playlist } = usePlayer()

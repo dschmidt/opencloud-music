@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { usePlayer } from '../player/usePlayer'
+import { usePlayer } from '../../player/usePlayer'
 
 const { isPlaying } = usePlayer()
 </script>

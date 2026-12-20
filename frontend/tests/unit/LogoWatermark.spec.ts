@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import LogoWatermark from '../../src/components/LogoWatermark.vue'
+import LogoWatermark from '../../src/components/playlist/LogoWatermark.vue'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { getAlbumTracks } from './fixtures/library'

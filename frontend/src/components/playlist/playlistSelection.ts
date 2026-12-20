@@ -1,5 +1,5 @@
 import { computed, unref } from 'vue'
-import { usePlayer } from '../player/usePlayer'
+import { usePlayer } from '../../player/usePlayer'
 import { useSelection } from './useSelection'
 
 function createPlaylistSelection() {

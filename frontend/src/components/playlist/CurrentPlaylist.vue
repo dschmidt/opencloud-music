@@ -161,13 +161,13 @@ import {
 } from '@opencloud-eu/web-pkg'
 import type { OcDrop } from '@opencloud-eu/design-system/components'
 import type { FieldType } from '@opencloud-eu/design-system/helpers'
-import { getDragged, startDrag } from '../player/dragging'
+import { getDragged, startDrag } from '../../player/dragging'
 import {
   formatDuration,
   usePlayer,
   type PlaylistEntry,
   type PlaylistSorting
-} from '../player/usePlayer'
+} from '../../player/usePlayer'
 import { usePlaylistSelection } from './playlistSelection'
 
 const {

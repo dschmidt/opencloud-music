@@ -13,7 +13,7 @@ vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   ContextMenuQuickAction
 }))
 
-import CurrentPlaylist from '../../src/views/CurrentPlaylist.vue'
+import CurrentPlaylist from '../../src/components/playlist/CurrentPlaylist.vue'
 import { ghost, startDrag } from '../../src/player/dragging'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import type { Track } from '../../src/library/types'

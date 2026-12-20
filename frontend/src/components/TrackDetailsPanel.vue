@@ -26,7 +26,7 @@
 <script setup lang="ts">
 import { computed, unref } from 'vue'
 import { formatDuration } from '../player/usePlayer'
-import { usePlaylistSelection } from '../views/playlistSelection'
+import { usePlaylistSelection } from './playlist/playlistSelection'
 import CoverImage from './CoverImage.vue'
 
 const { selectedEntries } = usePlaylistSelection()
