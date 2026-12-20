@@ -10,9 +10,9 @@
       </h1>
       <p class="ext:m-0 ext:p-6 ext:text-sm" data-testid="music-coming-soon">
         The new Music app is on its way. Until it is here,
-        <router-link :to="{ name: 'music-connect' }" class="ext:underline">
-          connect a player
-        </router-link>
+        <router-link :to="{ name: 'music-connect' }" class="ext:underline"
+          >connect a player</router-link
+        >
         to stream your library.
       </p>
     </div>
