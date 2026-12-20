@@ -22,6 +22,7 @@ const {
   sorting,
   append,
   replace,
+  playNow,
   enqueue,
   insert,
   move,
@@ -289,6 +290,31 @@ describe('usePlayer', () => {
       await replace([])
       expect(getTitles()).toEqual([first.title, second.title, third.title])
       expect(unref(currentTrack)?.title).toBe(first.title)
+    })
+  })
+
+  describe('tracks that play now', () => {
+    it('puts them behind the current one, plays the first and keeps the rest', async () => {
+      await playNow([rapidFire, metalGods])
+      expect(getTitles()).toEqual([
+        first.title,
+        rapidFire.title,
+        metalGods.title,
+        second.title,
+        third.title
+      ])
+      expect(unref(currentTrack)?.title).toBe(rapidFire.title)
+      expect(unref(isPlaying)).toBe(true)
+      await next()
+      await next()
+      expect(unref(currentTrack)?.title).toBe(second.title)
+    })
+
+    it('plays them at the end of a playlist without a current track', async () => {
+      await stop()
+      await playNow([rapidFire])
+      expect(getTitles()).toEqual([first.title, second.title, third.title, rapidFire.title])
+      expect(unref(currentTrack)?.title).toBe(rapidFire.title)
     })
   })
 

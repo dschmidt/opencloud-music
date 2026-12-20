@@ -100,6 +100,35 @@ export function createSubsonic(http: Http) {
       return (searchResult3?.song ?? []).map(toTrack)
     },
 
+    /**
+     * artists, albums and tracks that match, at most `count` of each. `folderId` leaves those
+     * below one music folder.
+     */
+    async find(
+      query: string,
+      count: { artists: number; albums: number; tracks: number },
+      folderId?: string
+    ) {
+      const { searchResult3 } = await call('search3', {
+        query,
+        musicFolderId: folderId,
+        artistCount: count.artists,
+        albumCount: count.albums,
+        songCount: count.tracks
+      })
+      return {
+        artists: (searchResult3?.artist ?? []).map(({ id, name }): Artist => ({ id, name })),
+        albums: (searchResult3?.album ?? []).map(({ id, name, artist, year, coverArt }): Album => ({
+          id,
+          name,
+          artist,
+          year,
+          coverArt
+        })),
+        tracks: (searchResult3?.song ?? []).map(toTrack)
+      }
+    },
+
     /** a missing picture comes as an error envelope, not as a picture */
     async getCover(coverArt: string, size: number): Promise<Blob | undefined> {
       const { data } = await http.get<Blob>(`${REST}/getCoverArt`, {

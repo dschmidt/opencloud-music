@@ -6,6 +6,7 @@ import {
   type ApplicationInformation,
   type CustomComponentExtension,
   type Extension,
+  type SearchExtension,
   progressBarExtensionPoint,
   useMessages
 } from '@opencloud-eu/web-pkg'
@@ -16,6 +17,7 @@ import playingIconUrl from './assets/icon-playing.svg'
 import App from './App.vue'
 import LibraryBrowser from './components/browser/LibraryBrowser.vue'
 import { useLibrary } from './library/useLibrary'
+import { createSearchProvider } from './search/searchProvider'
 import { createAudioEngine } from './player/audioEngine'
 import type { EngineItem } from './player/engine'
 import { connectMediaSession } from './player/mediaSession'
@@ -104,10 +106,18 @@ function setupPlayer(): ClassicApplicationScript {
     content: markRaw(LibraryBrowser)
   }
 
+  const search: SearchExtension = {
+    id: `app.${appInfo.id}.search`,
+    extensionPointIds: ['app.search.provider'],
+    type: 'search',
+    searchProvider: createSearchProvider(library)
+  }
+
   const { isPlaying } = usePlayer()
   const extensions = computed<Extension[]>(() => [
     menuItem(unref(isPlaying) ? { src: playingIconUrl } : appInfo.icon),
-    libraryBrowser
+    libraryBrowser,
+    search
   ])
 
   return { appInfo: { ...appInfo, sidebarNav: { defaultWidth: 'max' } }, routes, extensions }
