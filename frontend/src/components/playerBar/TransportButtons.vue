@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, unref, useTemplateRef } from 'vue'
 import { ContextActionMenu, type Action, type MenuSection } from '@opencloud-eu/web-pkg'
-import { usePlayer } from '../player/usePlayer'
+import { usePlayer } from '../../player/usePlayer'
 
 const { stopMenu = true } = defineProps<{
   /** whether holding the button for play and pause offers the ways to stop */

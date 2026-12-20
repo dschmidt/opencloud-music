@@ -7,7 +7,7 @@ import { ContextActionMenu, OcDrop } from './fixtures/table'
 
 vi.mock('@opencloud-eu/web-pkg', () => ({ ContextActionMenu }))
 
-import TransportButtons from '../../src/components/TransportButtons.vue'
+import TransportButtons from '../../src/components/playerBar/TransportButtons.vue'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 
 connectEngine(createFakeEngine)

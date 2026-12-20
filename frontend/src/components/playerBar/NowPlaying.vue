@@ -20,8 +20,8 @@
 </template>
 
 <script setup lang="ts">
-import { usePlayer } from '../player/usePlayer'
-import CoverImage from './CoverImage.vue'
+import { usePlayer } from '../../player/usePlayer'
+import CoverImage from '../CoverImage.vue'
 
 const { currentTrack } = usePlayer()
 </script>

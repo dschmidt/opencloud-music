@@ -181,11 +181,11 @@
 <script setup lang="ts">
 import { computed, ref, unref } from 'vue'
 import { useSideBar } from '@opencloud-eu/web-pkg'
-import { CLOCK_MS, formatDuration, usePlayer } from '../player/usePlayer'
+import { CLOCK_MS, formatDuration, usePlayer } from '../../player/usePlayer'
 import { progressBarExtensionPoint, progressBarTarget } from '../progressBar'
 import NowPlaying from './NowPlaying.vue'
 import TransportButtons from './TransportButtons.vue'
-import { usePlaylistSelection } from '../views/playlistSelection'
+import { usePlaylistSelection } from '../../views/playlistSelection'
 
 const {
   currentEntry,

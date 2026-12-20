@@ -40,7 +40,7 @@ const mountPlayerBar = async (
   await togglePlay()
   await seek(0)
 
-  const { default: PlayerBar } = await import('../../src/components/PlayerBar.vue')
+  const { default: PlayerBar } = await import('../../src/components/playerBar/PlayerBar.vue')
   return mount(PlayerBar, {
     global: {
       components: { OcDrop },
