@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-20
+## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-21
 
 ### ❤️ Thanks to all contributors! ❤️
 
