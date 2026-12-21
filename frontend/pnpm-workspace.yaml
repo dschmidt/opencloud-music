@@ -1,3 +1,5 @@
+minimumReleaseAge: 4320
+
 overrides:
   '@opencloud-eu/design-system': file:../.cache/web/packages/design-system.tgz
   '@opencloud-eu/web-client': file:../.cache/web/packages/web-client.tgz
