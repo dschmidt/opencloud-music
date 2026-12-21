@@ -8,7 +8,7 @@ package opensubsonic
 // The spec is split across many files (endpoints/, responses/, schemas/)
 // via $ref, so we fetch the whole repo tarball at the pinned commit.
 
-//go:generate sh -c "rm -rf .cache && mkdir -p .cache && curl -fsSL https://github.com/opensubsonic/open-subsonic-api/archive/c980eb6410982a6baecf1f2c22b2b4fc657e5e4f.tar.gz | tar -xz -C .cache --strip-components=1"
+//go:generate sh -c "rm -rf .cache && mkdir -p .cache && curl -fsSL https://github.com/opensubsonic/open-subsonic-api/archive/916f0804861c85b2fa019bc163d03629df275419.tar.gz | tar -xz -C .cache --strip-components=1"
 
 // The OpenSubsonic spec uses relative `$ref`s across sibling
 // directories (schemas/, responses/, endpoints/*/); oapi-codegen's
