@@ -85,7 +85,8 @@
     {
       "groupName": "Go Dependencies",
       "matchManagers": ["gomod"],
-      "matchUpdateTypes": ["minor", "patch"]
+      "matchUpdateTypes": ["minor", "patch"],
+      "minimumReleaseAge": "3 days"
     },
     {
       "groupName": "Docker Images",
