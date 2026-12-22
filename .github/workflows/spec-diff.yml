@@ -1,0 +1,83 @@
+name: Spec Diff
+
+on:
+  pull_request:
+    paths:
+      - backend/internal/opensubsonic/gen.go
+      - backend/internal/opensubsonic/oapi-codegen.yaml
+      - backend/internal/tools/bundle-openapi/**
+      - dev/spec-diff.sh
+      - .github/workflows/spec-diff.yml
+
+concurrency:
+  group: spec-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  diff:
+    name: Spec Diff
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # The merge of the pull request into its target branch, and both parents
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: "1.27"
+          cache-dependency-path: backend/go.*
+
+      - name: Compare with the target branch
+        run: |
+          dev/spec-diff.sh HEAD^1 > /tmp/report.md
+          mv /tmp/report.md .cache/spec-diff/
+          cat .cache/spec-diff/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: spec-diff
+          path: .cache/spec-diff/
+          include-hidden-files: true
+          retention-days: 14
+
+  comment:
+    name: Spec Diff Comment
+    runs-on: ubuntu-latest
+    needs: diff
+    # Pull requests from forks get a read-only token
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: spec-diff
+
+      - name: Create or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TARGET: ${{ github.event.pull_request.base.ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- spec-diff -->'
+          {
+            echo "$marker"
+            cat report.md
+            echo "$HEAD compared with \`$TARGET\`, [full diffs]($RUN_URL#artifacts)"
+          } > comment.md
+          id=$(gh api --paginate "repos/$REPO/issues/$NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md --silent
+          else
+            gh api "repos/$REPO/issues/$NUMBER/comments" -F body=@comment.md --silent
+          fi
