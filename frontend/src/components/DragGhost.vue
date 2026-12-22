@@ -29,8 +29,11 @@
 
 <script setup lang="ts">
 import { computed, unref } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import CoverImage from './CoverImage.vue'
 import { ghost } from '../player/dragging'
+
+const { $ngettext } = useGettext()
 
 const maxCovers = 4
 const coverSize = 84
@@ -69,12 +72,28 @@ const label = computed(() => {
   const [first, ...more] = unref(tracks)
   if (!first) {
     const [name, ...others] = unref(ghost)?.names ?? []
-    return others.length ? `${name} and ${others.length} more` : name
+    return others.length
+      ? $ngettext('%{name} and %{count} more', '%{name} and %{count} more', others.length, {
+          name,
+          count: others.length
+        })
+      : name
   }
   if (!more.length) {
     return first.title
   }
-  const count = unref(allAlbums).length
-  return `${more.length + 1} tracks from ${count === 1 ? first.album : `${count} albums`}`
+  const count = unref(tracks).length
+  const albumCount = unref(allAlbums).length
+  return albumCount === 1
+    ? $ngettext('%{count} track from %{album}', '%{count} tracks from %{album}', count, {
+        count,
+        album: first.album
+      })
+    : $ngettext(
+        '%{count} track from %{albumCount} albums',
+        '%{count} tracks from %{albumCount} albums',
+        count,
+        { count, albumCount }
+      )
 })
 </script>

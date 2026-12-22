@@ -1,4 +1,4 @@
-.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e screenshot docs docs-serve-prod docs-clean
+.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit l10n-read l10n-write backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e screenshot docs docs-serve-prod docs-clean
 
 # --- Frontend ---
 
@@ -25,6 +25,14 @@ frontend-typecheck:
 
 frontend-test-unit:
 	cd frontend && pnpm test:unit --watch=false
+
+# Collects the texts of the web extension in frontend/l10n/locale, with their translations. Needs gettext.
+l10n-read:
+	cd frontend && pnpm l10n:read
+
+# Compiles the translations into frontend/l10n/translations.json.
+l10n-write:
+	cd frontend && pnpm l10n:write
 
 # --- Backend ---
 # Delegates to backend/Makefile, keeps the Go module self-contained

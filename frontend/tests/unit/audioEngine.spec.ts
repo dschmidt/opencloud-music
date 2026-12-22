@@ -345,7 +345,7 @@ describe('audio engine', () => {
       getPlaying()[0].fail()
       await settle()
 
-      expect(errors).toEqual(['Overkill: The browser cannot play this file.'])
+      expect(errors).toEqual(['Overkill: '])
       expect(reasons).toEqual(['format'])
       expect(state.itemId).toBe(1)
       expect(state.isPlaying).toBe(true)

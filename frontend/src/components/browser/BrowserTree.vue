@@ -30,11 +30,11 @@
       />
       <span class="ext:min-w-0 ext:grow ext:truncate" :title="node.label" v-text="node.label" />
       <oc-button
-        v-oc-tooltip="'Show context menu'"
+        v-oc-tooltip="$gettext('Show context menu')"
         appearance="raw"
         tabindex="-1"
         class="music-browser-menu-button ext:shrink-0"
-        :aria-label="`Show context menu of ${node.label}`"
+        :aria-label="$gettext('Show context menu of %{name}', { name: node.label })"
         aria-haspopup="menu"
         data-testid="music-browser-menu-button"
         @click="showMenu(node, $event)"
@@ -57,6 +57,7 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, unref, useTemplateRef } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import {
   ContextActionMenu,
   createVirtualCursorElement,
@@ -74,6 +75,7 @@ import type { BrowserNode } from './browserState'
 defineProps<{ nodes: BrowserNode[]; label: string }>()
 const expanded = defineModel<string[]>('expanded', { default: (): string[] => [] })
 
+const { $gettext, $ngettext } = useGettext()
 const { append, replace, enqueue } = usePlayer()
 const { showErrorMessage } = useMessages()
 
@@ -84,7 +86,10 @@ const loadChildren = (node: BrowserNode, { reason }: { reason: string }) =>
   node.loadChildren?.(reason === 'expand')
 
 function onLoadError(node: BrowserNode, reason: unknown) {
-  showErrorMessage({ title: `${node.label} could not be loaded`, errors: toErrors(reason) })
+  showErrorMessage({
+    title: $gettext('%{name} could not be loaded', { name: node.label }),
+    errors: toErrors(reason)
+  })
 }
 
 const selectedIds = ref<string[]>([])
@@ -109,7 +114,7 @@ async function addTracks(node: BrowserNode, add: (tracks: Track[]) => Promise<un
     await add(await getTracks(node))
   } catch (reason) {
     showErrorMessage({
-      title: `${node.label} could not be added to the playlist`,
+      title: $gettext('%{name} could not be added to the playlist', { name: node.label }),
       errors: toErrors(reason)
     })
   }
@@ -123,12 +128,12 @@ const menuNode = shallowRef<BrowserNode>()
 const getAction = (
   name: string,
   icon: string,
-  label: string,
+  label: () => string,
   add: (tracks: Track[]) => Promise<unknown>
 ): Action => ({
   name,
   icon,
-  label: () => label,
+  label,
   isVisible: () => true,
   handler: () => {
     const node = unref(menuNode)
@@ -139,9 +144,9 @@ const menuSections: MenuSection[] = [
   {
     name: 'playlist',
     items: [
-      getAction('replace', 'play-list-2', 'Replace playlist', replace),
-      getAction('append', 'add', 'Add to playlist', append),
-      getAction('queue', 'play-list-add', 'Add to queue', enqueue)
+      getAction('replace', 'play-list-2', () => $gettext('Replace playlist'), replace),
+      getAction('append', 'add', () => $gettext('Add to playlist'), append),
+      getAction('queue', 'play-list-add', () => $gettext('Add to queue'), enqueue)
     ]
   }
 ]
@@ -149,7 +154,10 @@ const menuSections: MenuSection[] = [
 const menuTitle = computed(() => {
   const node = unref(menuNode)
   const concerned = node ? getConcerned(node) : []
-  return concerned.length > 1 ? `${concerned.length} items` : (node?.label ?? '')
+  const count = concerned.length
+  return count > 1
+    ? $ngettext('%{count} item', '%{count} items', count, { count })
+    : (node?.label ?? '')
 })
 
 function showMenu(node: BrowserNode, event: MouseEvent) {
@@ -169,7 +177,9 @@ const dividerClass =
   'ext:relative ext:mt-8 ext:before:pointer-events-none ext:before:absolute ext:before:start-[var(--oc-tree-item-indent,0px)] ext:before:bottom-full ext:before:mb-1 ext:before:border-b ext:before:border-role-outline-variant ext:before:px-2 ext:before:pb-0.5 ext:before:text-xs ext:before:font-semibold ext:before:text-role-on-surface-variant ext:before:content-[attr(data-divider)]'
 
 function getItemProps(node: BrowserNode) {
-  const { children, divider, subdivider } = node
+  const { children, divider, disc } = node
+  const subdivider =
+    disc === undefined ? undefined : $gettext('Disc %{number}', { number: String(disc) })
   shownNodes.set(node.id, node)
   return {
     isExpandable: !!(children || node.loadChildren),

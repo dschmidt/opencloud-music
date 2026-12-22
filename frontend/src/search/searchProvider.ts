@@ -1,4 +1,5 @@
 import { markRaw } from 'vue'
+import type { Language } from 'vue3-gettext'
 import type { SearchProvider, SearchResult } from '@opencloud-eu/web-pkg'
 import type { Library } from '../library/library'
 import type { Track } from '../library/types'
@@ -30,7 +31,10 @@ export const getTypedText = (query: string) =>
 export const getFolderId = (query: string) => query.match(/ scope:(\S+)$/)?.[1]
 
 /** Finds artists, albums and tracks from the search bar of OpenCloud Web. */
-export function createSearchProvider(library: Library): SearchProvider {
+export function createSearchProvider(
+  library: Library,
+  { $gettext }: Pick<Language, '$gettext'>
+): SearchProvider {
   async function search(query: string): Promise<SearchResult> {
     const text = getTypedText(query).trim()
     if (!text) {
@@ -42,14 +46,14 @@ export function createSearchProvider(library: Library): SearchProvider {
         id,
         name,
         kind: 'artist',
-        detail: 'Artist',
+        detail: $gettext('Artist'),
         getTracks: () => library.getArtistTracks(id)
       })),
       ...albums.map(({ id, name, artist, year, coverArt }): Hit => ({
         id,
         name,
         kind: 'album',
-        detail: join('Album', artist, year),
+        detail: join($gettext('Album'), artist, year),
         coverArt,
         getTracks: () => library.getTracks(id)
       })),
@@ -57,7 +61,7 @@ export function createSearchProvider(library: Library): SearchProvider {
         id: track.id,
         name: track.title,
         kind: 'track',
-        detail: join('Track', track.artist, track.album),
+        detail: join($gettext('Song'), track.artist, track.album),
         coverArt: track.coverArt,
         getTracks: () => [track]
       }))
@@ -70,7 +74,7 @@ export function createSearchProvider(library: Library): SearchProvider {
 
   return {
     id: 'music',
-    displayName: 'Music',
+    displayName: $gettext('Music'),
     available: true,
     previewSearch: { available: true, component: markRaw(SearchHit), search }
   }

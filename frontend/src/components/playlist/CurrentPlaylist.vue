@@ -8,7 +8,7 @@
     @dragleave="onDragLeave"
     @drop="onDrop"
   >
-    <h1 class="ext:sr-only">Playlist</h1>
+    <h1 class="ext:sr-only" v-text="$gettext('Playlist')" />
 
     <oc-table
       v-if="playlist.length"
@@ -29,14 +29,14 @@
       @item-dragged="onDragStart"
     >
       <template #stateHeader>
-        <span class="ext:sr-only">Playback</span>
+        <span class="ext:sr-only" v-text="$gettext('Playback')" />
       </template>
       <template #state="{ item }">
         <oc-button
           appearance="raw"
           no-hover
           class="music-reveal ext:text-role-on-surface-variant"
-          :aria-label="`Play ${item.track.title}`"
+          :aria-label="$gettext('Play %{title}', { title: item.track.title })"
           :aria-current="isCurrent(item) ? 'true' : undefined"
           data-testid="music-playlist-play"
           @click.stop="playEntry(item)"
@@ -58,21 +58,23 @@
             <span
               v-if="isRepeated(item)"
               class="ext:inline-flex"
-              title="This track repeats"
+              :title="$gettext('This track repeats')"
               data-testid="music-playlist-repeated"
             >
               <oc-icon name="repeat-one" size="xsmall" />
             </span>
             <span
               v-if="getQueuePosition(item)"
-              :title="`Number ${getQueuePosition(item)} in the queue`"
+              :title="
+                $gettext('Number %{position} in the queue', { position: getQueuePosition(item) })
+              "
               data-testid="music-playlist-queued"
               v-text="getQueuePosition(item)"
             />
             <span
               v-if="item.id === stopAfterId"
               class="ext:inline-flex"
-              title="Playback stops after this track"
+              :title="$gettext('Playback stops after this track')"
               data-testid="music-playlist-stop-after"
             >
               <oc-icon name="stop" size="xsmall" />
@@ -111,10 +113,12 @@
       class="ext:m-0 ext:rounded-md ext:text-role-on-surface-variant"
       :class="{ 'ext:outline-2 ext:outline-offset-8 ext:outline-role-tertiary': dropTarget }"
       data-testid="music-playlist-empty"
-    >
-      The playlist is empty. Double-click an artist, an album or a track in the collection to add
-      it, or drag it here.
-    </p>
+      v-text="
+        $gettext(
+          'The playlist is empty. Double-click an artist, an album or a track in the collection to add it, or drag it here.'
+        )
+      "
+    />
 
     <oc-drop
       ref="pointerMenu"
@@ -148,6 +152,7 @@ import {
   useTemplateRef,
   watch
 } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import {
   ContextActionMenu,
   ContextMenuQuickAction,
@@ -186,6 +191,7 @@ const {
   sort,
   remove
 } = usePlayer()
+const { $gettext, $ngettext } = useGettext()
 const { showErrorMessage } = useMessages()
 
 const sortable = { type: 'slot', sortable: true, sortDir: 'asc' } as const
@@ -195,15 +201,15 @@ const control = { type: 'slot', headerType: 'slot' } as const
 // the arrow of a sorted column comes in front of a title at the right, so that title stays in place
 const arrowFirst = 'ext:[&_button]:flex-row-reverse'
 // the widths are fixed and have room for the arrow of a sorted column, so sorting moves no column
-const allFields: FieldType[] = [
-  { name: 'state', title: 'Playback', ...control, thClass: 'ext:w-8' },
-  { name: 'title', title: 'Title', ...text },
-  { name: 'artist', title: 'Artist', ...text, thClass: 'ext:w-[22%]' },
-  { name: 'album', title: 'Album', ...text },
-  { name: 'year', title: 'Year', ...number, thClass: `ext:w-20 ${arrowFirst}` },
-  { name: 'duration', title: 'Length', ...number, thClass: `ext:w-24 ${arrowFirst}` },
-  { name: 'actions', title: 'Actions', ...control, thClass: 'ext:w-12' }
-]
+const allFields = computed((): FieldType[] => [
+  { name: 'state', title: $gettext('Playback'), ...control, thClass: 'ext:w-8' },
+  { name: 'title', title: $gettext('Title'), ...text },
+  { name: 'artist', title: $gettext('Artist'), ...text, thClass: 'ext:w-[22%]' },
+  { name: 'album', title: $gettext('Album'), ...text },
+  { name: 'year', title: $gettext('Year'), ...number, thClass: `ext:w-20 ${arrowFirst}` },
+  { name: 'duration', title: $gettext('Length'), ...number, thClass: `ext:w-24 ${arrowFirst}` },
+  { name: 'actions', title: $gettext('Actions'), ...control, thClass: 'ext:w-12' }
+])
 
 const view = useTemplateRef<HTMLElement>('view')
 
@@ -225,7 +231,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => viewObserver.disconnect())
 const fields = computed(() =>
-  allFields.filter(({ name }) => !unref(isNarrow) || !['album', 'year'].includes(name))
+  unref(allFields).filter(({ name }) => !unref(isNarrow) || !['album', 'year'].includes(name))
 )
 
 // the rows belong to the table, so what concerns a whole row is styled from here and in the style below
@@ -236,10 +242,13 @@ const markClass =
 
 const getDomSelector = ({ id }: { id: string | number }) => `entry-${id}`
 
+const countTracks = (count: number) =>
+  $ngettext('%{count} track', '%{count} tracks', count, { count })
+
 const summary = computed(() => {
   const entries = unref(playlist)
   const seconds = entries.reduce((sum, { track }) => sum + track.duration, 0)
-  return `${entries.length} ${entries.length === 1 ? 'track' : 'tracks'} · ${formatDuration(seconds)}`
+  return `${countTracks(entries.length)} · ${formatDuration(seconds)}`
 })
 
 function isCurrent(entry: PlaylistEntry) {
@@ -312,7 +321,7 @@ async function removeSelected() {
 const playAction: Action = {
   name: 'play',
   icon: 'play',
-  label: () => 'Play',
+  label: () => $gettext('Play'),
   isVisible: () => unref(selectedIds).length === 1,
   handler: () => {
     const entry = unref(playlist).find(isEntrySelected)
@@ -325,7 +334,7 @@ const queueAction = computed<Action>(() => {
   return {
     name: 'queue',
     icon: isQueued ? 'indeterminate-circle' : 'play-list-add',
-    label: () => (isQueued ? 'Remove from queue' : 'Add to queue'),
+    label: () => (isQueued ? $gettext('Remove from queue') : $gettext('Add to queue')),
     isVisible: () => ids.length > 0,
     handler: () => toggleQueued(ids)
   }
@@ -336,7 +345,9 @@ const stopAfterAction = computed<Action>(() => {
     name: 'stop-after',
     icon: 'stop-circle',
     label: () =>
-      id === unref(stopAfterId) ? 'Keep playing after this track' : 'Stop after this track',
+      id === unref(stopAfterId)
+        ? $gettext('Keep playing after this track')
+        : $gettext('Stop after this track'),
     isVisible: () => id !== undefined && !others.length,
     handler: () => toggleStopAfter(id)
   }
@@ -344,7 +355,7 @@ const stopAfterAction = computed<Action>(() => {
 const removeAction: Action = {
   name: 'remove',
   icon: 'delete-bin-5',
-  label: () => 'Remove from playlist',
+  label: () => $gettext('Remove from playlist'),
   isVisible: () => true,
   handler: removeSelected
 }
@@ -359,7 +370,7 @@ const menuSections = computed<MenuSection[]>(() =>
 
 const menuTitle = computed(() => {
   const selected = unref(playlist).filter(isEntrySelected)
-  return selected.length === 1 ? selected[0].track.title : `${selected.length} tracks`
+  return selected.length === 1 ? selected[0].track.title : countTracks(selected.length)
 })
 
 type QuickAction = InstanceType<typeof ContextMenuQuickAction>
@@ -502,7 +513,7 @@ async function onDrop(event: DragEvent) {
     await insert(await dragged.getTracks(), beforeId)
   } catch (reason) {
     showErrorMessage({
-      title: 'The tracks could not be added to the playlist',
+      title: $gettext('The tracks could not be added to the playlist'),
       errors: [reason instanceof Error ? reason : new Error(String(reason))]
     })
   }
