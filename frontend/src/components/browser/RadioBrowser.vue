@@ -61,7 +61,6 @@ const nodes = computed(() =>
     .map((station): BrowserNode => ({
       id: station.id,
       label: station.name,
-      icon: station.coverArt ? undefined : 'broadcast',
       coverArt: station.coverArt,
       play: () => tuneIn(toStationTrack(station)),
       isCurrent: unref(currentTrack)?.id === station.id

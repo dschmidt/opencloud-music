@@ -10,20 +10,20 @@
     @load-error="onLoadError"
   >
     <template #item="{ node }">
-      <playback-icon v-if="node.isCurrent" class="ext:shrink-0" />
       <oc-icon
-        v-else-if="node.icon"
+        v-if="node.icon"
         :name="node.icon"
         fill-type="line"
         size="small"
         class="ext:shrink-0"
       />
       <cover-image
-        v-if="node.coverArt"
+        v-if="node.play || node.coverArt"
         :cover-art="node.coverArt"
         :is-station="!!node.play"
         icon-size="xsmall"
-        class="ext:size-5 ext:shrink-0 ext:rounded-xs"
+        class="ext:shrink-0 ext:rounded-xs"
+        :class="node.play ? 'ext:size-6' : 'ext:size-5'"
       />
       <span
         v-if="node.prefix"
@@ -31,6 +31,7 @@
         v-text="node.prefix"
       />
       <span class="ext:min-w-0 ext:grow ext:truncate" :title="node.label" v-text="node.label" />
+      <playback-icon v-if="node.isCurrent" class="ext:shrink-0" />
       <oc-button
         v-oc-tooltip="$gettext('Show context menu')"
         appearance="raw"
