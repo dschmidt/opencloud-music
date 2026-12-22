@@ -5,7 +5,7 @@ import TrackDetailsPanel from '../../src/components/TrackDetailsPanel.vue'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import { usePlaylistSelection } from '../../src/components/playlist/playlistSelection'
 import { createFakeEngine } from './fixtures/fakeEngine'
-import { getAlbumTracks } from './fixtures/library'
+import { bob, getAlbumTracks } from './fixtures/library'
 
 connectEngine(createFakeEngine)
 
@@ -29,5 +29,27 @@ describe('TrackDetailsPanel', () => {
     await wrapper.vm.$nextTick()
     expect(summary().text()).toMatch(/^2 tracks, \d+:\d\d$/)
     clear()
+  })
+
+  it('shows the station that plays until an entry gets selected', async () => {
+    const { append, playlist, tuneIn, stop } = usePlayer()
+    const { select, clear, isCurrentDetailed } = usePlaylistSelection()
+    await append(await getAlbumTracks('al-overkill'))
+    await tuneIn(bob)
+    const wrapper = mountPanel()
+    const values = () => wrapper.findAll('dd').map((value) => value.text())
+    expect(values()).toEqual(['Radio BOB', 'http://bob.test/live', 'https://bob.test'])
+    expect(wrapper.find('a').attributes('href')).toBe('https://bob.test')
+    expect(unref(isCurrentDetailed)).toBe(true)
+
+    const [entry] = unref(playlist)
+    select(entry.id)
+    await wrapper.vm.$nextTick()
+    expect(values()[0]).toBe(entry.track.title)
+    expect(unref(isCurrentDetailed)).toBe(false)
+
+    clear()
+    await stop()
+    expect(wrapper.findAll('dd')).toHaveLength(0)
   })
 })

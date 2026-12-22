@@ -327,6 +327,11 @@ test("a radio station gets added, plays, changes and goes", async ({ page }) => 
     "Web Radio",
   );
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.getByRole("button", { name: "Station details" }).click();
+  await expect(page.locator("#app-sidebar")).toContainText(
+    "http://radio.example.com/live",
+  );
+  await page.getByRole("button", { name: "Station details" }).click();
 
   await browser
     .getByText("Web Radio", { exact: true })

@@ -142,10 +142,10 @@
           />
         </oc-button>
         <oc-button
-          v-oc-tooltip="$gettext('Current track details')"
+          v-oc-tooltip="detailsLabel"
           appearance="raw"
           class="ext:p-2"
-          :aria-label="$gettext('Current track details')"
+          :aria-label="detailsLabel"
           :aria-pressed="showsCurrentDetails"
           data-testid="music-player-details"
           @click="toggleCurrentDetails"
@@ -173,7 +173,7 @@ import TransportButtons from './TransportButtons.vue'
 import { usePlaylistSelection } from '../playlist/playlistSelection'
 
 const {
-  currentEntry,
+  isStation,
   currentTrack,
   isShuffled,
   toggleShuffle,
@@ -229,16 +229,18 @@ const windowLabel = computed(() =>
 )
 
 const sideBarStore = useSideBar()
-const { isCurrentSelected, select } = usePlaylistSelection()
-const showsCurrentDetails = computed(() => sideBarStore.isSideBarOpen && unref(isCurrentSelected))
+const { isCurrentDetailed, selectCurrent } = usePlaylistSelection()
+const detailsLabel = computed(() =>
+  unref(isStation) ? $gettext('Station details') : $gettext('Current track details')
+)
+const showsCurrentDetails = computed(() => sideBarStore.isSideBarOpen && unref(isCurrentDetailed))
 
 function toggleCurrentDetails() {
-  const entry = unref(currentEntry)
-  if (!entry || unref(showsCurrentDetails)) {
+  if (!unref(currentTrack) || unref(showsCurrentDetails)) {
     sideBarStore.toggleSideBar()
     return
   }
-  select(entry.id)
+  selectCurrent()
   sideBarStore.openSideBar()
 }
 </script>
