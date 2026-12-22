@@ -23,6 +23,12 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - **`internal/opensubsonic`** holds what the API specifies (generated types, envelope, error codes), **`internal/server`** our implementation. They are separate, because the auth middleware writes Subsonic errors too.
 - **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deployments/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched.
 
+## Branches and pull requests
+
+- Branches, commits and pull request titles are semantic and name the component, if the change is about one: branch `feat/backend-folder-filter`, title `feat(backend): filter the lists by music folder`.
+- Components are `backend` (the Go service), `web` (the web player and the extension) and `android`.
+- Every pull request gets a `Type:` label, CI requires it, and the `Component:` label of its component.
+
 ## Backend dev workflow
 
 - The Go service lives under `backend/` (self-contained `go.mod`), the Vue 3 extension under `frontend/`. The root `Makefile` delegates to `backend/Makefile` via `backend-*` targets; you can also run `make -C backend …` directly.
