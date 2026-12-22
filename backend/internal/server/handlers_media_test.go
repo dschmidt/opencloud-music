@@ -40,7 +40,7 @@ func TestBrowsersDoNotRenderFiles(t *testing.T) {
 			for header, want := range map[string]string{
 				"Content-Type":            "text/html",
 				"Content-Disposition":     tc.disposition,
-				"Content-Security-Policy": "sandbox; default-src 'none'",
+				"Content-Security-Policy": "sandbox; default-src 'none'; frame-ancestors 'none'",
 				"X-Content-Type-Options":  "nosniff",
 			} {
 				if got := rec.Header().Get(header); got != want {
