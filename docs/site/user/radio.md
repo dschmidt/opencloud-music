@@ -1,0 +1,31 @@
+---
+sidebar_position: 1.5
+slug: /radio
+title: Internet radio
+---
+
+# Internet radio
+
+Add a station in your player with its name and the address of its stream. A
+homepage is optional.
+
+Your stations are yours alone. Other Subsonic servers have one list for everybody,
+which only admins can change. In OpenCloud every user has their own list, and all
+of your players show the same one. It is in your personal space, in the file
+`/.apps/music/radio/stations.jspf`.
+
+## Change or delete a station
+
+Feishin shows the buttons for this only to admins of OpenCloud. Without them, use
+another player, for example Aonsoku. Changing a station in Feishin also removes
+its homepage.
+
+## A station doesn't play
+
+Your player connects to the station itself, not through OpenCloud. An app on your
+phone or computer plays most stations. A web player has to follow the rules of the
+browser:
+
+- The station has to offer its stream over `https://`.
+- Feishin also needs the permission of the station to play it on another website.
+  If it stays silent there, try Aonsoku, which works without.

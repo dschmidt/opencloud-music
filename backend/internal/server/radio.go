@@ -1,0 +1,104 @@
+package server
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"net/url"
+	"slices"
+
+	"github.com/dschmidt/opencloud-music/internal/jspf"
+	"github.com/dschmidt/opencloud-music/internal/opencloud"
+)
+
+// radioFolder and radioFile are where a user has the radio stations.
+var radioFolder = []string{".apps", "music", "radio"}
+
+const radioFile = "stations.jspf"
+
+// writeAttempts is how often a change is applied to a file that others change at
+// the same time.
+const writeAttempts = 3
+
+// stationID is the stream for a station that someone wrote into the file without
+// an identifier.
+func stationID(station jspf.Track) string {
+	return cmp.Or(station.Identifier, station.Location)
+}
+
+func stationIndex(stations []jspf.Track, id string) int {
+	return slices.IndexFunc(stations, func(t jspf.Track) bool { return stationID(t) == id })
+}
+
+// isWebURL keeps links like javascript: out, because players open what they get.
+func isWebURL(address string) bool {
+	parsed, err := url.Parse(address)
+	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
+}
+
+// stations reads the radio stations of the user from a space. Without a file it
+// returns an empty list and no ETag.
+func (s *Server) stations(ctx context.Context, space string) (list *jspf.Playlist, etag string, err error) {
+	content, etag, err := s.opencloud.ReadFile(ctx, space, append(radioFolder, radioFile)...)
+	if errors.Is(err, opencloud.ErrNotFound) {
+		return &jspf.Playlist{}, "", nil
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	list, err = jspf.Parse(content)
+	return list, etag, err
+}
+
+// changeStations applies a change to the radio stations. If the file changed in
+// the meantime, it starts over with the new content.
+func (s *Server) changeStations(ctx context.Context, change func(stations []jspf.Track) ([]jspf.Track, error)) error {
+	space, err := s.personalSpace(ctx)
+	if err != nil {
+		return err
+	}
+	for attempt := 1; ; attempt++ {
+		list, etag, err := s.stations(ctx, space)
+		if err != nil {
+			return err
+		}
+		if list.Tracks, err = change(list.Tracks); err != nil {
+			return err
+		}
+		if len(list.Tracks) > jspf.MaxTracks {
+			return jspf.ErrTooLong
+		}
+		if etag == "" {
+			err = s.createStations(ctx, space, list.Bytes())
+		} else {
+			err = s.opencloud.ReplaceFile(ctx, etag, list.Bytes(), space, append(radioFolder, radioFile)...)
+		}
+		if !errors.Is(err, opencloud.ErrConflict) || attempt == writeAttempts {
+			return err
+		}
+	}
+}
+
+func (s *Server) createStations(ctx context.Context, space string, content []byte) error {
+	_, err := s.opencloud.CreateFile(ctx, space, radioFolder, radioFile, content)
+	if !errors.Is(err, opencloud.ErrNotFound) {
+		return err
+	}
+	if err := s.opencloud.CreateFolder(ctx, space, radioFolder); err != nil {
+		return err
+	}
+	_, err = s.opencloud.CreateFile(ctx, space, radioFolder, radioFile, content)
+	return err
+}
+
+func (s *Server) personalSpace(ctx context.Context) (string, error) {
+	spaces, err := s.opencloud.Spaces(ctx)
+	if err != nil {
+		return "", err
+	}
+	i := slices.IndexFunc(spaces, func(space opencloud.Space) bool { return space.DriveType == "personal" })
+	if i < 0 {
+		return "", opencloud.ErrNotFound
+	}
+	return spaces[i].ID, nil
+}

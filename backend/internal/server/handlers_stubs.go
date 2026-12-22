@@ -41,10 +41,6 @@ func (s *Server) GetNewestPodcasts(w http.ResponseWriter, r *http.Request, _ ope
 	opensubsonic.Write(w, r, "newestPodcasts", opensubsonic.NewestPodcasts{Episode: &[]opensubsonic.PodcastEpisode{}})
 }
 
-func (s *Server) GetInternetRadioStations(w http.ResponseWriter, r *http.Request) {
-	opensubsonic.Write(w, r, "internetRadioStations", opensubsonic.InternetRadioStations{InternetRadioStation: &[]opensubsonic.InternetRadioStation{}})
-}
-
 func (s *Server) GetChatMessages(w http.ResponseWriter, r *http.Request, _ opensubsonic.GetChatMessagesParams) {
 	opensubsonic.Write(w, r, "chatMessages", opensubsonic.ChatMessages{ChatMessage: &[]opensubsonic.ChatMessage{}})
 }

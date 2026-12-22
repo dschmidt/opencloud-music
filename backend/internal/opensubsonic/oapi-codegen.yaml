@@ -9,6 +9,8 @@ output-options:
   # of each endpoint. We don't need those, because formToQuery turns every POST
   # request into GET.
   include-operation-ids:
+    - createInternetRadioStation
+    - deleteInternetRadioStation
     - download
     - getAlbum
     - getAlbumList2
@@ -40,3 +42,4 @@ output-options:
     - stream
     - tokenInfo
     - unstar
+    - updateInternetRadioStation
