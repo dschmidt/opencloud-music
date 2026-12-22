@@ -61,7 +61,7 @@ export function createSearchProvider(
         id: track.id,
         name: track.title,
         kind: 'track',
-        detail: join($gettext('Track'), track.artist, track.album),
+        detail: join($gettext('Song'), track.artist, track.album),
         coverArt: track.coverArt,
         getTracks: () => [track]
       }))

@@ -258,7 +258,7 @@ msgstr "%{name} wird als Nächstes abgespielt"
 msgid "%{name} is in the playlist"
 msgstr "%{name} ist in der Wiedergabeliste"
 
-msgid "Track"
+msgid "Song"
 msgstr "Titel"
 
 msgid ""

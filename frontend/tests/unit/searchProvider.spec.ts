@@ -87,7 +87,7 @@ describe('search provider', () => {
     expect(hits.map(({ hit }) => hit.detail).slice(0, 3)).toEqual([
       'Artist',
       'Album · Motörhead · 1979',
-      'Track · Motörhead · Overkill'
+      'Song · Motörhead · Overkill'
     ])
   })
 
