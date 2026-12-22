@@ -59,6 +59,24 @@ test('browses from the spaces down to a song', async ({ request }) => {
   expect(root.directory.child).toContainEqual(expect.objectContaining({ id: folder.id, isDir: true }))
 })
 
+test('narrows the lists down to a folder', async ({ request }) => {
+  const { musicFolders } = await subsonic(request, 'getMusicFolders')
+  const space = musicFolders.musicFolder.find(({ name }) => name === 'Admin').id
+  const { directory } = await subsonic(request, 'getMusicDirectory', { id: space })
+  const folder = (title: string) => directory.child.find((child) => child.title === title).id
+  const { genre } = (await testAlbum(request)).song[0]
+  const count = async (musicFolderId: string) => {
+    const { artists } = await subsonic(request, 'getArtists', { musicFolderId })
+    const { albumList2 } = await subsonic(request, 'getAlbumList2', { type: 'newest', musicFolderId })
+    const { randomSongs } = await subsonic(request, 'getRandomSongs', { musicFolderId })
+    const { songsByGenre } = await subsonic(request, 'getSongsByGenre', { genre, musicFolderId })
+    return [artists.index, albumList2.album, randomSongs.song, songsByGenre.song].map((list) => list.length > 0)
+  }
+  expect(await count(space)).toEqual([true, true, true, true])
+  expect(await count(folder('Music'))).toEqual([true, true, true, true])
+  expect(await count(folder('no-music'))).toEqual([false, false, false, false])
+})
+
 test('finds a song', async ({ request }) => {
   const { searchResult3 } = await subsonic(request, 'search3', { query: 'Second' })
   expect(searchResult3.song.map((song) => song.title)).toEqual(['Second Tone'])
