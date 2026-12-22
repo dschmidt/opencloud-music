@@ -15,6 +15,10 @@ type Search struct {
 	Query string // in KQL
 	From  int
 	Size  int
+	// Fresh passes the cache of OpenCloud, which keeps an answer for as long as the
+	// same search comes again within a second. It finds up to freshSizes more files
+	// than Size.
+	Fresh bool
 	// SortBy lists fields, descending with a leading "-". Without any the order
 	// is arbitrary.
 	SortBy []string
@@ -22,6 +26,9 @@ type Search struct {
 	Filters      []string
 	Aggregations []libregraph.AggregationOption
 }
+
+// freshSizes is how many sizes the searches take turns in to differ.
+const freshSizes = 100
 
 // Result is what a search found. Files holds the requested page, Total and
 // Aggregations cover every match.
@@ -33,6 +40,9 @@ type Result struct {
 
 // Search finds files.
 func (c *Client) Search(ctx context.Context, search Search) (*Result, error) {
+	if search.Fresh {
+		search.Size += int(c.freshSearches.Add(1) % freshSizes)
+	}
 	req := libregraph.NewSearchRequest([]string{"driveItem"}, *libregraph.NewSearchQuery(search.Query))
 	req.From = new(int32(search.From))
 	req.Size = new(int32(search.Size))

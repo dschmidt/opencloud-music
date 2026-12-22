@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 	"github.com/opencloud-eu/opencloud/pkg/log"
@@ -26,6 +27,13 @@ var (
 	ErrUnauthorized = errors.New("opencloud: unauthorized")
 	// ErrNotFound is returned when there is no such item, or the user may not see it.
 	ErrNotFound = errors.New("opencloud: not found")
+	// ErrForbidden is returned when the user may see an item, but not change it.
+	ErrForbidden = errors.New("opencloud: forbidden")
+	// ErrTooLarge is returned for a file with more than MaxFileSize.
+	ErrTooLarge = errors.New("opencloud: file is too large")
+	// ErrConflict is returned when a file changed in the meantime, or its name is
+	// taken.
+	ErrConflict = errors.New("opencloud: conflict")
 )
 
 // Client sends requests to one OpenCloud.
@@ -33,6 +41,8 @@ type Client struct {
 	http    *http.Client
 	baseURL string
 	logger  log.Logger
+
+	freshSearches atomic.Uint32
 }
 
 // New returns a client for the OpenCloud at baseURL. insecure accepts
@@ -137,7 +147,7 @@ func (c *Client) ServeFile(w http.ResponseWriter, r *http.Request, id string, qu
 	}
 	header := http.Header{}
 	copyHeaders(header, r.Header, "Range", "If-Range", "If-Modified-Since", "If-None-Match")
-	resp, err := c.do(r.Context(), http.MethodGet, "/dav/spaces/"+url.PathEscape(id)+"?"+query.Encode(), header, nil)
+	resp, err := c.do(r.Context(), http.MethodGet, davPath(id)+"?"+query.Encode(), header, nil)
 	if err != nil {
 		return err
 	}
@@ -197,7 +207,7 @@ func (c *Client) do(ctx context.Context, method, path string, header http.Header
 		return nil, fmt.Errorf("opencloud: %w", err)
 	}
 	switch resp.StatusCode {
-	case http.StatusOK, http.StatusPartialContent, http.StatusNotModified, http.StatusRequestedRangeNotSatisfiable:
+	case http.StatusOK, http.StatusCreated, http.StatusNoContent, http.StatusPartialContent, http.StatusMultiStatus, http.StatusNotModified, http.StatusRequestedRangeNotSatisfiable:
 		return resp, nil
 	}
 	_ = resp.Body.Close()
@@ -206,6 +216,10 @@ func (c *Client) do(ctx context.Context, method, path string, header http.Header
 		return nil, ErrUnauthorized
 	case http.StatusNotFound:
 		return nil, ErrNotFound
+	case http.StatusForbidden:
+		return nil, ErrForbidden
+	case http.StatusMethodNotAllowed, http.StatusConflict, http.StatusPreconditionFailed:
+		return nil, ErrConflict
 	}
 	return nil, fmt.Errorf("opencloud: %s %s: %s", method, path, resp.Status)
 }

@@ -9,6 +9,8 @@ output-options:
   # of each endpoint. We don't need those, because formToQuery turns every POST
   # request into GET.
   include-operation-ids:
+    - createPlaylist
+    - deletePlaylist
     - download
     - getAlbum
     - getAlbumList2
@@ -26,6 +28,7 @@ output-options:
     - getNewestPodcasts
     - getNowPlaying
     - getOpenSubsonicExtensions
+    - getPlaylist
     - getPlaylists
     - getPodcasts
     - getRandomSongs
@@ -40,3 +43,4 @@ output-options:
     - stream
     - tokenInfo
     - unstar
+    - updatePlaylist

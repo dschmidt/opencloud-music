@@ -60,8 +60,11 @@ func Server(cfg *config.Config) *cobra.Command {
 			)
 
 			httpServer := &stdhttp.Server{
-				Addr:    cfg.HTTP.Addr,
-				Handler: middlewares.Handler(server.NewHandler(client, logger)),
+				Addr: cfg.HTTP.Addr,
+				Handler: middlewares.Handler(server.NewHandler(client, logger, server.Options{
+					PlaylistsFolder: cfg.PlaylistsFolder,
+					PublicURL:       cfg.OpenCloud.URL,
+				})),
 			}
 
 			gr := runner.NewGroup()

@@ -19,6 +19,8 @@ type Config struct {
 
 	OpenCloud OpenCloud `yaml:"opencloud"`
 
+	PlaylistsFolder string `yaml:"playlists_folder" env:"MUSIC_PLAYLISTS_FOLDER" desc:"The folder for new playlists. Every space has its own one at this path. Playlists in other folders are found too."`
+
 	Context context.Context `yaml:"-"`
 }
 

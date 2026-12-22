@@ -39,6 +39,7 @@ func DefaultConfig() *config.Config {
 		OpenCloud: config.OpenCloud{
 			URL: "https://host.docker.internal:9200",
 		},
+		PlaylistsFolder: "/.apps/music/playlists",
 	}
 }
 
