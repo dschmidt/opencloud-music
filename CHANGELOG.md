@@ -6,14 +6,9 @@
 
 @dschmidt
 
-### 📚 Documentation
-
-- docs: split the site into user and admin guide [[#137](https://github.com/dschmidt/opencloud-music/pull/137)]
-- docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
-- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
-
 ### 📈 Enhancement
 
+- feat(backend): add security headers to all answers [[#144](https://github.com/dschmidt/opencloud-music/pull/144)]
 - feat(backend): support the admin role [[#138](https://github.com/dschmidt/opencloud-music/pull/138)]
 - feat(web): make the extension translatable [[#134](https://github.com/dschmidt/opencloud-music/pull/134)]
 - feat(backend): filter the lists by music folder [[#130](https://github.com/dschmidt/opencloud-music/pull/130)]
@@ -23,6 +18,12 @@
 - feat: implement web player [[#116](https://github.com/dschmidt/opencloud-music/pull/116)]
 - Search in any folder [[#114](https://github.com/dschmidt/opencloud-music/pull/114)]
 - Add infrastructure to build a frontend for OpenCloud 9.4 [[#113](https://github.com/dschmidt/opencloud-music/pull/113)]
+
+### 📚 Documentation
+
+- docs: split the site into user and admin guide [[#137](https://github.com/dschmidt/opencloud-music/pull/137)]
+- docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
+- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
 
 ### ✅ Tests
 
