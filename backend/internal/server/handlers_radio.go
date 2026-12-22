@@ -13,6 +13,11 @@ import (
 	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
 )
 
+// radioCoverArt is our extension of the API: createInternetRadioStation and
+// updateInternetRadioStation take the address of a picture as coverArtUrl, an
+// empty one removes it.
+const radioCoverArt = "opencloudRadioCoverArt"
+
 // GetInternetRadioStations returns the radio stations of the user.
 //
 // (GET /rest/getInternetRadioStations)
@@ -37,6 +42,9 @@ func (s *Server) GetInternetRadioStations(w http.ResponseWriter, r *http.Request
 		}
 		if isWebURL(track.Info) {
 			station.HomePageUrl = &track.Info
+		}
+		if picture := linkedID(track.Image); picture != "" {
+			station.CoverArt = &picture
 		}
 		stations = append(stations, station)
 	}
@@ -72,7 +80,9 @@ func (s *Server) saveStation(w http.ResponseWriter, r *http.Request, name, strea
 		opensubsonic.WriteError(w, r, opensubsonic.ErrMissingParam, "name is required")
 		return
 	}
-	if !isWebURL(streamURL) || homepage != nil && *homepage != "" && !isWebURL(*homepage) {
+	query := r.URL.Query()
+	cover := query.Get("coverArtUrl")
+	if !isWebURL(streamURL) || homepage != nil && *homepage != "" && !isWebURL(*homepage) || cover != "" && !isWebURL(cover) {
 		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "an address has to start with http:// or https://")
 		return
 	}
@@ -84,6 +94,9 @@ func (s *Server) saveStation(w http.ResponseWriter, r *http.Request, name, strea
 		stations[i].Title, stations[i].Location = name, streamURL
 		if homepage != nil {
 			stations[i].Info = *homepage
+		}
+		if query.Has("coverArtUrl") {
+			stations[i].Image = cover
 		}
 		return stations, nil
 	})

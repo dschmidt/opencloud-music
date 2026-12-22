@@ -1,4 +1,4 @@
-import type { Album, Artist, ArtistIndex, Station, Track } from './types'
+import type { Album, Artist, ArtistIndex, EditedStation, Station, Track } from './types'
 
 export interface Http {
   get<T>(
@@ -36,6 +36,7 @@ interface Answers {
   getAlbum: { album?: { song?: Song[] } }
   getInternetRadioStations: { internetRadioStations?: { internetRadioStation?: Station[] } }
   createInternetRadioStation: Empty
+  getOpenSubsonicExtensions: { openSubsonicExtensions?: { name: string }[] }
   updateInternetRadioStation: Empty
   deleteInternetRadioStation: Empty
   search3: { searchResult3?: { artist?: Artist[]; album?: Album[]; song?: Song[] } }
@@ -62,6 +63,7 @@ export const toStationTrack = (station: Station): Track => ({
   artist: '',
   album: '',
   duration: 0,
+  coverArt: station.coverArt,
   station
 })
 
@@ -148,8 +150,20 @@ export function createSubsonic(http: Http) {
     async getStations(): Promise<Station[]> {
       const { internetRadioStations } = await call('getInternetRadioStations')
       return (internetRadioStations?.internetRadioStation ?? []).map(
-        ({ id, name, streamUrl, homePageUrl }) => ({ id, name, streamUrl, homePageUrl })
+        ({ id, name, streamUrl, homePageUrl, coverArt }) => ({
+          id,
+          name,
+          streamUrl,
+          homePageUrl,
+          coverArt
+        })
       )
+    },
+
+    /** whether the server takes covers for stations, the specification only knows how to read them */
+    async canSaveStationCovers() {
+      const { openSubsonicExtensions = [] } = await call('getOpenSubsonicExtensions')
+      return openSubsonicExtensions.some(({ name }) => name === 'opencloudRadioCoverArt')
     },
 
     /** changes the station with that ID, or adds one when there is none */
@@ -157,9 +171,10 @@ export function createSubsonic(http: Http) {
       id,
       name,
       streamUrl,
-      homePageUrl = ''
-    }: Omit<Station, 'id'> & { id?: string }) {
-      const params = { name, streamUrl, homepageUrl: homePageUrl }
+      homePageUrl = '',
+      coverArtUrl
+    }: EditedStation & { id?: string }) {
+      const params = { name, streamUrl, homepageUrl: homePageUrl, coverArtUrl }
       await (id === undefined
         ? call('createInternetRadioStation', params)
         : call('updateInternetRadioStation', { id, ...params }))

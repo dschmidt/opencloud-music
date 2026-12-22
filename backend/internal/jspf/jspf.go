@@ -30,6 +30,8 @@ type Track struct {
 	Title      string
 	// Info is a web page about the track.
 	Info string
+	// Image is the URI of a picture.
+	Image string
 	// raw is the entry as it is in the file.
 	raw json.RawMessage
 }
@@ -75,6 +77,7 @@ func parseTrack(raw json.RawMessage) Track {
 	track := Track{raw: raw, Identifier: first(fields["identifier"]), Location: first(fields["location"])}
 	_ = json.Unmarshal(fields["title"], &track.Title)
 	_ = json.Unmarshal(fields["info"], &track.Info)
+	_ = json.Unmarshal(fields["image"], &track.Image)
 	return track
 }
 
@@ -113,6 +116,7 @@ func (t Track) encode() json.RawMessage {
 	set("location", before.Location, t.Location, []string{t.Location})
 	set("title", before.Title, t.Title, t.Title)
 	set("info", before.Info, t.Info, t.Info)
+	set("image", before.Image, t.Image, t.Image)
 	if !changed {
 		return t.raw
 	}

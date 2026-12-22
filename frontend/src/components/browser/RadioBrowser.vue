@@ -29,7 +29,7 @@
 import { computed, markRaw, onMounted, ref, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useMessages, useModals, type Action, type MenuSection } from '@opencloud-eu/web-pkg'
-import type { Station } from '../../library/types'
+import type { EditedStation, Station } from '../../library/types'
 import { toStationTrack } from '../../library/subsonic'
 import { useLibrary } from '../../library/useLibrary'
 import { usePlayer } from '../../player/usePlayer'
@@ -61,7 +61,8 @@ const nodes = computed(() =>
     .map((station): BrowserNode => ({
       id: station.id,
       label: station.name,
-      icon: 'broadcast',
+      icon: station.coverArt ? undefined : 'broadcast',
+      coverArt: station.coverArt,
       play: () => tuneIn(toStationTrack(station)),
       isCurrent: unref(currentTrack)?.id === station.id
     }))
@@ -91,12 +92,13 @@ async function change(title: string, request: () => Promise<void>) {
 }
 
 function editStation(station?: Station) {
-  const save = async (edited: Omit<Station, 'id'>) => {
+  const save = async (edited: EditedStation) => {
     await change($gettext('The station could not be saved'), () =>
       library.saveStation({ id: station?.id, ...edited })
     )
-    if (station) {
-      updateStation(toStationTrack({ id: station.id, ...edited }))
+    const saved = unref(stations)?.find(({ id }) => id === station?.id)
+    if (saved) {
+      updateStation(toStationTrack(saved))
     }
   }
   dispatchModal({

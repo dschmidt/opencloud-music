@@ -192,3 +192,42 @@ func TestStationConflict(t *testing.T) {
 		t.Errorf("got error %d, %d conflicts left", code, conflicts)
 	}
 }
+
+func TestStationCovers(t *testing.T) {
+	cloud := &fakeSpace{}
+	cover := func() string {
+		t.Helper()
+		_, stations := radio(t, cloud, "get", nil)
+		if len(stations) != 1 {
+			t.Fatalf("got %+v", stations)
+		}
+		if stations[0].CoverArt == nil {
+			return ""
+		}
+		return *stations[0].CoverArt
+	}
+	const link = "https://cloud.example.com/dav/spaces/s$personal%21picture"
+	station := url.Values{"name": {"One"}, "streamUrl": {"http://one.example.com"}, "coverArtUrl": {link}}
+	radio(t, cloud, "create", station)
+	if got := cover(); got != "s$personal!picture" || !strings.Contains(cloud.content, `"image": "`+link+`"`) {
+		t.Errorf("got %q with %s", got, cloud.content)
+	}
+	_, stations := radio(t, cloud, "get", nil)
+	station.Set("id", stations[0].Id)
+
+	for _, test := range []struct {
+		change       func()
+		cover, image string
+	}{
+		{func() { station.Del("coverArtUrl") }, "s$personal!picture", link},
+		{func() { station.Set("coverArtUrl", "javascript:alert(1)") }, "s$personal!picture", link},
+		{func() { station.Set("coverArtUrl", "https://example.com/logo.png") }, "", "https://example.com/logo.png"},
+		{func() { station.Set("coverArtUrl", "") }, "", ""},
+	} {
+		test.change()
+		radio(t, cloud, "update", station)
+		if got := cover(); got != test.cover || strings.Contains(cloud.content, `"image"`) != (test.image != "") || !strings.Contains(cloud.content, test.image) {
+			t.Errorf("%v: got %q with %s", station, got, cloud.content)
+		}
+	}
+}

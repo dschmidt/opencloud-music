@@ -23,6 +23,12 @@ export interface Station {
   name: string
   streamUrl: string
   homePageUrl?: string
+  coverArt?: string
+}
+
+export interface EditedStation extends Omit<Station, 'id' | 'coverArt'> {
+  /** the address of the new cover: empty removes the cover, undefined keeps it */
+  coverArtUrl?: string
 }
 
 export interface Track {

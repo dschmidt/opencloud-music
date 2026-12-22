@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/dschmidt/opencloud-music/internal/jspf"
 	"github.com/dschmidt/opencloud-music/internal/opencloud"
@@ -101,4 +102,20 @@ func (s *Server) personalSpace(ctx context.Context) (string, error) {
 		return "", opencloud.ErrNotFound
 	}
 	return spaces[i].ID, nil
+}
+
+const davSpaces = "/dav/spaces/"
+
+// linkedID returns the file ID in a WebDAV link, whatever the host is, so that it
+// survives a new address of OpenCloud.
+func linkedID(location string) string {
+	link, err := url.Parse(location)
+	if err != nil || link.Host == "" {
+		return ""
+	}
+	_, id, _ := strings.Cut(link.Path, davSpaces)
+	if strings.Contains(id, "/") {
+		return ""
+	}
+	return id
 }

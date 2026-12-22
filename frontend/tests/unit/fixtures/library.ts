@@ -122,7 +122,8 @@ const fixedStations: Station[] = [
     id: 'st-bob',
     name: 'Radio BOB',
     streamUrl: 'http://bob.test/live',
-    homePageUrl: 'https://bob.test'
+    homePageUrl: 'https://bob.test',
+    coverArt: 'al-overkill'
   }
 ]
 
@@ -214,6 +215,8 @@ export function createFakeService({ isEmpty = false, largeAlbum = 0 } = {}) {
           ? { data: new Blob(['picture'], { type: 'image/jpeg' }) }
           : { data: new Blob(['{}'], { type: 'application/json' }) }
       }
+      case 'getOpenSubsonicExtensions':
+        return ok({ openSubsonicExtensions: [{ name: 'opencloudRadioCoverArt', versions: [1] }] })
       case 'getInternetRadioStations':
         return ok({ internetRadioStations: { internetRadioStation: stations } })
       case 'createInternetRadioStation':
@@ -222,7 +225,11 @@ export function createFakeService({ isEmpty = false, largeAlbum = 0 } = {}) {
           id: id || `st-${stations.length + 1}`,
           name: String(params.name),
           streamUrl: String(params.streamUrl),
-          homePageUrl: String(params.homepageUrl) || undefined
+          homePageUrl: String(params.homepageUrl) || undefined,
+          coverArt:
+            params.coverArtUrl === undefined
+              ? stations.find((other) => other.id === id)?.coverArt
+              : String(params.coverArtUrl).split('/').at(-1) || undefined
         }
         stations = [...stations.filter((other) => other.id !== station.id), station]
         return ok({})

@@ -57,6 +57,13 @@ Every user has their own stations. They are in the personal space, in the
 [JSPF](https://www.xspf.org/jspf) file `/.apps/music/radio/stations.jspf`. So
 everyone may change them, where the specification leaves that to admins.
 
+`createInternetRadioStation` and `updateInternetRadioStation` also take
+`coverArtUrl` (extension `opencloudRadioCoverArt`), because the specification only has the
+cover in the answer. The address of a file in OpenCloud
+(`https://cloud.example.com/dav/spaces/<file ID>`) becomes the `coverArt` of the
+station. Other addresses are kept, but players don't get them. An empty value
+removes the cover.
+
 Players connect to the stream themselves. [Internet radio](user/radio.md) tells
 what that means for listeners.
 

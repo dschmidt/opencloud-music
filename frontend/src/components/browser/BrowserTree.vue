@@ -21,6 +21,7 @@
       <cover-image
         v-if="node.coverArt"
         :cover-art="node.coverArt"
+        :is-station="!!node.play"
         icon-size="xsmall"
         class="ext:size-5 ext:shrink-0 ext:rounded-xs"
       />

@@ -337,11 +337,16 @@ test("a radio station gets added, plays, changes and goes", async ({ page }) => 
     .getByText("Web Radio", { exact: true })
     .click({ button: "right" });
   await page.getByRole("menuitem", { name: "Edit" }).click();
-  await page
-    .getByRole("dialog", { name: "Edit station" })
-    .getByLabel("Name")
-    .fill("Web Radio 2");
-  await page.getByRole("button", { name: "Save" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit station" });
+  await editor.getByLabel("Name").fill("Web Radio 2");
+  await editor.getByRole("button", { name: "Choose a picture" }).click();
+  const picker = page.frameLocator(".file-picker-modal iframe");
+  await picker.getByText("station-cover").click();
+  await expect(editor.locator("img")).toBeVisible();
+  await expect(editor.getByLabel("Name")).toHaveValue("Web Radio 2");
+  await editor.getByRole("button", { name: "Save" }).click();
+  await expect(browser.locator("img")).toBeVisible();
+  await expect(page.getByTestId("music-player-bar").locator("img")).toBeVisible();
   await expect(page.getByTestId("music-player-title")).toHaveText(
     "Web Radio 2",
   );
