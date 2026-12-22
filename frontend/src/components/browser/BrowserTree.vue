@@ -17,21 +17,25 @@
         size="small"
         class="ext:shrink-0"
       />
-      <cover-image
-        v-if="node.play || node.coverArt"
-        :cover-art="node.coverArt"
-        :is-station="!!node.play"
-        icon-size="xsmall"
-        class="ext:shrink-0 ext:rounded-xs"
-        :class="node.play ? 'ext:size-6' : 'ext:size-5'"
-      />
+      <span v-if="node.play || node.coverArt" class="ext:relative ext:flex ext:shrink-0">
+        <playback-icon
+          v-if="node.isCurrent"
+          class="ext:absolute ext:end-full ext:top-1/2 ext:me-2 ext:-translate-y-1/2"
+        />
+        <cover-image
+          :cover-art="node.coverArt"
+          :is-station="!!node.play"
+          icon-size="xsmall"
+          class="ext:rounded-xs"
+          :class="node.play ? 'ext:size-6' : 'ext:size-5'"
+        />
+      </span>
       <span
         v-if="node.prefix"
         class="ext:min-w-[2ch] ext:shrink-0 ext:text-end ext:text-role-on-surface-variant ext:tabular-nums"
         v-text="node.prefix"
       />
       <span class="ext:min-w-0 ext:grow ext:truncate" :title="node.label" v-text="node.label" />
-      <playback-icon v-if="node.isCurrent" class="ext:shrink-0" />
       <oc-button
         v-oc-tooltip="$gettext('Show context menu')"
         appearance="raw"
