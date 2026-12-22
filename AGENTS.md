@@ -39,7 +39,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`. Players: `https://aonsoku.localhost:9500` and `https://feishin.localhost:9500`, they need an app token.
 - App token: `docker compose exec opencloud opencloud auth-app create --user-name=admin --expiration=24h`
 - `docker compose down -v` removes the stack and its data.
-- `STACK=next` (`make docker-up STACK=next`, `make e2e STACK=next`) runs the daily build of OpenCloud instead of its last release, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`, and its packages, which the frontend builds against. The daily build still ships the last release of Web, so only this stack has what the next release of Web brings. The script names a commit of `music/web-player-base` in opencloud-eu/web: `main` with our open pull requests to Web merged. Merge a new one there and move the commit, and build that branch again on a newer `main` once a pull request is merged.
+- `STACK=next` (`make docker-up STACK=next`, `make e2e STACK=next`) runs the daily build of OpenCloud instead of its last release, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`. The daily build still ships the last release of Web, so only this stack has what the next release of Web brings. The script names a commit of `music/web-player-base` in opencloud-eu/web: `main` with our open pull requests to Web merged. Merge a new one there and move the commit, and build that branch again on a newer `main` once a pull request is merged.
 
 ## E2E tests
 
@@ -47,7 +47,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 
 They run on both stacks. Tests of what an OpenCloud Web of the last release shows are tagged `@legacy`: the stable stack runs only those, the stack `next` all others. `make e2e` picks them by `STACK`.
 
-The frontend builds against the Web that `dev/build-web.sh` names (see Frontend dev workflow), so it imports what came after the release 9.0.0 like anything else. At runtime it gets the Web of the installation, which can be older: `index.ts` looks for the progress bar extension point, the last of what the player needs, and without it the app is the connect page alone, with a note that it needs OpenCloud 9.4. That is the one check for the Web at hand, the rest of the code relies on it. It goes by the feature, not the version: Web from `main` calls itself 9.0.0 until its next release.
+The packages the frontend builds against are patched (see Frontend dev workflow), so it imports what came after the release 9.0.0 like anything else. At runtime it gets the Web of the installation, which can be older: `index.ts` looks for the progress bar extension point, the last of what the player needs, and without it the app is the connect page alone, with a note that it needs OpenCloud 9.4. That is the one check for the Web at hand, the rest of the code relies on it. It goes by the feature, not the version: Web from `main` calls itself 9.0.0 until its next release.
 
 ## opencloud-compose module
 
@@ -63,7 +63,7 @@ Test changes against a fresh clone of opencloud-compose inside `docker:dind`. Ev
 
 ## Frontend dev workflow
 
-Install with `make frontend-install`, not with `pnpm install` alone. The frontend builds against the packages of the Web commit that `dev/build-web.sh` names, not against a release on npm: the script builds `design-system`, `web-client` and `web-pkg` of that commit into `.cache/web/packages`, and `package.json`, the `overrides` in `pnpm-workspace.yaml` and the lockfile point there. The first run takes a few minutes, later ones skip the build until the commit changes. After moving it, run `make frontend-install` again and commit the lockfile with it. CI does the same: the job `web` builds the packages, `frontend` installs them.
+The frontend builds against the last release of the OpenCloud Web packages on npm. What it needs from a newer Web is added to them in `frontend/patches/` (`pnpm patch`): types, and the names of new exports, because the build only allows imports the installed package has. The patches never reach the user, the installation brings its own Web at runtime. Behavior therefore doesn't belong into them, and nothing checks them against Web except the E2E tests on the stack `next`. Once a release of Web has all of it, raise the versions and delete the patches.
 
 To see the extension in OpenCloud, run `pnpm serve` in `frontend/` and open `https://host.docker.internal:9201`. That is the [opencloud-eu/web](https://github.com/opencloud-eu/web) vite dev server, which uses the OpenCloud instance on 9200. The user usually has both running already: attach to them.
 
