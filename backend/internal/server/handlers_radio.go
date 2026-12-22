@@ -14,8 +14,8 @@ import (
 )
 
 // radioCoverArt is our extension of the API: createInternetRadioStation and
-// updateInternetRadioStation take the address of a picture as coverArtUrl, an
-// empty one removes it.
+// updateInternetRadioStation take the WebDAV link of a picture as coverArtUrl,
+// an empty one removes it.
 const radioCoverArt = "opencloudRadioCoverArt"
 
 // GetInternetRadioStations returns the radio stations of the user.
@@ -82,8 +82,12 @@ func (s *Server) saveStation(w http.ResponseWriter, r *http.Request, name, strea
 	}
 	query := r.URL.Query()
 	cover := query.Get("coverArtUrl")
-	if !isWebURL(streamURL) || homepage != nil && *homepage != "" && !isWebURL(*homepage) || cover != "" && !isWebURL(cover) {
+	if !isWebURL(streamURL) || homepage != nil && *homepage != "" && !isWebURL(*homepage) {
 		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "an address has to start with http:// or https://")
+		return
+	}
+	if cover != "" && linkedID(cover) == "" {
+		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "coverArtUrl has to be the WebDAV link of a file in OpenCloud")
 		return
 	}
 	s.answerChange(w, r, func(stations []jspf.Track) ([]jspf.Track, error) {

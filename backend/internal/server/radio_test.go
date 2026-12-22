@@ -221,7 +221,7 @@ func TestStationCovers(t *testing.T) {
 	}{
 		{func() { station.Del("coverArtUrl") }, "s$personal!picture", link},
 		{func() { station.Set("coverArtUrl", "javascript:alert(1)") }, "s$personal!picture", link},
-		{func() { station.Set("coverArtUrl", "https://example.com/logo.png") }, "", "https://example.com/logo.png"},
+		{func() { station.Set("coverArtUrl", "https://example.com/logo.png") }, "s$personal!picture", link},
 		{func() { station.Set("coverArtUrl", "") }, "", ""},
 	} {
 		test.change()
