@@ -8,6 +8,7 @@
 
 ### 📈 Enhancement
 
+- feat(backend): support the admin role [[#138](https://github.com/dschmidt/opencloud-music/pull/138)]
 - feat(web): make the extension translatable [[#134](https://github.com/dschmidt/opencloud-music/pull/134)]
 - feat(backend): filter the lists by music folder [[#130](https://github.com/dschmidt/opencloud-music/pull/130)]
 - feat: browse by folder [[#129](https://github.com/dschmidt/opencloud-music/pull/129)]
