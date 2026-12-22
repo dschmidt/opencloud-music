@@ -43,6 +43,13 @@
         "(?<depName>woodpeckerci/[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^dev/spec-diff\\.sh$/"],
+      "matchStrings": ["DYFF_VERSION=(?<currentValue>v\\S+)"],
+      "depNameTemplate": "github.com/homeport/dyff",
+      "datasourceTemplate": "go"
     }
   ],
   "packageRules": [
