@@ -20,6 +20,7 @@
 
 ### 📦️ Dependencies
 
+- chore(deps): update golangci/golangci-lint-action action to v10 [[#109](https://github.com/dschmidt/opencloud-music/pull/109)]
 - chore(deps): update pnpm to v12.30.1 [[#110](https://github.com/dschmidt/opencloud-music/pull/110)]
 - chore(deps): update traefik docker tag to v3.8.3 [[#122](https://github.com/dschmidt/opencloud-music/pull/122)]
 - chore(deps): update dependency vue-tsc to v3.4.3 [[#111](https://github.com/dschmidt/opencloud-music/pull/111)]
