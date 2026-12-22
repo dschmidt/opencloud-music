@@ -7,7 +7,7 @@
       :max="currentTrack.duration"
       step="1"
       :value="shownPosition"
-      aria-label="Seek"
+      :aria-label="$gettext('Seek')"
       :aria-valuetext="time"
       class="ext:peer ext:absolute ext:inset-x-0 ext:top-1/2 ext:z-10 ext:m-0 ext:h-5 ext:w-full ext:-translate-y-1/2 ext:cursor-pointer ext:opacity-0 ext:active:cursor-grabbing"
       data-testid="music-player-seek"

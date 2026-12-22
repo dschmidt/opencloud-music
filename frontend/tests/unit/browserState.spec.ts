@@ -13,20 +13,20 @@ const toTracks = (discs: (number | undefined)[]): Track[] =>
     duration: 100
   }))
 
-const getDividers = (discs: (number | undefined)[]) =>
-  toTrackNodes(toTracks(discs)).map(({ subdivider }) => subdivider)
+const getDiscs = (discs: (number | undefined)[]) =>
+  toTrackNodes(toTracks(discs)).map(({ disc }) => disc)
 
 describe('toTrackNodes', () => {
-  it('puts the number of the disc above its first track', () => {
-    expect(getDividers([1, 1, 2, 2])).toEqual(['Disc 1', undefined, 'Disc 2', undefined])
+  it('begins a disc with its first track', () => {
+    expect(getDiscs([1, 1, 2, 2])).toEqual([1, undefined, 2, undefined])
   })
 
   it('leaves the disc out for an album with one disc', () => {
-    expect(getDividers([1, 1])).toEqual([undefined, undefined])
-    expect(getDividers([undefined, undefined])).toEqual([undefined, undefined])
+    expect(getDiscs([1, 1])).toEqual([undefined, undefined])
+    expect(getDiscs([undefined, undefined])).toEqual([undefined, undefined])
   })
 
   it('shows a disc that is not the first one, also alone', () => {
-    expect(getDividers([2, 2])).toEqual(['Disc 2', undefined])
+    expect(getDiscs([2, 2])).toEqual([2, undefined])
   })
 })

@@ -12,8 +12,8 @@ export interface BrowserNode {
   prefix?: string
   /** shown above the node, it is the first one of that initial */
   divider?: string
-  /** shown above the node, only as wide as its text: it begins a part of the level, e.g. a disc */
-  subdivider?: string
+  /** the disc that begins with the node, its number is shown above it */
+  disc?: number
   /** what the node adds to the playlist */
   getTracks: () => Track[] | Promise<Track[]>
   children?: BrowserNode[]
@@ -28,10 +28,7 @@ export const toTrackNodes = (tracks: Track[]): BrowserNode[] => {
     id: track.id,
     label: track.title,
     prefix: track.number === undefined ? undefined : String(track.number),
-    subdivider:
-      hasDiscs && track.disc !== undefined && track.disc !== tracks[index - 1]?.disc
-        ? `Disc ${track.disc}`
-        : undefined,
+    disc: hasDiscs && track.disc !== tracks[index - 1]?.disc ? track.disc : undefined,
     getTracks: () => [track]
   }))
 }

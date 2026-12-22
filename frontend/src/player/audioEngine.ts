@@ -242,7 +242,7 @@ export function createAudioEngine({
     fail(
       deck,
       new EngineError(
-        audio.error?.message || 'The browser cannot play this file.',
+        audio.error?.message ?? '',
         mediaErrorReasons[audio.error?.code ?? 0] ?? 'other'
       )
     )

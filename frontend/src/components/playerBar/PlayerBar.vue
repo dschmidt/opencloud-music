@@ -1,7 +1,7 @@
 <template>
   <footer
     class="music-player-bar ext:shrink-0 ext:border-t ext:border-role-outline-variant ext:bg-role-surface"
-    aria-label="Player"
+    :aria-label="$gettext('Player')"
     data-testid="music-player-bar"
   >
     <seek-bar v-model:scrub-position="scrubPosition" />
@@ -13,10 +13,10 @@
 
       <div class="music-player-transport ext:flex ext:items-center ext:gap-1">
         <oc-button
-          v-oc-tooltip="'Shuffle'"
+          v-oc-tooltip="$gettext('Shuffle')"
           appearance="raw"
           class="ext:p-2"
-          aria-label="Shuffle"
+          :aria-label="$gettext('Shuffle')"
           :aria-pressed="isShuffled"
           :class="{ [pressedClass]: isShuffled }"
           @click="toggleShuffle"
@@ -61,7 +61,7 @@
           </oc-button>
           <div class="music-player-volume-inline ext:flex ext:w-24 ext:items-center">
             <oc-range
-              label="Volume"
+              :label="$gettext('Volume')"
               :min="0"
               :max="100"
               :model-value="Math.round(volume * 100)"
@@ -72,10 +72,10 @@
           </div>
           <oc-button
             id="music-player-volume-toggle"
-            v-oc-tooltip="isVolumeOpen ? '' : 'Volume'"
+            v-oc-tooltip="isVolumeOpen ? '' : $gettext('Volume')"
             appearance="raw"
             class="music-player-volume-folded ext:p-2"
-            aria-label="Volume"
+            :aria-label="$gettext('Volume')"
             data-testid="music-player-volume-toggle"
           >
             <oc-icon :name="volumeIcon" fill-type="line" size="small" />
@@ -98,7 +98,7 @@
             >
               <div class="music-player-volume-upright">
                 <oc-range
-                  label="Volume"
+                  :label="$gettext('Volume')"
                   :min="0"
                   :max="100"
                   :model-value="Math.round(volume * 100)"
@@ -142,10 +142,10 @@
           />
         </oc-button>
         <oc-button
-          v-oc-tooltip="'Current track details'"
+          v-oc-tooltip="$gettext('Current track details')"
           appearance="raw"
           class="ext:p-2"
-          aria-label="Current track details"
+          :aria-label="$gettext('Current track details')"
           :aria-pressed="showsCurrentDetails"
           data-testid="music-player-details"
           @click="toggleCurrentDetails"
@@ -163,6 +163,7 @@
 
 <script setup lang="ts">
 import { computed, ref, unref } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import { useSideBar } from '@opencloud-eu/web-pkg'
 import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { formatDuration, usePlayer } from '../../player/usePlayer'
@@ -185,11 +186,13 @@ const {
   toggleMute
 } = usePlayer()
 
-const repeatLabels = {
-  off: 'Repeat: off',
-  playlist: 'Repeat: playlist',
-  track: 'Repeat: track'
-}
+const { $gettext } = useGettext()
+
+const repeatLabels = computed(() => ({
+  off: $gettext('Repeat: off'),
+  playlist: $gettext('Repeat: playlist'),
+  track: $gettext('Repeat: track')
+}))
 const pressedClass =
   'ext:rounded-full ext:bg-role-tertiary-container ext:text-role-on-tertiary-container'
 
@@ -202,7 +205,7 @@ const time = computed(() => {
 
 const onVolumeWheel = ({ deltaY }: WheelEvent) =>
   setVolume(Math.round((unref(volume) - Math.sign(deltaY) * 0.05) * 100) / 100)
-const muteLabel = computed(() => (unref(volume) ? 'Mute' : 'Unmute'))
+const muteLabel = computed(() => (unref(volume) ? $gettext('Mute') : $gettext('Unmute')))
 // the hint of the button would lie on top of the slider it opens
 const isVolumeOpen = ref(false)
 // The fold-out opens on top of its button, so its mute button takes the place of that one and the
@@ -217,7 +220,7 @@ const volumeIcon = computed(() => {
 
 const canOpenWindow = canOpenPlayerWindow()
 const windowLabel = computed(() =>
-  unref(playerWindow) ? 'Close the player window' : 'Open the player window'
+  unref(playerWindow) ? $gettext('Close the player window') : $gettext('Open the player window')
 )
 
 const sideBarStore = useSideBar()

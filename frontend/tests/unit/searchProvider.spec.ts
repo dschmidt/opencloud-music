@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, unref } from 'vue'
 import { createLibrary, type Library } from '../../src/library/library'
 import { createFakeEngine } from './fixtures/fakeEngine'
+import { gettext } from './fixtures/gettext'
 import { createFakeService } from './fixtures/library'
 
 const push = vi.fn()
@@ -36,7 +37,7 @@ const OcButton = defineComponent({
 })
 
 const search = (text: string) =>
-  createSearchProvider(library).previewSearch.search(
+  createSearchProvider(library, gettext).previewSearch.search(
     `(name:"*${text.replaceAll('"', '""')}*" OR content:"${text}")`
   )
 
@@ -86,7 +87,7 @@ describe('search provider', () => {
     expect(hits.map(({ hit }) => hit.detail).slice(0, 3)).toEqual([
       'Artist',
       'Album · Motörhead · 1979',
-      'Track · Motörhead · Overkill'
+      'Song · Motörhead · Overkill'
     ])
   })
 
@@ -101,14 +102,16 @@ describe('search provider', () => {
     expect(getFolderId('name:"*over*" AND scope:storage$space!folder')).toBe('storage$space!folder')
     expect(getFolderId('name:"*scope:x y*"')).toBeUndefined()
 
-    await createSearchProvider(library).previewSearch.search(
+    await createSearchProvider(library, gettext).previewSearch.search(
       'name:"*over*" AND scope:storage$space!folder'
     )
     expect(service.requests).toEqual(['search3 over* storage$space!folder'])
   })
 
   it('asks nothing without a text', async () => {
-    const { values } = await createSearchProvider(library).previewSearch.search('scope:folder-id')
+    const { values } = await createSearchProvider(library, gettext).previewSearch.search(
+      'scope:folder-id'
+    )
     expect(values).toEqual([])
     expect(service.requests).toEqual([])
   })

@@ -44,6 +44,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import { useMessages, useRouter } from '@opencloud-eu/web-pkg'
 import CoverImage from '../components/CoverImage.vue'
 import { activeBrowser, collectionFilter } from '../components/browser/browserState'
@@ -58,28 +59,47 @@ interface HitAction {
   icon: string
   label: string
   /** what it tells once it is done */
-  done: string
+  done: (name: string) => string
   add: (tracks: Track[]) => Promise<unknown>
 }
 
+const { $gettext } = useGettext()
 const hit = computed(() => searchResult.data as Hit)
 const router = useRouter()
 const { showMessage, showErrorMessage } = useMessages()
 const { append, playNow, enqueue } = usePlayer()
 
-const actions: HitAction[] = [
-  { name: 'play', icon: 'play', label: 'Play', done: 'plays', add: playNow },
-  { name: 'queue', icon: 'play-list-add', label: 'Add to queue', done: 'plays next', add: enqueue },
-  { name: 'append', icon: 'add', label: 'Add to playlist', done: 'is in the playlist', add: append }
-]
+const actions = computed((): HitAction[] => [
+  {
+    name: 'play',
+    icon: 'play',
+    label: $gettext('Play'),
+    done: (name) => $gettext('%{name} plays', { name }),
+    add: playNow
+  },
+  {
+    name: 'queue',
+    icon: 'play-list-add',
+    label: $gettext('Add to queue'),
+    done: (name) => $gettext('%{name} plays next', { name }),
+    add: enqueue
+  },
+  {
+    name: 'append',
+    icon: 'add',
+    label: $gettext('Add to playlist'),
+    done: (name) => $gettext('%{name} is in the playlist', { name }),
+    add: append
+  }
+])
 
 async function add({ add: addTracks, done }: HitAction) {
   try {
     await addTracks(await hit.value.getTracks())
-    showMessage({ title: `${hit.value.name} ${done}` })
+    showMessage({ title: done(hit.value.name) })
   } catch (reason) {
     showErrorMessage({
-      title: `${hit.value.name} could not be added to the playlist`,
+      title: $gettext('%{name} could not be added to the playlist', { name: hit.value.name }),
       errors: [reason instanceof Error ? reason : new Error(String(reason))]
     })
   }

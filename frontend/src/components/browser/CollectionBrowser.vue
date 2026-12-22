@@ -4,8 +4,8 @@
       <input
         v-model="collectionFilter"
         type="search"
-        placeholder="Filter"
-        aria-label="Filter the collection"
+        :placeholder="$gettext('Filter')"
+        :aria-label="$gettext('Filter the collection')"
         class="ext:w-full ext:rounded-lg ext:border ext:border-role-outline-variant ext:bg-role-surface ext:px-2.5 ext:py-1.5 ext:text-sm ext:text-role-on-surface"
         data-testid="music-collection-filter"
       />
@@ -24,14 +24,21 @@
         v-else
         :key="treeKey"
         v-model:expanded="expanded"
-        label="Collection"
+        :label="$gettext('Collection')"
         :nodes="nodes"
       />
       <p
         v-if="found?.isCut"
         class="ext:m-0 ext:px-2 ext:pt-2 ext:text-sm ext:text-role-on-surface-variant"
         data-testid="music-collection-cut"
-        v-text="`Showing the first ${found.count} tracks that match.`"
+        v-text="
+          $ngettext(
+            'Showing the first track that matches.',
+            'Showing the first %{count} tracks that match.',
+            found.count,
+            { count: found.count }
+          )
+        "
       />
     </div>
   </div>
@@ -39,6 +46,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, unref, watch } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import type { Album, Artist, Track } from '../../library/types'
 import { useLibrary } from '../../library/useLibrary'
 import BrowserTree from './BrowserTree.vue'
@@ -51,6 +59,7 @@ import {
   type BrowserNode
 } from './browserState'
 
+const { $gettext, $ngettext } = useGettext()
 const library = useLibrary()
 const loadError = ref<string>()
 const searchError = ref<string>()
@@ -64,7 +73,7 @@ onMounted(async () => {
     collectionIndexes.value = await library.getArtistIndexes()
     loadError.value = undefined
   } catch (reason) {
-    loadError.value = `The collection could not be loaded: ${getMessage(reason)}`
+    loadError.value = getMessage(reason)
   }
 })
 
@@ -120,7 +129,7 @@ watch(
         }
       } catch (reason) {
         if (!signal.aborted) {
-          searchError.value = `The search failed: ${getMessage(reason)}`
+          searchError.value = getMessage(reason)
         }
       }
     }, 250)
@@ -174,7 +183,7 @@ const found = computed(() => {
         }
         return {
           id: albumNodeId,
-          label: album || 'Unknown album',
+          label: album || $gettext('Unknown album'),
           coverArt: albumId,
           prefix: toPrefix(year),
           getTracks: () => albumTracks,
@@ -192,7 +201,9 @@ const found = computed(() => {
   })
   // what is left has no artist the collection lists, e.g. because the song names none
   for (const [key, tracks] of tracksByArtist) {
-    nodes.push(toFoundArtistNode(`unlisted/${key}`, tracks[0].artist || 'Unknown artist', tracks))
+    nodes.push(
+      toFoundArtistNode(`unlisted/${key}`, tracks[0].artist || $gettext('Unknown artist'), tracks)
+    )
   }
 
   return { nodes, expanded, isCut: result.isCut, count: result.tracks.length }
@@ -217,18 +228,23 @@ const expanded = computed({
 
 const message = computed(() => {
   const result = unref(found)
-  if (unref(loadError) || unref(searchError)) {
-    return unref(loadError) ?? unref(searchError)
+  const loadReason = unref(loadError)
+  if (loadReason !== undefined) {
+    return $gettext('The collection could not be loaded: %{reason}', { reason: loadReason })
+  }
+  const searchReason = unref(searchError)
+  if (searchReason !== undefined) {
+    return $gettext('The search failed: %{reason}', { reason: searchReason })
   }
   if (result) {
-    return result.nodes.length ? undefined : 'Nothing matches the filter.'
+    return result.nodes.length ? undefined : $gettext('Nothing matches the filter.')
   }
   if (!unref(collectionIndexes)) {
-    return 'Loading the collection…'
+    return $gettext('Loading the collection…')
   }
   return unref(artistNodes).length
     ? undefined
-    : 'No music yet. Songs in your OpenCloud show up here.'
+    : $gettext('No music yet. Songs in your OpenCloud show up here.')
 })
 </script>
 

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { unref } from 'vue'
+import type { AppMenuItemExtension } from '@opencloud-eu/web-pkg'
+import { createApp, unref } from 'vue'
+import translations from '../../l10n/translations.json'
+import { gettext } from './fixtures/gettext'
 
 const shared = vi.hoisted(() => ({ progressBarExtensionPoint: undefined as unknown }))
 vi.mock('../../src/player/streamUrl', () => ({ useStreamUrl: () => vi.fn() }))
@@ -19,7 +22,10 @@ const setup = async () => {
   const { default: ConnectPlayer } = await import('../../src/views/ConnectPlayer.vue')
   const { default: CurrentPlaylist } =
     await import('../../src/components/playlist/CurrentPlaylist.vue')
-  return { ...app.setup({ applicationConfig: {} }), App, ConnectPlayer, CurrentPlaylist }
+  const script = createApp({})
+    .use(gettext)
+    .runWithContext(() => app.setup({ applicationConfig: {} }))
+  return { ...script, App, ConnectPlayer, CurrentPlaylist }
 }
 
 describe('the app', () => {
@@ -61,4 +67,18 @@ describe('the app', () => {
       'app.music.mini-player'
     ])
   })
+
+  it.each([undefined, { id: 'app.runtime.progress-bar' }])(
+    'brings its translations and names itself in the language of the user',
+    async (extensionPoint) => {
+      shared.progressBarExtensionPoint = extensionPoint
+      const { extensions, translations: brought } = await setup()
+      const [menuItem] = unref(extensions) as AppMenuItemExtension[]
+
+      expect(brought).toEqual(translations)
+      expect(menuItem.label()).toBe('Music')
+      gettext.current = 'de'
+      expect(menuItem.label()).toBe('Musik')
+    }
+  )
 })
