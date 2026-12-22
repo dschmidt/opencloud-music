@@ -18,8 +18,8 @@ import (
 // GetArtists returns all artists, grouped by their first letter.
 //
 // (GET /rest/getArtists)
-func (s *Server) GetArtists(w http.ResponseWriter, r *http.Request, _ opensubsonic.GetArtistsParams) {
-	artists, err := s.artists(r.Context(), allSongs)
+func (s *Server) GetArtists(w http.ResponseWriter, r *http.Request, params opensubsonic.GetArtistsParams) {
+	artists, err := s.artists(r.Context(), songsIn(params.MusicFolderId))
 	if err != nil {
 		s.writeError(w, r, err)
 		return

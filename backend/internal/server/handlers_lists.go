@@ -23,7 +23,7 @@ const maxFiles = 10000
 //
 // (GET /rest/getAlbumList2)
 func (s *Server) GetAlbumList2(w http.ResponseWriter, r *http.Request, params opensubsonic.GetAlbumList2Params) {
-	query := allSongs
+	query := songsIn(params.MusicFolderId)
 	switch params.Type {
 	case "byGenre":
 		if params.Genre == nil || *params.Genre == "" {
@@ -113,7 +113,7 @@ func (s *Server) newestFirst(ctx context.Context, query string, albums []album, 
 //
 // (GET /rest/getRandomSongs)
 func (s *Server) GetRandomSongs(w http.ResponseWriter, r *http.Request, params opensubsonic.GetRandomSongsParams) {
-	query := allSongs
+	query := songsIn(params.MusicFolderId)
 	if params.Genre != nil && *params.Genre != "" {
 		query += " AND audio.genre:" + opencloud.Quote(*params.Genre)
 	}
@@ -177,7 +177,7 @@ func shuffle[T any](items []T) {
 // (GET /rest/getSongsByGenre)
 func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params opensubsonic.GetSongsByGenreParams) {
 	found, err := s.opencloud.Search(r.Context(), opencloud.Search{
-		Query: withArtist(allSongs + " AND audio.genre:" + opencloud.Quote(params.Genre)),
+		Query: withArtist(songsIn(params.MusicFolderId) + " AND audio.genre:" + opencloud.Quote(params.Genre)),
 		From:  countOr(0, params.Offset),
 		Size:  pageSize(params.Count),
 	})
@@ -190,14 +190,12 @@ func (s *Server) GetSongsByGenre(w http.ResponseWriter, r *http.Request, params 
 
 // Search3 returns the songs that match the query by relevance, and their
 // artists and albums. An empty query matches everything, album by album: some
-// players load the library that way. musicFolderId narrows it down to a
-// folder: besides those of getMusicFolders it takes the ID of any folder in
-// OpenCloud.
+// players load the library that way.
 //
 // (GET /rest/search3)
 func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubsonic.Search3Params) {
 	search := opencloud.Search{
-		Query:  allSongs,
+		Query:  songsIn(params.MusicFolderId),
 		From:   countOr(0, params.SongOffset),
 		SortBy: []string{"audio.artist", "audio.album", "audio.disc", "audio.track", "name"},
 	}
@@ -206,10 +204,6 @@ func (s *Server) Search3(w http.ResponseWriter, r *http.Request, params opensubs
 		search.Query += " AND (content:" + quoted + " OR audio.title:" + quoted +
 			" OR audio.artist:" + quoted + " OR audio.album:" + quoted + ")"
 		search.SortBy = nil
-	}
-
-	if folder := musicFolder(params.MusicFolderId); folder != "" {
-		search.Query += " AND scope:" + opencloud.Quote(folder)
 	}
 
 	artistCount, albumCount := countOr(20, params.ArtistCount), countOr(20, params.AlbumCount)

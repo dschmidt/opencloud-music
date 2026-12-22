@@ -94,33 +94,46 @@ func TestSearch3Offsets(t *testing.T) {
 	}
 }
 
-func TestSearch3Folder(t *testing.T) {
-	for params, want := range map[string]string{
-		"":                         "",
-		"&musicFolderId=":          "",
-		"&musicFolderId=1":         "",
-		"&musicFolderId=a$b!c":     ` AND scope:"a$b!c"`,
-		"&musicFolderId=x%22+OR+y": ` AND scope:"x"" OR y"`,
-	} {
-		var queries []string
-		router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
-			var body struct {
-				Requests []struct{ Query struct{ QueryString string } }
-			}
-			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-				t.Error(err)
-			}
-			queries = append(queries, body.Requests[0].Query.QueryString)
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{}]}]}`))
-		})
-		search3(t, router, params)
-		if len(queries) != 2 {
-			t.Fatalf("%s: got %d searches, want one for the artists and one for the songs", params, len(queries))
+func TestMusicFolder(t *testing.T) {
+	var queries []string
+	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Requests []struct{ Query struct{ QueryString string } }
 		}
-		for _, query := range queries {
-			if got := strings.Count(query, " AND scope:"); want == "" && got != 0 || want != "" && (got != 1 || !strings.Contains(query, want)) {
-				t.Errorf("%s: got %q, want it to hold %q", params, query, want)
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		queries = append(queries, body.Requests[0].Query.QueryString)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"value":[{"hitsContainers":[{"aggregations":[{"field":"audio.artist","buckets":[
+			{"key":"A","@libre.graph.subAggregations":[{"field":"audio.album","buckets":[{"key":"A1"}]}]}]}]}]}]}`))
+	})
+	for list, searches := range map[string]int{
+		"getAlbumList2?type=newest":                           2,
+		"getAlbumList2?type=byGenre&genre=g":                  1,
+		"getAlbumList2?type=byYear&fromYear=1990&toYear=2000": 1,
+		"getArtists?":             1,
+		"getRandomSongs?genre=g":  2,
+		"getSongsByGenre?genre=g": 1,
+		"search3?query=x":         2,
+	} {
+		for params, scope := range map[string]string{
+			"":                         "",
+			"&musicFolderId=":          "",
+			"&musicFolderId=1":         "",
+			"&musicFolderId=a$b":       ` AND scope:"a$b"`,
+			"&musicFolderId=a$b!c":     ` AND scope:"a$b!c"`,
+			"&musicFolderId=x%22+OR+y": ` AND scope:"x"" OR y"`,
+		} {
+			queries = nil
+			router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/rest/"+list+"&f=json&u=alan&p=token"+params, nil))
+			if len(queries) != searches {
+				t.Errorf("%s%s: got %d searches, want %d", list, params, len(queries), searches)
+			}
+			for _, query := range queries {
+				if !strings.HasPrefix(query, allSongs+scope) || scope == "" && strings.Contains(query, "scope:") {
+					t.Errorf("%s%s: asks for %s", list, params, query)
+				}
 			}
 		}
 	}
