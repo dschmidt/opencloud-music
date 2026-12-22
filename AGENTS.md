@@ -103,8 +103,23 @@ For a quick visual test, put a throwaway extension with its own name and port in
 - The hints for connecting a player are at `/music/connect`. The e2e tests and `make screenshot` open that page.
 - The donation card of OpenCloud Web lies on top of the browser, which runs on beneath it to the floor of the navigation. Web knows nothing of that: the `<style>` of `LibraryBrowser.vue` lifts the bottom of the navigation out of its flow (card and version line), lets clicks through a collapsed card, and hides the version line, except for a critical update. The browser measures that bottom and ends its list with as much room, so the room changes when the card expands. All of this goes by the classes and the structure of Web's navigation: when they change, it breaks, and we fix it then. The collection sits on a card with the border of Web's cards, which the active tab merges into; `ext:-mt-3` takes back the margin of Web's empty navigation.
 - Every text of the extension goes through `$gettext`, or `$ngettext` with a number, with the English text as the message. Translate where a text is shown: a list with labels is a `computed`, and nothing keeps a translated text, so that all of it follows a change of the language. OpenCloud Web runs `setup` in `index.ts` before it loads the translations, so `$gettext` there only marks a text (the title of a route), or runs later, inside a function (the label of the app menu). Web merges the translations of all apps into one dictionary per language: the same message in another app shares its translation, and ours can change theirs. So a message that Web uses with another meaning gets other words: `Track` is the track number in the Files app, a search hit says `Song`.
-- `frontend/l10n/translations.json` holds the translations. The `.po` files are not in git, as in OpenCloud Web. After a change to a text run `make l10n-read` (needs the gettext tools): it collects the texts from the code into `frontend/l10n/locale/<language>/app.po` and fills in the translations from `translations.json`. Translate what is new there, run `make l10n-write` and commit `translations.json`. Until Transifex brings the translations ([#70](https://github.com/dschmidt/opencloud-music/issues/70)), `gettext.restore.js` does that filling in. A new language also goes into `frontend/gettext.config.js`. German says "Sie", as OpenCloud Web does. In the unit tests `tests/unit/fixtures/gettext.ts` brings the real translations: set `gettext.current` to test another language.
 - Take router and store helpers from web-pkg (`useRoute`, `useRouter`, `useSideBar`): the extension has `vue-router` and `pinia` only through it.
+
+## Translations
+
+`frontend/l10n/translations.json` holds the translations of the web extension and is the only file of them in git, as in OpenCloud Web. After adding or changing a text:
+
+1. `make l10n-read` collects the texts from the code into `frontend/l10n/locale/<language>/app.po` and fills in the translations from `translations.json`. It needs the gettext tools (`msgmerge`).
+2. Translate what is still empty in the `.po` files. A changed text can come with a guess from its old translation, marked `fuzzy`: correct it and remove the mark, otherwise step 3 leaves it out. German says "Sie", as OpenCloud Web does.
+3. `make l10n-write` compiles the `.po` files into `translations.json`. Commit that file.
+
+A text without a translation shows up in English.
+
+For a new language, add it to `locales` in `frontend/gettext.config.js` first.
+
+This is preliminary, until a translation service brings the translations ([#70](https://github.com/dschmidt/opencloud-music/issues/70)), as Transifex does for Web. Then step 2 and `frontend/gettext.restore.js`, which fills in the translations in step 1, go away.
+
+In the unit tests `tests/unit/fixtures/gettext.ts` brings the real translations: set `gettext.current` to test another language.
 
 ## Releases
 
