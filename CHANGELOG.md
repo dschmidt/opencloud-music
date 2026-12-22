@@ -6,6 +6,11 @@
 
 @dschmidt
 
+### 📚 Documentation
+
+- docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
+- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
+
 ### 📈 Enhancement
 
 - feat(backend): filter the lists by music folder [[#130](https://github.com/dschmidt/opencloud-music/pull/130)]
@@ -15,10 +20,6 @@
 - feat: implement web player [[#116](https://github.com/dschmidt/opencloud-music/pull/116)]
 - Search in any folder [[#114](https://github.com/dschmidt/opencloud-music/pull/114)]
 - Add infrastructure to build a frontend for OpenCloud 9.4 [[#113](https://github.com/dschmidt/opencloud-music/pull/113)]
-
-### 📚 Documentation
-
-- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
 
 ### 🐛 Bug Fixes
 
