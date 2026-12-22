@@ -27,6 +27,7 @@
 
 ### 📦️ Dependencies
 
+- chore(deps): update https://github.com/opensubsonic/open-subsonic-api digest to 916f080 [[#123](https://github.com/dschmidt/opencloud-music/pull/123)]
 - chore(deps): update frontend core to v3.5.48 [[#124](https://github.com/dschmidt/opencloud-music/pull/124)]
 - chore(deps): update golangci/golangci-lint-action action to v10 [[#109](https://github.com/dschmidt/opencloud-music/pull/109)]
 - chore(deps): update pnpm to v12.30.1 [[#110](https://github.com/dschmidt/opencloud-music/pull/110)]
