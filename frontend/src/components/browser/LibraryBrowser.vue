@@ -20,16 +20,16 @@
           :key="tab.id"
           type="button"
           role="tab"
-          :aria-selected="tab.id === activeBrowser"
+          :aria-selected="tab.id === activeTab"
           aria-controls="music-browser-panel"
           class="ext:flex ext:cursor-pointer ext:flex-col-reverse ext:items-center ext:gap-2 ext:border-y ext:border-s ext:px-0 ext:py-3 ext:text-sm"
           :class="
-            tab.id === activeBrowser
+            tab.id === activeTab
               ? 'ext:relative ext:z-10 ext:-me-px ext:rounded-s-xl ext:border-role-surface-container-highest ext:bg-role-surface-container ext:font-semibold ext:text-role-on-surface'
               : 'ext:rounded-lg ext:border-transparent ext:bg-transparent ext:text-role-on-surface-variant ext:hover:bg-role-surface-container-highest'
           "
           :data-testid="`music-browser-tab-${tab.id}`"
-          @click="activeBrowser = tab.id"
+          @click="activeTab = tab.id"
         >
           <oc-icon :name="tab.icon" fill-type="line" size="small" />
           <span class="ext:rotate-180 ext:[writing-mode:vertical-rl]" v-text="tab.label" />
@@ -49,7 +49,7 @@
     <div
       id="music-browser-panel"
       role="tabpanel"
-      :aria-labelledby="`music-browser-tab-${activeBrowser}`"
+      :aria-labelledby="`music-browser-tab-${activeTab}`"
       class="ext:me-2 ext:flex ext:min-w-0 ext:grow ext:flex-col ext:overflow-hidden ext:rounded-e-xl ext:rounded-es-xl ext:border ext:border-role-surface-container-highest ext:bg-role-surface-container ext:ps-1 ext:pt-2"
     >
       <h2
@@ -57,7 +57,8 @@
         data-testid="music-browser-title"
         v-text="activeLabel"
       />
-      <collection-browser v-show="activeBrowser === 'collection'" />
+      <collection-browser v-show="activeTab === 'collection'" />
+      <radio-browser v-if="activeTab === 'radio'" />
     </div>
   </div>
 </template>
@@ -68,14 +69,16 @@ import { useGettext } from 'vue3-gettext'
 import { useRoute } from '@opencloud-eu/web-pkg'
 import { provideNavScrollArea } from '../../compat'
 import CollectionBrowser from './CollectionBrowser.vue'
-import { activeBrowser, type BrowserId } from './browserState'
+import RadioBrowser from './RadioBrowser.vue'
+import { activeTab, type TabId } from './browserState'
 
 const { $gettext } = useGettext()
-const tabs = computed((): { id: BrowserId; label: string; icon: string }[] => [
-  { id: 'collection', label: $gettext('Collection'), icon: 'album' }
+const tabs = computed((): { id: TabId; label: string; icon: string }[] => [
+  { id: 'collection', label: $gettext('Collection'), icon: 'album' },
+  { id: 'radio', label: $gettext('Radio'), icon: 'broadcast' }
 ])
 
-const activeLabel = computed(() => unref(tabs).find(({ id }) => id === unref(activeBrowser))?.label)
+const activeLabel = computed(() => unref(tabs).find(({ id }) => id === unref(activeTab))?.label)
 
 const route = useRoute()
 
@@ -134,5 +137,28 @@ const pageLink = computed(() =>
   > :last-child
   > :last-child:not(:has(.oc-support-card, .version-check-critical)) {
   display: none;
+}
+/* a scrollbar without arrow buttons, so it runs into the corner of the card */
+.music-browser-list::-webkit-scrollbar {
+  width: 8px;
+}
+.music-browser-list::-webkit-scrollbar-button {
+  display: none;
+}
+.music-browser-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.music-browser-list::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--oc-role-outline-variant) padding-box;
+}
+.music-browser-list::-webkit-scrollbar-thumb:hover {
+  background: var(--oc-role-outline) padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .music-browser-list {
+    scrollbar-width: thin;
+  }
 }
 </style>

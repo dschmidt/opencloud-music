@@ -17,6 +17,14 @@ export interface Album {
   coverArt?: string
 }
 
+/** an internet radio station */
+export interface Station {
+  id: string
+  name: string
+  streamUrl: string
+  homePageUrl?: string
+}
+
 export interface Track {
   id: string
   title: string
@@ -33,4 +41,6 @@ export interface Track {
   duration: number
   coverArt?: string
   contentType?: string
+  /** set when the track is the program of a station: it plays live and has no duration */
+  station?: Station
 }

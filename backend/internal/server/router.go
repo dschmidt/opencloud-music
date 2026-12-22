@@ -15,11 +15,11 @@ import (
 	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
 )
 
-// NewHandler returns the handler for all endpoints. Every answer is a Subsonic
-// envelope, players fail to parse anything else.
+// NewHandler returns the handler for all endpoints. Every answer of the API is a
+// Subsonic envelope, players fail to parse anything else.
 func NewHandler(client *opencloud.Client, logger log.Logger, options Options) http.Handler {
 	r := chi.NewRouter()
-	r.Use(secureHeaders, formToQuery, shortenPath, auth.Middleware, requireCredentials, allowEmptySearch)
+	r.Use(secureHeaders, serveRadioPage, formToQuery, shortenPath, auth.Middleware, requireCredentials, allowEmptySearch)
 	opensubsonic.HandlerWithOptions(&Server{opencloud: client, logger: logger, options: options}, opensubsonic.ChiServerOptions{
 		BaseRouter: r,
 		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
@@ -42,6 +42,22 @@ func secureHeaders(next http.Handler) http.Handler {
 		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; frame-ancestors 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		next.ServeHTTP(w, r)
+	})
+}
+
+// serveRadioPage answers with the empty page that OpenCloud Web puts its audio element
+// for radio stations into. The Content-Security-Policy of OpenCloud Web only allows
+// media of its own origin, and the one of this page applies to what plays in it.
+func serveRadioPage(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/music/radio" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; media-src https:; frame-ancestors 'self'")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		_, _ = w.Write([]byte("<!doctype html><title>OpenCloud Music Radio</title>"))
 	})
 }
 

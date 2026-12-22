@@ -41,7 +41,8 @@
           data-testid="music-playlist-play"
           @click.stop="playEntry(item)"
         >
-          <oc-icon :name="getStateIcon(item)" size="small" />
+          <playback-icon v-if="isCurrent(item)" />
+          <oc-icon v-else name="play" size="small" />
         </oc-button>
       </template>
       <template #title="{ item }">
@@ -174,6 +175,7 @@ import {
   type PlaylistSorting
 } from '../../player/usePlayer'
 import { usePlaylistSelection } from './playlistSelection'
+import PlaybackIcon from '../PlaybackIcon.vue'
 
 const {
   playlist,
@@ -258,13 +260,6 @@ function isCurrent(entry: PlaylistEntry) {
 const isRepeated = (entry: PlaylistEntry) => unref(repeatMode) === 'track' && isCurrent(entry)
 
 const getQueuePosition = ({ id }: PlaylistEntry) => unref(queue).indexOf(id) + 1
-
-function getStateIcon(entry: PlaylistEntry) {
-  if (!isCurrent(entry)) {
-    return 'play'
-  }
-  return unref(isPlaying) ? 'volume-up' : 'pause'
-}
 
 function onSort(sorted: { sortBy: string; sortDir: string }) {
   sort(sorted as PlaylistSorting)

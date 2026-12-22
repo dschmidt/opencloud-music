@@ -7,7 +7,9 @@ title: Internet radio
 # Internet radio
 
 Add a station in your player with its name and the address of its stream. A
-homepage is optional.
+homepage is optional. In the Music app of OpenCloud Web, the "Radio" tab on the
+left holds your stations: double-click one to play it. Your playlist stays as it
+is, double-click a track to go back to it.
 
 Your stations are yours alone. Other Subsonic servers have one list for everybody,
 which only admins can change. In OpenCloud every user has their own list, and all
@@ -16,8 +18,8 @@ of your players show the same one. It is in your personal space, in the file
 
 ## Change or delete a station
 
-Feishin shows the buttons for this only to admins of OpenCloud. Without them, use
-another player, for example Aonsoku. Changing a station in Feishin also removes
+In the Music app, right-click the station. Feishin shows the buttons for this only to admins of OpenCloud. Without them, use
+the Music app or another player, for example Aonsoku. Changing a station in Feishin also removes
 its homepage.
 
 ## A station doesn't play

@@ -4,7 +4,7 @@ import { unref } from 'vue'
 import { connectMediaSession } from '../../src/player/mediaSession'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import { createFakeEngine } from './fixtures/fakeEngine'
-import { getAlbumTracks } from './fixtures/library'
+import { bob, getAlbumTracks } from './fixtures/library'
 
 connectEngine(createFakeEngine)
 vi.stubGlobal(
@@ -32,7 +32,7 @@ connectMediaSession({ session: session as unknown as MediaSession, getCoverUrl }
 
 const overkill = await getAlbumTracks('al-overkill')
 const [aceOfSpades] = await getAlbumTracks('al-ace-of-spades')
-const { currentTrack, isPlaying, position, append, clear, seek } = usePlayer()
+const { currentTrack, isPlaying, position, append, clear, stop, tuneIn, seek } = usePlayer()
 
 const act = async (action: MediaSessionAction, details: object = {}) => {
   handlers[action]?.({ action, ...details })
@@ -42,6 +42,7 @@ const act = async (action: MediaSessionAction, details: object = {}) => {
 describe('media session', () => {
   beforeEach(async () => {
     vi.useFakeTimers()
+    await stop()
     await clear()
     await append(overkill)
     await flushPromises()
@@ -116,5 +117,12 @@ describe('media session', () => {
 
     await act('seekto', { seekTime: 30 })
     expect(unref(position)).toBe(30)
+  })
+
+  it('tells no position for a station', async () => {
+    await tuneIn(bob)
+    await flushPromises()
+    expect(session.metadata).toMatchObject({ title: 'Radio BOB' })
+    expect(session.setPositionState).toHaveBeenLastCalledWith()
   })
 })

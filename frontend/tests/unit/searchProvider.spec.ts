@@ -17,7 +17,7 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
 let library: Library
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
 
-import { activeBrowser, collectionFilter } from '../../src/components/browser/browserState'
+import { activeTab, collectionFilter } from '../../src/components/browser/browserState'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import SearchHit from '../../src/search/SearchHit.vue'
 import {
@@ -169,7 +169,7 @@ describe('search provider', () => {
     const hit = await mountHit('Overkill', 'album:al-overkill')
     await hit.get('[data-testid="music-search-hit-show"]').trigger('click')
     expect(collectionFilter.value).toBe('Overkill')
-    expect(activeBrowser.value).toBe('collection')
+    expect(activeTab.value).toBe('collection')
     expect(push).toHaveBeenCalledWith({ name: 'music-index' })
   })
 })

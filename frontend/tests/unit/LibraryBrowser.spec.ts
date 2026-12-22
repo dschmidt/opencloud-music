@@ -12,6 +12,7 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
   useRoute: () => route,
   useMessages: () => ({ showErrorMessage }),
   createVirtualCursorElement: ({ clientX, clientY }: MouseEvent) => ({ clientX, clientY }),
+  useModals: () => ({ dispatchModal: vi.fn() }),
   ContextActionMenu
 }))
 
@@ -21,7 +22,7 @@ vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
 
 import LibraryBrowser from '../../src/components/browser/LibraryBrowser.vue'
 import {
-  activeBrowser,
+  activeTab,
   collectionFilter,
   collectionIndexes,
   expandedCollection,
@@ -128,15 +129,37 @@ describe('LibraryBrowser', () => {
     library = createLibrary(service.http)
     showErrorMessage.mockClear()
     route.value = { name: 'music-index' }
-    activeBrowser.value = 'collection'
+    activeTab.value = 'collection'
     collectionFilter.value = ''
     collectionIndexes.value = undefined
     expandedCollection.value = []
+    await usePlayer().stop()
     await usePlayer().clear()
   })
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('switches to the radio stations and keeps the collection', async () => {
+    const wrapper = await mountBrowser()
+    expect(service.requests).toEqual(['getArtists'])
+    await wrapper.find('[data-testid="music-browser-tab-radio"]').trigger('click')
+    await settle()
+    expect(service.requests).toEqual(['getArtists', 'getInternetRadioStations'])
+    expect(wrapper.find('[data-testid="music-browser-title"]').text()).toBe('Radio')
+    const [collection, radio] = wrapper.findAllComponents(OcTree)
+    expect(getLabels(collection.props('data') as BrowserNode[])).toHaveLength(3)
+
+    const [bob] = radio.props('data') as BrowserNode[]
+    radio.props('itemProps')?.(bob).onDblclick(eventOn('span'))
+    await settle()
+    expect(unref(usePlayer().currentTrack)?.title).toBe('Radio BOB')
+    expect(getPlaylistTitles()).toEqual([])
+    const [playing, other] = radio.props('data') as BrowserNode[]
+    expect(radio.props('itemProps')?.(playing)).toMatchObject({ 'aria-current': 'true' })
+    expect(radio.props('itemProps')?.(other)['aria-current']).toBeUndefined()
+    expect(radio.props('itemProps')?.(other).draggable).toBeUndefined()
   })
 
   describe('collection', () => {

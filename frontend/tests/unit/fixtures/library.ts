@@ -1,4 +1,5 @@
-import { createSubsonic, type Http } from '../../../src/library/subsonic'
+import { createSubsonic, toStationTrack, type Http } from '../../../src/library/subsonic'
+import type { Station } from '../../../src/library/types'
 
 type Song = [title: string, duration: number]
 
@@ -115,6 +116,18 @@ const toLargeArtist = (songCount: number): FixtureArtist => ({
   ]
 })
 
+const fixedStations: Station[] = [
+  { id: 'st-wacken', name: 'Wacken Radio', streamUrl: 'https://wacken.test/live' },
+  {
+    id: 'st-bob',
+    name: 'Radio BOB',
+    streamUrl: 'http://bob.test/live',
+    homePageUrl: 'https://bob.test'
+  }
+]
+
+export const [wacken, bob] = fixedStations.map(toStationTrack)
+
 const ok = (answer: object) => ({ data: { 'subsonic-response': { status: 'ok', ...answer } } })
 const failed = (message: string) => ({
   data: { 'subsonic-response': { status: 'failed', error: { code: 70, message } } }
@@ -125,6 +138,7 @@ const failed = (message: string) => ({
  * endpoints that answer with an error. `largeAlbum` adds an artist with that many songs.
  */
 export function createFakeService({ isEmpty = false, largeAlbum = 0 } = {}) {
+  let stations: Station[] = isEmpty ? [] : [...fixedStations]
   const requests: string[] = []
   const failing = new Set<string>()
   const artists = largeAlbum ? [...fixedArtists, toLargeArtist(largeAlbum)] : fixedArtists
@@ -200,6 +214,22 @@ export function createFakeService({ isEmpty = false, largeAlbum = 0 } = {}) {
           ? { data: new Blob(['picture'], { type: 'image/jpeg' }) }
           : { data: new Blob(['{}'], { type: 'application/json' }) }
       }
+      case 'getInternetRadioStations':
+        return ok({ internetRadioStations: { internetRadioStation: stations } })
+      case 'createInternetRadioStation':
+      case 'updateInternetRadioStation': {
+        const station = {
+          id: id || `st-${stations.length + 1}`,
+          name: String(params.name),
+          streamUrl: String(params.streamUrl),
+          homePageUrl: String(params.homepageUrl) || undefined
+        }
+        stations = [...stations.filter((other) => other.id !== station.id), station]
+        return ok({})
+      }
+      case 'deleteInternetRadioStation':
+        stations = stations.filter((station) => station.id !== id)
+        return ok({})
       default:
         return failed(`${endpoint} is not supported`)
     }

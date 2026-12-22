@@ -12,7 +12,7 @@
     </div>
     <!-- positioned, so it takes the clicks where it runs beneath the boxes of the navigation -->
     <div
-      class="music-collection-list ext:relative ext:min-h-0 ext:grow ext:overflow-y-auto ext:px-1 ext:pb-(--music-browser-overlap)"
+      class="music-browser-list ext:relative ext:min-h-0 ext:grow ext:overflow-y-auto ext:px-1 ext:pb-(--music-browser-overlap)"
     >
       <p
         v-if="message"
@@ -247,29 +247,3 @@ const message = computed(() => {
     : $gettext('No music yet. Songs in your OpenCloud show up here.')
 })
 </script>
-
-<style>
-/* a scrollbar without arrow buttons, so it runs into the corner of the card */
-.music-collection-list::-webkit-scrollbar {
-  width: 8px;
-}
-.music-collection-list::-webkit-scrollbar-button {
-  display: none;
-}
-.music-collection-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-.music-collection-list::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 4px;
-  background: var(--oc-role-outline-variant) padding-box;
-}
-.music-collection-list::-webkit-scrollbar-thumb:hover {
-  background: var(--oc-role-outline) padding-box;
-}
-@supports not selector(::-webkit-scrollbar) {
-  .music-collection-list {
-    scrollbar-width: thin;
-  }
-}
-</style>

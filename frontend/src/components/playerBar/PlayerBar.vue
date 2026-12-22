@@ -200,7 +200,12 @@ const scrubPosition = ref<number | null>(null)
 const shownPosition = computed(() => unref(scrubPosition) ?? unref(position))
 const time = computed(() => {
   const track = unref(currentTrack)
-  return track ? `${formatDuration(unref(shownPosition))} / ${formatDuration(track.duration)}` : ''
+  if (!track) {
+    return ''
+  }
+  return track.station
+    ? $gettext('Live')
+    : `${formatDuration(unref(shownPosition))} / ${formatDuration(track.duration)}`
 })
 
 const onVolumeWheel = ({ deltaY }: WheelEvent) =>

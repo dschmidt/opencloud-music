@@ -4,7 +4,7 @@
     v-else
     class="ext:flex ext:items-center ext:justify-center ext:bg-role-surface-container-high ext:text-role-on-surface-variant"
   >
-    <oc-icon name="music-2" fill-type="line" :size="iconSize" />
+    <oc-icon :name="isStation ? 'broadcast' : 'music-2'" fill-type="line" :size="iconSize" />
   </span>
 </template>
 
@@ -15,12 +15,14 @@ import { useLibrary } from '../library/useLibrary'
 const {
   coverArt = undefined,
   size = 96,
+  isStation = false,
   iconSize = 'small'
 } = defineProps<{
   coverArt?: string
   /** the edge of the picture to ask for, in pixels */
   size?: number
   iconSize?: string
+  isStation?: boolean
 }>()
 
 const library = useLibrary()

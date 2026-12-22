@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { unref } from 'vue'
 import { createFakeEngine } from './fixtures/fakeEngine'
-import { getAlbumTracks } from './fixtures/library'
+import { bob, getAlbumTracks } from './fixtures/library'
 import { ContextActionMenu, OcDrop } from './fixtures/table'
 
 vi.mock('@opencloud-eu/web-pkg', () => ({ ContextActionMenu }))
@@ -13,8 +13,18 @@ import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 connectEngine(createFakeEngine)
 
 const overkill = await getAlbumTracks('al-overkill')
-const { playlist, queue, stopAfterId, currentTrack, isPlaying, append, clear, toggleQueued } =
-  usePlayer()
+const {
+  playlist,
+  queue,
+  stopAfterId,
+  currentTrack,
+  isPlaying,
+  append,
+  clear,
+  stop,
+  tuneIn,
+  toggleQueued
+} = usePlayer()
 
 const showHint = (el: HTMLElement, { value }: { value: string }) => {
   el.dataset.hint = value
@@ -57,6 +67,17 @@ describe('TransportButtons', () => {
   afterEach(async () => {
     await clear()
     vi.useRealTimers()
+  })
+
+  it('offers nothing about the playlist while a station plays', async () => {
+    await tuneIn(bob)
+    const wrapper = mountButtons()
+    for (const label of ['Previous track', 'Next track']) {
+      expect(wrapper.find(`[aria-label="${label}"]`).attributes()).toHaveProperty('disabled')
+    }
+    await hold(wrapper)
+    expect(getActions(wrapper)).toEqual(['Stop now'])
+    await stop()
   })
 
   it('toggles between play and pause with a click', async () => {
