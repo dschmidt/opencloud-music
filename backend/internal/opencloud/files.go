@@ -8,10 +8,17 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"time"
 )
 
 // MaxFileSize is the most that a file can have to be read or written as a whole.
 const MaxFileSize = 5 << 20
+
+// After a write OpenCloud processes a file and refuses to read it until it is done.
+const (
+	processingRetry   = 100 * time.Millisecond
+	processingTimeout = 5 * time.Second
+)
 
 // davPath is where WebDAV has a file or folder: by its resource ID, or by names
 // below that of a space or folder.
@@ -24,9 +31,17 @@ func davPath(id string, names ...string) string {
 }
 
 // ReadFile returns the content of a file and its ETag. Names lead to one
-// below the folder with the ID.
+// below the folder with the ID. It waits for a file that OpenCloud still processes.
 func (c *Client) ReadFile(ctx context.Context, id string, names ...string) (content []byte, etag string, err error) {
 	resp, err := c.do(ctx, http.MethodGet, davPath(id, names...), http.Header{}, nil)
+	for start := time.Now(); errors.Is(err, ErrProcessing) && time.Since(start) < processingTimeout; {
+		select {
+		case <-ctx.Done():
+			return nil, "", ctx.Err()
+		case <-time.After(processingRetry):
+		}
+		resp, err = c.do(ctx, http.MethodGet, davPath(id, names...), http.Header{}, nil)
+	}
 	if err != nil {
 		return nil, "", err
 	}

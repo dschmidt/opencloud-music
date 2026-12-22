@@ -22,6 +22,9 @@ type fakeSpace struct {
 	content string
 	version int
 	folders []string
+	// processing is how many reads get refused after a write.
+	processing int
+	refuse     int
 	// beforeWrite runs in front of a write.
 	beforeWrite func()
 }
@@ -36,6 +39,9 @@ func (f *fakeSpace) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusCreated)
 	case r.URL.Path != stationsPath, r.Method != http.MethodPut && f.version == 0:
 		w.WriteHeader(http.StatusNotFound)
+	case r.Method != http.MethodPut && f.refuse > 0:
+		f.refuse--
+		w.WriteHeader(http.StatusTooEarly)
 	case r.Method != http.MethodPut:
 		w.Header().Set("ETag", etag)
 		_, _ = io.WriteString(w, f.content)
@@ -52,6 +58,7 @@ func (f *fakeSpace) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		content, _ := io.ReadAll(r.Body)
 		f.content = string(content)
 		f.version++
+		f.refuse = f.processing
 		w.WriteHeader(http.StatusCreated)
 	}
 }
@@ -114,6 +121,18 @@ func TestRadioStations(t *testing.T) {
 	radio(t, cloud, "delete", url.Values{"id": {stations[0].Id}})
 	if got := rows(t, cloud); !slices.Equal(got, []string{"Two https://two.example.com "}) {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestStationsWaitForOpenCloudToProcessTheFile(t *testing.T) {
+	cloud := &fakeSpace{processing: 2}
+	for range 2 {
+		if code, _ := radio(t, cloud, "create", url.Values{"name": {"One"}, "streamUrl": {"http://one.example.com"}}); code != -1 {
+			t.Fatalf("create: got error %d", code)
+		}
+	}
+	if got := rows(t, cloud); len(got) != 2 {
+		t.Errorf("got %v", got)
 	}
 }
 

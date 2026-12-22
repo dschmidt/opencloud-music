@@ -31,6 +31,8 @@ var (
 	// ErrConflict is returned when a file changed in the meantime, or its name is
 	// taken.
 	ErrConflict = errors.New("opencloud: conflict")
+	// ErrProcessing is returned for a file that OpenCloud still processes after a write.
+	ErrProcessing = errors.New("opencloud: file is still being processed")
 )
 
 // Client sends requests to one OpenCloud.
@@ -224,6 +226,8 @@ func (c *Client) do(ctx context.Context, method, path string, header http.Header
 		return nil, ErrNotFound
 	case http.StatusMethodNotAllowed, http.StatusConflict, http.StatusPreconditionFailed:
 		return nil, ErrConflict
+	case http.StatusTooEarly:
+		return nil, ErrProcessing
 	}
 	return nil, fmt.Errorf("opencloud: %s %s: %s", method, path, resp.Status)
 }
