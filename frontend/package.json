@@ -12,7 +12,7 @@
     "lint": "eslint 'src/**/*.{js,ts,vue}' --color",
     "format:check": "prettier . --check",
     "format:write": "prettier . --write",
-    "l10n:read": "vue-gettext-extract --config gettext.config.js",
+    "l10n:read": "vue-gettext-extract --config gettext.config.js && node gettext.restore.js",
     "l10n:write": "vue-gettext-compile --config gettext.config.js",
     "test:unit": "NODE_OPTIONS=--unhandled-rejections=throw vitest"
   },
@@ -30,6 +30,7 @@
     "@vue/test-utils": "2.6.0",
     "eslint": "10.17.0",
     "happy-dom": "21.0.4",
+    "pofile": "1.1.4",
     "prettier": "3.10.3",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",

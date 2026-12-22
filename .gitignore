@@ -13,6 +13,7 @@
 /frontend/dist/
 /frontend/.vite/
 /frontend/.__mf__temp/
+/frontend/l10n/locale/
 /frontend/l10n/template.pot
 
 # Docs build: scratch clones + synthesized Docusaurus site.

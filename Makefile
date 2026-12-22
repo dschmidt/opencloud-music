@@ -26,7 +26,7 @@ frontend-typecheck:
 frontend-test-unit:
 	cd frontend && pnpm test:unit --watch=false
 
-# Collects the texts of the web extension and adds them to frontend/l10n/locale. Needs gettext.
+# Collects the texts of the web extension in frontend/l10n/locale, with their translations. Needs gettext.
 l10n-read:
 	cd frontend && pnpm l10n:read
 
