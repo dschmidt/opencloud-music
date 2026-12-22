@@ -65,9 +65,13 @@ func encodeElement(enc *xml.Encoder, name string, value any) error {
 		return err
 	}
 	names := slices.Sorted(maps.Keys(children))
-	// The schema wants the artists of a search result first.
+	// The schema wants the artists of a search result first, and the songs beside
+	// an index last.
 	if i := slices.Index(names, "artist"); i > 0 {
 		names = slices.Insert(slices.Delete(names, i, i+1), 0, "artist")
+	}
+	if i := slices.Index(names, "child"); i >= 0 {
+		names = append(slices.Delete(names, i, i+1), "child")
 	}
 	for _, key := range names {
 		for _, entry := range children[key] {

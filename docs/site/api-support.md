@@ -11,7 +11,8 @@ Answers are XML, or JSON with `f=json`, as in the Subsonic specification.
 
 | Area | Endpoints |
 |---|---|
-| Browsing | `getMusicFolders`, `getArtists`, `getArtist`, `getAlbum`, `getSong`, `getGenres` |
+| Browsing by tags | `getArtists`, `getArtist`, `getAlbum`, `getSong`, `getGenres` |
+| Browsing by folder | `getMusicFolders`, `getIndexes`, `getMusicDirectory` |
 | Lists | `getAlbumList2`, `getRandomSongs`, `getSongsByGenre` |
 | Search | `search3` |
 | Streaming | `stream` and `download`, with HTTP `Range` support for seeking |
@@ -22,13 +23,38 @@ Answers are XML, or JSON with `f=json`, as in the Subsonic specification.
 `alphabeticalByName`, `alphabeticalByArtist`, `byGenre` and `byYear`. The lists
 `frequent`, `highest` and `starred` are always empty.
 
-`getMusicFolders` lists one folder, which stands for everything the user can
-see. `search3` takes more for `musicFolderId` than that list has: the ID of any
-folder in OpenCloud, and then finds only the songs below it, with their artists
-and albums. The other endpoints ignore `musicFolderId`.
+`search3` takes the ID of any folder in OpenCloud for `musicFolderId`, and then
+finds only the songs below it, with their artists and albums. The other lists
+ignore `musicFolderId`.
 
 Every endpoint also takes its parameters by POST (extension `formPost`), which
 keeps the app token out of the URL.
+
+## Browsing by folder
+
+The music folders are the personal space and the project spaces of the user.
+Received shares are not among them.
+
+- Folders are listed even if there are no songs in them. Hidden folders are not.
+- A file is only listed if it is an audio file with an artist, as everywhere
+  else.
+- A folder with many thousands of files can answer with an error, because
+  OpenCloud limits the size of a listing to 10 MB. Raise
+  `OC_GRPC_MAX_RECEIVED_MESSAGE_SIZE` in OpenCloud to open it anyway.
+
+## Differences from the specification
+
+- **The ID of a music folder is a string.** It is the ID of the space, where the
+  specification has an integer. Players that insist on a number cannot offer a
+  choice of music folders. We
+  [proposed a string](https://github.com/opensubsonic/opensubsonic.github.io/discussions/322)
+  for the specification.
+- **`getIndexes` without `musicFolderId` lists the spaces**, not the folders in
+  all of them. `getMusicDirectory` takes the ID of a space like that of a folder,
+  so players get one more level. The music folder ID `1`, which stood for all
+  spaces in former versions, does the same.
+- **`getIndexes` ignores `ifModifiedSince`** and always answers with the full
+  list.
 
 ## Stubbed
 

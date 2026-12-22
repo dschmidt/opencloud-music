@@ -18,8 +18,10 @@ output-options:
     - getChatMessages
     - getCoverArt
     - getGenres
+    - getIndexes
     - getInternetRadioStations
     - getLicense
+    - getMusicDirectory
     - getMusicFolders
     - getNewestPodcasts
     - getNowPlaying

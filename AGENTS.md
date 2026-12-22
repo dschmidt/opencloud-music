@@ -9,6 +9,8 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 | Subsonic | OpenCloud |
 |---|---|
 | Browsing, lists, `search3` | `POST /graph/v1beta1/search/query` (KQL + aggregations) |
+| `getMusicFolders` | `GET /graph/v1.0/me/drives` |
+| `getIndexes`, `getMusicDirectory` | `GET /graph/v1.0/drives/<space>/items/<folder>/children` |
 | `tokenInfo`, `getUser` | `GET /graph/v1.0/me` |
 | `stream`, `download` | WebDAV GET on `/dav/spaces/<song ID>` |
 | `getCoverArt` | Preview of the song, or of one representative track for `ar-…` / `al-…` IDs |

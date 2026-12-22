@@ -42,6 +42,23 @@ test('lists every song of an album without track numbers', async ({ request }) =
   expect(album.song.map((song) => song.title)).toEqual(['No Cover', 'Also Bare'])
 })
 
+test('browses from the spaces down to a song', async ({ request }) => {
+  const { musicFolders } = await subsonic(request, 'getMusicFolders')
+  const space = musicFolders.musicFolder.find(({ name }) => name === 'Admin')
+  const { indexes } = await subsonic(request, 'getIndexes', { musicFolderId: space.id })
+  const folder = indexes.index.flatMap(({ artist }) => artist).find(({ name }) => name === 'Music')
+  const { directory } = await subsonic(request, 'getMusicDirectory', { id: folder.id })
+  const titles = directory.child.map((child) => child.title)
+  expect(titles).toContain('First Tone')
+  expect(titles).not.toContain('Voice Memo')
+
+  const all = await subsonic(request, 'getIndexes')
+  expect(all.indexes.index.flatMap(({ artist }) => artist)).toContainEqual(space)
+  const root = await subsonic(request, 'getMusicDirectory', { id: space.id })
+  expect(root.directory.name).toBe('Admin')
+  expect(root.directory.child).toContainEqual(expect.objectContaining({ id: folder.id, isDir: true }))
+})
+
 test('finds a song', async ({ request }) => {
   const { searchResult3 } = await subsonic(request, 'search3', { query: 'Second' })
   expect(searchResult3.song.map((song) => song.title)).toEqual(['Second Tone'])
@@ -197,7 +214,14 @@ test('answers in XML that fits the Subsonic schema', async ({ request }) => {
   const schema = await request.get(
     'https://raw.githubusercontent.com/airsonic/airsonic/5ccca059d5cfe3dd19734c27861b434ea21b43d8/subsonic-rest-api/src/main/resources/subsonic-rest-api.xsd'
   )
+  // Ours is the ID of a space, see docs/site/api-support.md
+  const adapted = (await schema.text()).replace(
+    /(<xs:complexType name="MusicFolder">\s*<xs:attribute name="id" type=")xs:int"/,
+    '$1xs:string"'
+  )
   const { id, artistId, song } = await testAlbum(request)
+  const { musicFolders } = await subsonic(request, 'getMusicFolders')
+  const musicFolderId = musicFolders.musicFolder[0].id
   const endpoints: [string, Record<string, string>?][] = [
     ['getAlbum', { id }],
     ['getAlbumList2', { type: 'newest' }],
@@ -206,8 +230,10 @@ test('answers in XML that fits the Subsonic schema', async ({ request }) => {
     ['getBookmarks'],
     ['getChatMessages'],
     ['getGenres'],
+    ['getIndexes', { musicFolderId }],
     ['getInternetRadioStations'],
     ['getLicense'],
+    ['getMusicDirectory', { id: musicFolderId }],
     ['getMusicFolders'],
     ['getNewestPodcasts'],
     ['getNowPlaying'],
@@ -231,6 +257,6 @@ test('answers in XML that fits the Subsonic schema', async ({ request }) => {
       return { fileName: endpoint, contents }
     })
   )
-  expect((await validateXML({ xml, schema: await schema.text() })).errors).toEqual([])
+  expect((await validateXML({ xml, schema: adapted })).errors).toEqual([])
   expect(xml.find(({ fileName }) => fileName === 'search3')!.contents).toContain('title="First Tone"')
 })
