@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
@@ -59,12 +60,71 @@ func (c *Client) Username(ctx context.Context) (string, error) {
 // GetDriveItem returns the file with the given resource ID, which looks like
 // `<storage>$<space>!<item>`.
 func (c *Client) GetDriveItem(ctx context.Context, id string) (*libregraph.DriveItem, error) {
-	drive, _, ok := strings.Cut(id, "!")
-	if !ok || drive == "" {
+	if !strings.Contains(id, "!") {
 		return nil, ErrNotFound
 	}
+	return c.item(ctx, id)
+}
+
+// GetFolder returns the folder with the given resource ID. The ID of a space
+// stands for its root.
+func (c *Client) GetFolder(ctx context.Context, id string) (*libregraph.DriveItem, error) {
+	item, err := c.item(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if item.Folder == nil && item.Root == nil {
+		return nil, ErrNotFound
+	}
+	return item, nil
+}
+
+// Children returns the files and folders in a folder.
+func (c *Client) Children(ctx context.Context, id string) ([]libregraph.DriveItem, error) {
+	path, err := itemPath(id)
+	if err != nil {
+		return nil, err
+	}
+	var list struct{ Value []libregraph.DriveItem }
+	err = c.graph(ctx, http.MethodGet, path+"/children", nil, &list)
+	return list.Value, err
+}
+
+func (c *Client) item(ctx context.Context, id string) (*libregraph.DriveItem, error) {
+	path, err := itemPath(id)
+	if err != nil {
+		return nil, err
+	}
 	item := &libregraph.DriveItem{}
-	return item, c.graph(ctx, http.MethodGet, "/v1.0/drives/"+url.PathEscape(drive)+"/items/"+url.PathEscape(id), nil, item)
+	return item, c.graph(ctx, http.MethodGet, path, nil, item)
+}
+
+func itemPath(id string) (string, error) {
+	drive, _, _ := strings.Cut(id, "!")
+	if drive == "" || !strings.ContainsAny(id, "!$") {
+		return "", ErrNotFound
+	}
+	return "/v1.0/drives/" + url.PathEscape(drive) + "/items/" + url.PathEscape(id), nil
+}
+
+// Space is a place that holds files, like the personal space of a user.
+type Space struct {
+	ID        string
+	Name      string
+	DriveType string
+	Root      struct{ Deleted *struct{} }
+}
+
+// Spaces returns the personal space and the project spaces of the user, without
+// the disabled ones.
+func (c *Client) Spaces(ctx context.Context) ([]Space, error) {
+	var list struct{ Value []Space }
+	if err := c.graph(ctx, http.MethodGet, "/v1.0/me/drives", nil, &list); err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(list.Value, func(s Space) bool {
+		return s.DriveType != "personal" && s.DriveType != "project" || s.Root.Deleted != nil
+	}), nil
 }
 
 // ServeFile answers r with the file that has the given resource ID. It forwards

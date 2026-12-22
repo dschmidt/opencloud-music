@@ -17,6 +17,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -71,6 +72,10 @@ func run(inPath, outPath string) error {
 		return err
 	}
 
+	if err := stringMusicFolderID(schemas); err != nil {
+		return err
+	}
+
 	// Walk everything outside the two component buckets, rewriting
 	// external refs to the internal pointers we just registered.
 	newRoot := make(map[string]any, len(root))
@@ -103,6 +108,20 @@ func run(inPath, outPath string) error {
 		return err
 	}
 	return os.WriteFile(outPath, data, 0o644)
+}
+
+// stringMusicFolderID turns the ID of a music folder from an integer into a
+// string, because ours are the IDs of spaces. See
+// https://github.com/opensubsonic/opensubsonic.github.io/discussions/322
+func stringMusicFolderID(schemas map[string]any) error {
+	folder, _ := schemas["MusicFolder"].(map[string]any)
+	properties, _ := folder["properties"].(map[string]any)
+	id, ok := properties["id"].(map[string]any)
+	if !ok {
+		return errors.New("the schema MusicFolder has no id")
+	}
+	id["type"] = "string"
+	return nil
 }
 
 type bundler struct {
