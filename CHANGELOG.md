@@ -6,6 +6,10 @@
 
 @dschmidt
 
+### 📚 Documentation
+
+- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
+
 ### 📈 Enhancement
 
 - feat: add a mini player [[#120](https://github.com/dschmidt/opencloud-music/pull/120)]
