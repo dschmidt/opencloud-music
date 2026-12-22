@@ -1,7 +1,7 @@
 import { ref, shallowRef } from 'vue'
 import type { ArtistIndex, Station, Track } from '../../library/types'
 
-export type TabId = 'collection' | 'radio'
+export type TabId = 'collection' | 'radio' | 'visualization'
 
 export interface BrowserNode {
   id: string

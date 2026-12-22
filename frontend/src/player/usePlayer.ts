@@ -26,7 +26,7 @@ const engineState = shallowRef<EngineState>({
   isPlaying: false,
   position: { seconds: 0, at: 0, rate: 0 },
   volume: 1,
-  capabilities: { seek: false, gapless: false, volume: 'slider' }
+  capabilities: { seek: false, signal: false, gapless: false, volume: 'slider' }
 })
 /** the clock the position follows between the snapshots of the engine, it runs while the time passes */
 const now = ref(Date.now())

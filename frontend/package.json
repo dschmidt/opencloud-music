@@ -28,6 +28,8 @@
     "@vue/compiler-dom": "3.5.48",
     "@vue/server-renderer": "3.5.48",
     "@vue/test-utils": "2.6.0",
+    "butterchurn": "2.6.7",
+    "butterchurn-presets": "2.4.7",
     "eslint": "10.17.0",
     "happy-dom": "21.0.4",
     "pofile": "1.1.4",

@@ -148,7 +148,7 @@ describe('audio engine', () => {
       isPlaying: true,
       position: { seconds: 0, at: Date.now(), rate: 1 },
       volume: 1,
-      capabilities: { seek: true, gapless: false, volume: 'slider' }
+      capabilities: { seek: true, signal: true, gapless: false, volume: 'slider' }
     })
 
     await settle()
@@ -484,6 +484,22 @@ describe('audio engine', () => {
       await tuneIn()
       expect(errors).toHaveLength(1)
       expect(state.isPlaying).toBe(false)
+    })
+
+    it('plays in another element, without a signal, when it does not permit to listen', async () => {
+      const audio = await tuneIn()
+      expect(state.capabilities.signal).toBe(true)
+      audio.fail()
+      await settle()
+      const [plain] = getPlaying()
+      expect(plain).not.toBe(audio)
+      expect(plain.src).toBe(`https://cloud.test/${bob.id}`)
+      expect(state).toMatchObject({ isPlaying: true, capabilities: { signal: false } })
+      expect(errors).toEqual([])
+
+      await engine.load(first, { autoplay: true })
+      await settle()
+      expect(state.capabilities.signal).toBe(true)
     })
 
     it('plays it with the volume of the player', async () => {
