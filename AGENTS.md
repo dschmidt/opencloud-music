@@ -37,6 +37,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - `backend/Makefile` targets (`build`, `test`, `lint`) all depend on `generate`, so you normally don't invoke `generate` directly.
 - `backend/internal/opensubsonic/oapi-codegen.yaml` lists the supported endpoints. Add a new one there first, then implement its method.
 - Handlers implement the generated `ServerInterface`. Route wiring lives in `backend/internal/server/router.go`.
+- `backend/go.mod` pins `github.com/opencloud-eu/opencloud` to the commit of a release. Go cannot use the release tags, because the module path lacks the major version, and Renovate leaves the module alone. Raise it by hand: `go get github.com/opencloud-eu/opencloud@<commit of the release>`, then `go mod tidy`.
 - `internal/opencloud/` is the only code that talks to OpenCloud: search, `/me` and single files over the Graph API, file contents and covers over WebDAV.
 - `internal/server/library.go` gets artists and albums with one nested aggregation (artist, album, `sum(duration)`), so that a library of any size needs one request.
 - `internal/debug/` starts the debug server of every OpenCloud service (`/healthz`, `/readyz`, `/metrics`, pprof) on `MUSIC_DEBUG_ADDR`. The `health` command asks it.
