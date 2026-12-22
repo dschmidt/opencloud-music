@@ -10,6 +10,7 @@ import (
 
 	libregraph "github.com/opencloud-eu/libre-graph-api-go"
 
+	"github.com/dschmidt/opencloud-music/internal/opencloud"
 	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
 )
 
@@ -23,6 +24,16 @@ func musicFolder(id *string) string {
 		return ""
 	}
 	return *id
+}
+
+// songsIn is the KQL query for the audio files in a music folder, or in all
+// spaces without one. Besides those of getMusicFolders it takes the ID of any
+// folder in OpenCloud.
+func songsIn(id *string) string {
+	if folder := musicFolder(id); folder != "" {
+		return allSongs + " AND scope:" + opencloud.Quote(folder)
+	}
+	return allSongs
 }
 
 // GetMusicFolders returns the spaces.
