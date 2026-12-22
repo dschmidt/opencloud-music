@@ -1,6 +1,4 @@
 minimumReleaseAge: 4320
-
-overrides:
-  '@opencloud-eu/design-system': file:../.cache/web/packages/design-system.tgz
-  '@opencloud-eu/web-client': file:../.cache/web/packages/web-client.tgz
-  '@opencloud-eu/web-pkg': file:../.cache/web/packages/web-pkg.tgz
+patchedDependencies:
+  '@opencloud-eu/design-system@9.0.0': patches/@opencloud-eu__design-system@9.0.0.patch
+  '@opencloud-eu/web-pkg@9.0.0': patches/@opencloud-eu__web-pkg@9.0.0.patch

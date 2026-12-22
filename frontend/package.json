@@ -15,13 +15,13 @@
     "test:unit": "NODE_OPTIONS=--unhandled-rejections=throw vitest"
   },
   "devDependencies": {
-    "@opencloud-eu/design-system": "file:../.cache/web/packages/design-system.tgz",
+    "@opencloud-eu/design-system": "9.0.0",
     "@opencloud-eu/eslint-config": "9.0.0",
     "@opencloud-eu/extension-sdk": "9.0.0",
     "@opencloud-eu/prettier-config": "9.0.0",
     "@opencloud-eu/tsconfig": "9.0.0",
-    "@opencloud-eu/web-client": "file:../.cache/web/packages/web-client.tgz",
-    "@opencloud-eu/web-pkg": "file:../.cache/web/packages/web-pkg.tgz",
+    "@opencloud-eu/web-client": "9.0.0",
+    "@opencloud-eu/web-pkg": "9.0.0",
     "@types/node": "26.6.12",
     "@vue/compiler-dom": "3.5.47",
     "@vue/server-renderer": "3.5.47",
