@@ -57,11 +57,18 @@ Every user has their own stations. They are in the personal space, in the
 [JSPF](https://www.xspf.org/jspf) file `/.apps/music/radio/stations.jspf`. So
 everyone may change them, where the specification leaves that to admins.
 
-`createInternetRadioStation` and `updateInternetRadioStation` also take
-`coverArtUrl` (extension `opencloudRadioCoverArt`), because the specification only has the
-cover in the answer. It has to be the link of a file in OpenCloud
-(`https://cloud.example.com/dav/spaces/<file ID>`), whose ID becomes the
-`coverArt` of the station. An empty value removes the cover.
+OpenSubsonic returns the cover of a station, but has no way to set it. So
+`createInternetRadioStation` and `updateInternetRadioStation` take one more
+parameter, `coverArtUrl`. This is an extension of our own, not part of
+OpenSubsonic. `getOpenSubsonicExtensions` lists it as `opencloudRadioCoverArt`.
+
+| `coverArtUrl` | Effect |
+|---|---|
+| `https://cloud.example.com/dav/spaces/<file ID>` | Sets this picture in OpenCloud as the cover. Its file ID becomes the `coverArt` of the station. |
+| Empty | Removes the cover |
+| Missing | Keeps the cover |
+
+Any other address is an error.
 
 Players connect to the stream themselves. [Internet radio](user/radio.md) tells
 what that means for listeners.
