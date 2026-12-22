@@ -8,6 +8,7 @@
 
 ### 📈 Enhancement
 
+- feat(backend): filter the lists by music folder [[#130](https://github.com/dschmidt/opencloud-music/pull/130)]
 - feat: browse by folder [[#129](https://github.com/dschmidt/opencloud-music/pull/129)]
 - feat: add a mini player [[#120](https://github.com/dschmidt/opencloud-music/pull/120)]
 - feat: add a search provider [[#119](https://github.com/dschmidt/opencloud-music/pull/119)]
