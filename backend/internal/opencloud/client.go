@@ -57,6 +57,19 @@ func (c *Client) Username(ctx context.Context) (string, error) {
 	return user.OnPremisesSamAccountName, err
 }
 
+// Roles returns the name of the current user and the IDs of their roles.
+func (c *Client) Roles(ctx context.Context) (username string, roleIDs []string, err error) {
+	var user struct {
+		OnPremisesSamAccountName string
+		AppRoleAssignments       []struct{ AppRoleID string }
+	}
+	err = c.graph(ctx, http.MethodGet, "/v1.0/me?$expand=appRoleAssignments", nil, &user)
+	for _, assignment := range user.AppRoleAssignments {
+		roleIDs = append(roleIDs, assignment.AppRoleID)
+	}
+	return user.OnPremisesSamAccountName, roleIDs, err
+}
+
 // GetDriveItem returns the file with the given resource ID, which looks like
 // `<storage>$<space>!<item>`.
 func (c *Client) GetDriveItem(ctx context.Context, id string) (*libregraph.DriveItem, error) {

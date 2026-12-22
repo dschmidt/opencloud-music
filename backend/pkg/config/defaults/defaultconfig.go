@@ -39,6 +39,7 @@ func DefaultConfig() *config.Config {
 		OpenCloud: config.OpenCloud{
 			URL: "https://host.docker.internal:9200",
 		},
+		AdminRoleID: "71881883-1768-46bd-a24d-a356a2afdf7f",
 	}
 }
 

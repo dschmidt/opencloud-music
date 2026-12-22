@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/dschmidt/opencloud-music/internal/auth"
 	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
@@ -54,7 +55,7 @@ func (s *Server) TokenInfo(w http.ResponseWriter, r *http.Request) {
 //
 // (GET /rest/getUser)
 func (s *Server) GetUser(w http.ResponseWriter, r *http.Request, params opensubsonic.GetUserParams) {
-	username, err := s.opencloud.Username(r.Context())
+	username, roles, err := s.opencloud.Roles(r.Context())
 	if err != nil {
 		s.writeError(w, r, err)
 		return
@@ -65,6 +66,7 @@ func (s *Server) GetUser(w http.ResponseWriter, r *http.Request, params opensubs
 	}
 	opensubsonic.Write(w, r, "user", opensubsonic.User{
 		Username:     username,
+		AdminRole:    slices.Contains(roles, s.options.AdminRoleID),
 		SettingsRole: true,
 		StreamRole:   true,
 		DownloadRole: true,

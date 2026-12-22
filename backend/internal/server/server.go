@@ -14,6 +14,13 @@ import (
 type Server struct {
 	opencloud *opencloud.Client
 	logger    log.Logger
+	options   Options
+}
+
+// Options are the settings of the Subsonic API.
+type Options struct {
+	// AdminRoleID is the role in OpenCloud whose users are admins for players.
+	AdminRoleID string
 }
 
 // writeError answers with the Subsonic error for a failed call to OpenCloud.

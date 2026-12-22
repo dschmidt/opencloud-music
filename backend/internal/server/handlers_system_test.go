@@ -98,3 +98,22 @@ func TestPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminRole(t *testing.T) {
+	for roles, want := range map[string]bool{
+		`[{"appRoleId":"user-role"},{"appRoleId":"admin-role"}]`: true,
+		`[{"appRoleId":"user-role"}]`:                            false,
+		`[]`:                                                     false,
+	} {
+		router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Get("$expand") == "appRoleAssignments" {
+				_, _ = fmt.Fprintf(w, `{"onPremisesSamAccountName":"alan","appRoleAssignments":%s}`, roles)
+			}
+		})
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/rest/getUser?f=json&username=alan&u=alan&p=token", nil))
+		if !strings.Contains(rec.Body.String(), fmt.Sprintf(`"adminRole":%t`, want)) {
+			t.Errorf("%s: got %s", roles, rec.Body.String())
+		}
+	}
+}

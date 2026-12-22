@@ -44,6 +44,12 @@ Received shares are not among them.
   OpenCloud limits the size of a listing to 10 MB. Raise
   `OC_GRPC_MAX_RECEIVED_MESSAGE_SIZE` in OpenCloud to open it anyway.
 
+## Roles
+
+`getUser` sets `adminRole` for users with the admin role of OpenCloud. If yours
+has custom roles, put the ID of the right one into `MUSIC_ADMIN_ROLE_ID`. Players
+go by it to show or hide functions, what users may do is up to OpenCloud.
+
 ## Differences from the specification
 
 - **The ID of a music folder is a string.** It is the ID of the space, where the
