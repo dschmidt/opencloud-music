@@ -217,8 +217,8 @@ test('accepts parameters by POST', async ({ request }) => {
 
 test('answers unsupported endpoints and missing parameters with a Subsonic error', async ({ request }) => {
   for (const [endpoint, code] of [
-    ['getPlaylist', 70],
     ['nonsense', 70],
+    ['getPlaylist', 10],
     ['getAlbum', 10],
     ['getAlbumList2', 10]
   ] as const) {
@@ -240,6 +240,7 @@ test('answers in XML that fits the Subsonic schema', async ({ request }) => {
   const { id, artistId, song } = await testAlbum(request)
   const { musicFolders } = await subsonic(request, 'getMusicFolders')
   const musicFolderId = musicFolders.musicFolder[0].id
+  const { playlist } = await subsonic(request, 'createPlaylist', { name: 'Schema', songId: song[0].id })
   const endpoints: [string, Record<string, string>?][] = [
     ['getAlbum', { id }],
     ['getAlbumList2', { type: 'newest' }],
@@ -255,6 +256,7 @@ test('answers in XML that fits the Subsonic schema', async ({ request }) => {
     ['getMusicFolders'],
     ['getNewestPodcasts'],
     ['getNowPlaying'],
+    ['getPlaylist', { id: playlist.id }],
     ['getPlaylists'],
     ['getPodcasts'],
     ['getRandomSongs'],
@@ -268,13 +270,14 @@ test('answers in XML that fits the Subsonic schema', async ({ request }) => {
   const xml = await Promise.all(
     endpoints.map(async ([endpoint, params]) => {
       const response = await request.get(`/rest/${endpoint}`, { params: { ...credentials(), ...params } })
-      // OpenSubsonic adds these three attributes
-      const contents = (await response.text()).replace(/<subsonic-response[^>]*>/, (tag) =>
-        tag.replace(/ (openSubsonic|serverVersion|type)="[^"]*"/g, '')
-      )
+      // OpenSubsonic adds these attributes
+      const contents = (await response.text())
+        .replace(/<subsonic-response[^>]*>/, (tag) => tag.replace(/ (openSubsonic|serverVersion|type)="[^"]*"/g, ''))
+        .replace(/<playlist [^>]*>/g, (tag) => tag.replace(/ readonly="[^"]*"/, ''))
       return { fileName: endpoint, contents }
     })
   )
+  await subsonic(request, 'deletePlaylist', { id: playlist.id })
   expect((await validateXML({ xml, schema: adapted })).errors).toEqual([])
   expect(xml.find(({ fileName }) => fileName === 'search3')!.contents).toContain('title="First Tone"')
 })
