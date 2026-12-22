@@ -19,17 +19,18 @@ player.
 
 ## Where to go
 
-- **You run an OpenCloud server:** [Install](install.md) adds the music service
+- **You run an OpenCloud server:** [Install](configuration/install.md) adds the music service
   to it, with two extra files for opencloud-compose.
 - **You have an account, but no admin access:** run it
   [standalone](configuration/alternative-setups.md#standalone) on your own machine.
-- **You want to listen:** [Connect a player](connect.md) takes an app token and
+- **You want to listen:** [Connect a player](user/connect.md) takes an app token and
   your normal OpenCloud address.
-- **You want to listen in the browser:** [Add a web player](web-player.md) sets up
+- **You want to listen in the browser:** [Add a web player](configuration/web-player.md) sets up
   Aonsoku or Feishin for your server.
 
 ## Need a hand?
 
-[Troubleshooting](troubleshooting.md) helps when something doesn't work. Curious
-what your player can do? See [API support](api-support.md). And all the settings
+Troubleshooting helps when something doesn't work, for
+[players](user/troubleshooting.md) and for the
+[server](configuration/server-troubleshooting.md). Curious what your player can do? See [API support](api-support.md). And all the settings
 are listed under [Configuration](/configuration/environment-variables).

@@ -1,5 +1,6 @@
 ---
-sidebar_position: 1.2
+sidebar_position: 1
+slug: /connect
 title: Connect a player
 ---
 
@@ -9,11 +10,11 @@ Any player that speaks Subsonic or OpenSubsonic works, for example
 [Symfonium](https://symfonium.app), [play:Sub](https://michaelsapps.dk/playsubapp/),
 [Feishin](https://github.com/jeffvli/feishin) or
 [Substreamer](https://github.com/ghenry22/substreamer). The music service has to be
-[installed](install.md) on your OpenCloud, or you run it
-[standalone](configuration/alternative-setups.md#standalone), which works without
+[installed](../configuration/install.md) on your OpenCloud, or you run it
+[standalone](../configuration/alternative-setups.md#standalone), which works without
 admin access.
 
-Prefer the browser? An admin can [add a web player](web-player.md).
+Prefer the browser? An admin can [add a web player](../configuration/web-player.md).
 
 ## 1. Create an app token
 
@@ -42,6 +43,6 @@ artist, album and genre stored in the files. Files without an artist, like voice
 recordings, are left out. New uploads appear after a few seconds.
 
 Playlists, favourites, ratings and play counts are not saved yet.
-[API support](api-support.md) has the full list.
+[API support](../api-support.md) has the full list.
 
 Doesn't connect? See [Troubleshooting](troubleshooting.md).

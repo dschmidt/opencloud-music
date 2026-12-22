@@ -1,5 +1,6 @@
 ---
-sidebar_position: 1.1
+sidebar_position: 0.1
+slug: /install
 title: Install
 ---
 
@@ -9,7 +10,7 @@ Your music is already in OpenCloud, so there is nothing to import. With
 [opencloud-compose](https://github.com/opencloud-eu/opencloud-compose) you add two
 files to your setup, and your collection shows up in your player.
 
-Not using opencloud-compose? See [Alternative setups](configuration/alternative-setups.md).
+Not using opencloud-compose? See [Alternative setups](alternative-setups.md).
 
 :::info[Requires OpenCloud 9.3.0 or newer]
 
@@ -82,7 +83,7 @@ COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:search/tika.yml:thumbnails
 docker compose up -d
 ```
 
-That's it. Your collection is ready, now [connect a player](connect.md) or
+That's it. Your collection is ready, now [connect a player](../user/connect.md) or
 [add a web player](web-player.md) to listen in the browser.
 
 OpenCloud also has a **Music** app in its menu now. It tells you whether the
