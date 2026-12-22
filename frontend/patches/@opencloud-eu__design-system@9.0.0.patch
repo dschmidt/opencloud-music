@@ -1,0 +1,16 @@
+diff --git a/dist/src/components/OcDrop/OcDrop.vue.d.ts b/dist/src/components/OcDrop/OcDrop.vue.d.ts
+index b212c6f0a62aecc7701e99b6ef81ff63b4c42601..9026b7ccb82ff7e8219dfe84bc964223f512752f 100644
+--- a/dist/src/components/OcDrop/OcDrop.vue.d.ts
++++ b/dist/src/components/OcDrop/OcDrop.vue.d.ts
+@@ -85,9 +85,10 @@ export interface Slots {
+ }
+ type __VLS_Slots = Slots;
+ declare const __VLS_base: import("vue").DefineComponent<Props, {
+-    show: ({ anchorElement, noFocus }?: {
++    show: ({ anchorElement, noFocus, move }?: {
+         anchorElement?: HTMLElement | VirtualElement;
+         noFocus?: boolean;
++        move?: boolean;
+     }) => Promise<void>;
+     hide: ({ includeAncestors }?: {
+         includeAncestors?: boolean;
