@@ -6,6 +6,10 @@
 
 @dschmidt
 
+### ✅ Tests
+
+- test(web): stop the clock in the media session tests [[#133](https://github.com/dschmidt/opencloud-music/pull/133)]
+
 ### 📚 Documentation
 
 - docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
@@ -27,6 +31,7 @@
 
 ### 📦️ Dependencies
 
+- fix(deps): update github.com/opencloud-eu/libre-graph-api-go digest to 2edcb30 [[#26](https://github.com/dschmidt/opencloud-music/pull/26)]
 - chore(deps): update https://github.com/opensubsonic/open-subsonic-api digest to 916f080 [[#123](https://github.com/dschmidt/opencloud-music/pull/123)]
 - chore(deps): update frontend core to v3.5.48 [[#124](https://github.com/dschmidt/opencloud-music/pull/124)]
 - chore(deps): update golangci/golangci-lint-action action to v10 [[#109](https://github.com/dschmidt/opencloud-music/pull/109)]
