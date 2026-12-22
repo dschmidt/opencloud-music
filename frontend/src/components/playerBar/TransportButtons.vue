@@ -1,5 +1,10 @@
 <template>
-  <oc-button appearance="raw" class="ext:p-2" aria-label="Previous track" @click="previous">
+  <oc-button
+    appearance="raw"
+    class="ext:p-2"
+    :aria-label="$gettext('Previous track')"
+    @click="previous"
+  >
     <oc-icon name="skip-back" />
   </oc-button>
   <oc-button
@@ -33,13 +38,14 @@
       <context-action-menu :menu-sections="menuSections" :action-options="{}" />
     </div>
   </oc-drop>
-  <oc-button appearance="raw" class="ext:p-2" aria-label="Next track" @click="next">
+  <oc-button appearance="raw" class="ext:p-2" :aria-label="$gettext('Next track')" @click="next">
     <oc-icon name="skip-forward" />
   </oc-button>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, unref, useTemplateRef } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import type { OcDrop } from '@opencloud-eu/design-system/components'
 import { ContextActionMenu, type Action, type MenuSection } from '@opencloud-eu/web-pkg'
 import { usePlayer } from '../../player/usePlayer'
@@ -63,21 +69,35 @@ const {
   toggleStopAfterQueue
 } = usePlayer()
 
+const { $gettext } = useGettext()
+
 const hasStopMenu = computed(() => stopMenu && !!unref(currentEntry))
-const toggleLabel = computed(() => (unref(isPlaying) ? 'Pause' : 'Play'))
-const toggleHint = computed(() =>
-  unref(hasStopMenu) ? `${unref(toggleLabel)}, hold to stop` : unref(toggleLabel)
-)
+const toggleLabel = computed(() => (unref(isPlaying) ? $gettext('Pause') : $gettext('Play')))
+const toggleHint = computed(() => {
+  if (!unref(hasStopMenu)) {
+    return unref(toggleLabel)
+  }
+  return unref(isPlaying) ? $gettext('Pause, hold to stop') : $gettext('Play, hold to stop')
+})
 
 const menuSections = computed<MenuSection[]>(() => {
   const current = unref(currentEntry)
   const stopsAfterTrack = !!current && current.id === unref(stopAfterId) && !unref(stopsAfterQueue)
   const items: Action[] = [
-    { name: 'stop', icon: 'stop', label: () => 'Stop now', isVisible: () => true, handler: stop },
+    {
+      name: 'stop',
+      icon: 'stop',
+      label: () => $gettext('Stop now'),
+      isVisible: () => true,
+      handler: stop
+    },
     {
       name: 'stop-after-track',
       icon: 'stop-circle',
-      label: () => (stopsAfterTrack ? 'Keep playing after this track' : 'Stop after this track'),
+      label: () =>
+        stopsAfterTrack
+          ? $gettext('Keep playing after this track')
+          : $gettext('Stop after this track'),
       isVisible: () => true,
       handler: () => current && toggleStopAfter(current.id)
     },
@@ -85,7 +105,9 @@ const menuSections = computed<MenuSection[]>(() => {
       name: 'stop-after-queue',
       icon: 'play-list-2',
       label: () =>
-        unref(stopsAfterQueue) ? 'Keep playing after the queue' : 'Stop after the queue',
+        unref(stopsAfterQueue)
+          ? $gettext('Keep playing after the queue')
+          : $gettext('Stop after the queue'),
       isVisible: () => unref(stopsAfterQueue) || unref(queue).length > 0,
       handler: toggleStopAfterQueue
     }

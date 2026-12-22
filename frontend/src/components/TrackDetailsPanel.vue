@@ -25,10 +25,12 @@
 
 <script setup lang="ts">
 import { computed, unref } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import { formatDuration } from '../player/usePlayer'
 import { usePlaylistSelection } from './playlist/playlistSelection'
 import CoverImage from './CoverImage.vue'
 
+const { $gettext, $ngettext } = useGettext()
 const { selectedEntries } = usePlaylistSelection()
 
 const track = computed(() => {
@@ -42,20 +44,21 @@ const details = computed(() => {
     return []
   }
   return [
-    ['Title', selected.title],
-    ['Artist', selected.artist],
-    ['Album', selected.album],
-    ...(selected.year === undefined ? [] : [['Year', String(selected.year)]]),
-    ['Duration', formatDuration(selected.duration)]
+    [$gettext('Title'), selected.title],
+    [$gettext('Artist'), selected.artist],
+    [$gettext('Album'), selected.album],
+    ...(selected.year === undefined ? [] : [[$gettext('Year'), String(selected.year)]]),
+    [$gettext('Duration'), formatDuration(selected.duration)]
   ]
 })
 
 const summary = computed(() => {
   const entries = unref(selectedEntries)
   if (!entries.length) {
-    return 'Select a track in the playlist to see its details.'
+    return $gettext('Select a track in the playlist to see its details.')
   }
   const duration = entries.reduce((sum, { track }) => sum + track.duration, 0)
-  return `${entries.length} tracks, ${formatDuration(duration)}`
+  const count = entries.length
+  return `${$ngettext('%{count} track', '%{count} tracks', count, { count })}, ${formatDuration(duration)}`
 })
 </script>

@@ -27,6 +27,7 @@
 
 <script setup lang="ts">
 import { computed, markRaw, unref } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import { SideBar, useSideBar, type SideBarPanel } from '@opencloud-eu/web-pkg'
 import DragGhost from './components/DragGhost.vue'
 import LogoWatermark from './components/playlist/LogoWatermark.vue'
@@ -34,10 +35,11 @@ import PlayerBar from './components/playerBar/PlayerBar.vue'
 import TrackDetailsPanel from './components/TrackDetailsPanel.vue'
 import { usePlaylistSelection } from './components/playlist/playlistSelection'
 
+const { $gettext } = useGettext()
 const sideBarStore = useSideBar()
 const { isCurrentSelected } = usePlaylistSelection()
 const detailsTitle = computed(() =>
-  unref(isCurrentSelected) ? 'Current track details' : 'Track details'
+  unref(isCurrentSelected) ? $gettext('Current track details') : $gettext('Track details')
 )
 
 const panels: SideBarPanel<unknown, unknown, unknown>[] = [

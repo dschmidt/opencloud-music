@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { nextTick, unref } from 'vue'
 import { createFakeEngine } from './fixtures/fakeEngine'
+import { gettext } from './fixtures/gettext'
 import { getAlbumTracks } from './fixtures/library'
 import { ContextActionMenu, ContextMenuQuickAction, OcDrop, OcTable } from './fixtures/table'
 
@@ -99,6 +100,17 @@ describe('CurrentPlaylist', () => {
     expect(wrapper.find('tfoot [data-testid="music-playlist-summary"]').text()).toBe(
       '3 tracks · 10:48'
     )
+  })
+
+  it('follows a change of the language', async () => {
+    const wrapper = mountPlaylist()
+    const getHeads = () => wrapper.findAll('thead th').map((head) => head.text())
+    expect(getHeads()).toContain('Artist')
+
+    gettext.current = 'de'
+    await nextTick()
+    expect(getHeads()).toContain('Interpret')
+    expect(wrapper.find('[data-testid="music-playlist-summary"]').text()).toBe('3 Titel · 10:48')
   })
 
   it('leaves album and year out while it is narrow', async () => {

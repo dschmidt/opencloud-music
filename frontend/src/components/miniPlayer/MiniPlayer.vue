@@ -18,10 +18,10 @@
   >
     <oc-button
       v-if="isCollapsed"
-      v-oc-tooltip="'Expand the player'"
+      v-oc-tooltip="$gettext('Expand the player')"
       appearance="raw"
       :class="`ext:p-1 ${boxClass}`"
-      aria-label="Expand the player"
+      :aria-label="$gettext('Expand the player')"
       data-testid="music-mini-player-expand"
       @click="isCollapsed = false"
     >
@@ -30,12 +30,12 @@
     <section
       v-else
       :class="`music-mini-player ext:max-w-lg ext:overflow-hidden ${boxClass}`"
-      aria-label="Music"
+      :aria-label="$gettext('Music')"
     >
       <seek-bar />
       <div class="ext:flex ext:items-center ext:gap-1 ext:p-2">
         <oc-button
-          v-oc-tooltip="'Open the playlist'"
+          v-oc-tooltip="$gettext('Open the playlist')"
           type="router-link"
           :to="{ name: 'music-index' }"
           appearance="raw"
@@ -48,20 +48,20 @@
         <transport-buttons />
         <oc-button
           v-if="canOpenWindow"
-          v-oc-tooltip="'Open the player window'"
+          v-oc-tooltip="$gettext('Open the player window')"
           appearance="raw"
           class="ext:p-2"
-          aria-label="Open the player window"
+          :aria-label="$gettext('Open the player window')"
           data-testid="music-mini-player-window"
           @click="togglePlayerWindow"
         >
           <oc-icon name="picture-in-picture" fill-type="line" size="small" />
         </oc-button>
         <oc-button
-          v-oc-tooltip="'Collapse the player'"
+          v-oc-tooltip="$gettext('Collapse the player')"
           appearance="raw"
           class="ext:p-2"
-          aria-label="Collapse the player"
+          :aria-label="$gettext('Collapse the player')"
           data-testid="music-mini-player-collapse"
           @click="isCollapsed = true"
         >

@@ -12,6 +12,8 @@
     "lint": "eslint 'src/**/*.{js,ts,vue}' --color",
     "format:check": "prettier . --check",
     "format:write": "prettier . --write",
+    "l10n:read": "vue-gettext-extract --config gettext.config.js",
+    "l10n:write": "vue-gettext-compile --config gettext.config.js",
     "test:unit": "NODE_OPTIONS=--unhandled-rejections=throw vitest"
   },
   "devDependencies": {
@@ -34,7 +36,8 @@
     "vite": "8.4.4",
     "vitest": "5.1.2",
     "vue": "3.5.48",
-    "vue-tsc": "3.4.3"
+    "vue-tsc": "3.4.3",
+    "vue3-gettext": "4.0.1"
   },
   "packageManager": "pnpm@12.30.1"
 }

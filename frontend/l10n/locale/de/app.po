@@ -1,0 +1,293 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Current track details"
+msgstr "Details zum aktuellen Titel"
+
+msgid "Track details"
+msgstr "Titeldetails"
+
+msgid "Show context menu"
+msgstr "Kontextmenü anzeigen"
+
+msgid "Show context menu of %{name}"
+msgstr "Kontextmenü von %{name} anzeigen"
+
+msgid "%{name} could not be loaded"
+msgstr "%{name} konnte nicht geladen werden"
+
+msgid "%{name} could not be added to the playlist"
+msgstr "%{name} konnte nicht zur Wiedergabeliste hinzugefügt werden"
+
+msgid "Replace playlist"
+msgstr "Wiedergabeliste ersetzen"
+
+msgid "Add to playlist"
+msgstr "Zur Wiedergabeliste hinzufügen"
+
+msgid "Add to queue"
+msgstr "In die Warteschlange"
+
+msgid "%{count} item"
+msgid_plural "%{count} items"
+msgstr[0] "%{count} Element"
+msgstr[1] "%{count} Elemente"
+
+msgid "Disc %{number}"
+msgstr "CD %{number}"
+
+msgid "Filter"
+msgstr "Filtern"
+
+msgid "Filter the collection"
+msgstr "Sammlung filtern"
+
+msgid "Collection"
+msgstr "Sammlung"
+
+msgid "Showing the first track that matches."
+msgid_plural "Showing the first %{count} tracks that match."
+msgstr[0] "Der erste passende Titel wird angezeigt."
+msgstr[1] "Die ersten %{count} passenden Titel werden angezeigt."
+
+msgid "Unknown album"
+msgstr "Unbekanntes Album"
+
+msgid "Unknown artist"
+msgstr "Unbekannter Interpret"
+
+msgid "The collection could not be loaded: %{reason}"
+msgstr "Die Sammlung konnte nicht geladen werden: %{reason}"
+
+msgid "The search failed: %{reason}"
+msgstr "Die Suche ist fehlgeschlagen: %{reason}"
+
+msgid "Nothing matches the filter."
+msgstr "Nichts passt zum Filter."
+
+msgid "Loading the collection…"
+msgstr "Sammlung wird geladen…"
+
+msgid "No music yet. Songs in your OpenCloud show up here."
+msgstr "Noch keine Musik. Lieder in Ihrer OpenCloud erscheinen hier."
+
+msgid "Browsers"
+msgstr "Navigation"
+
+msgid "Back to the playlist"
+msgstr "Zurück zur Wiedergabeliste"
+
+msgid "Connect a player"
+msgstr "Player verbinden"
+
+msgid "%{name} and %{count} more"
+msgid_plural "%{name} and %{count} more"
+msgstr[0] "%{name} und %{count} weiteres"
+msgstr[1] "%{name} und %{count} weitere"
+
+msgid "%{count} track from %{album}"
+msgid_plural "%{count} tracks from %{album}"
+msgstr[0] "%{count} Titel aus %{album}"
+msgstr[1] "%{count} Titel aus %{album}"
+
+msgid "%{count} track from %{albumCount} albums"
+msgid_plural "%{count} tracks from %{albumCount} albums"
+msgstr[0] "%{count} Titel aus %{albumCount} Alben"
+msgstr[1] "%{count} Titel aus %{albumCount} Alben"
+
+msgid "Expand the player"
+msgstr "Player ausklappen"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Open the playlist"
+msgstr "Wiedergabeliste öffnen"
+
+msgid "Open the player window"
+msgstr "Playerfenster öffnen"
+
+msgid "Collapse the player"
+msgstr "Player einklappen"
+
+msgid "Player"
+msgstr "Player"
+
+msgid "Shuffle"
+msgstr "Zufallswiedergabe"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "Repeat: off"
+msgstr "Wiederholen: aus"
+
+msgid "Repeat: playlist"
+msgstr "Wiederholen: Wiedergabeliste"
+
+msgid "Repeat: track"
+msgstr "Wiederholen: Titel"
+
+msgid "Mute"
+msgstr "Stummschalten"
+
+msgid "Unmute"
+msgstr "Stummschaltung aufheben"
+
+msgid "Close the player window"
+msgstr "Playerfenster schließen"
+
+msgid "Seek"
+msgstr "Position im Titel"
+
+msgid "Previous track"
+msgstr "Vorheriger Titel"
+
+msgid "Next track"
+msgstr "Nächster Titel"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Pause, hold to stop"
+msgstr "Pause, zum Stoppen gedrückt halten"
+
+msgid "Play, hold to stop"
+msgstr "Abspielen, zum Stoppen gedrückt halten"
+
+msgid "Stop now"
+msgstr "Jetzt stoppen"
+
+msgid "Keep playing after this track"
+msgstr "Nach diesem Titel weiterspielen"
+
+msgid "Stop after this track"
+msgstr "Nach diesem Titel stoppen"
+
+msgid "Keep playing after the queue"
+msgstr "Nach der Warteschlange weiterspielen"
+
+msgid "Stop after the queue"
+msgstr "Nach der Warteschlange stoppen"
+
+msgid "Playlist"
+msgstr "Wiedergabeliste"
+
+msgid "Playback"
+msgstr "Wiedergabe"
+
+msgid "Play %{title}"
+msgstr "%{title} abspielen"
+
+msgid "This track repeats"
+msgstr "Dieser Titel wird wiederholt"
+
+msgid "Number %{position} in the queue"
+msgstr "Nummer %{position} in der Warteschlange"
+
+msgid "Playback stops after this track"
+msgstr "Die Wiedergabe stoppt nach diesem Titel"
+
+msgid ""
+"The playlist is empty. Double-click an artist, an album or a track in the "
+"collection to add it, or drag it here."
+msgstr ""
+"Die Wiedergabeliste ist leer. Doppelklicken Sie in der Sammlung auf einen "
+"Interpreten, ein Album oder einen Titel, um ihn hinzuzufügen, oder ziehen "
+"Sie ihn hierher."
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Artist"
+msgstr "Interpret"
+
+msgid "Album"
+msgstr "Album"
+
+msgid "Year"
+msgstr "Jahr"
+
+msgid "Length"
+msgstr "Länge"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "%{count} track"
+msgid_plural "%{count} tracks"
+msgstr[0] "%{count} Titel"
+msgstr[1] "%{count} Titel"
+
+msgid "Remove from queue"
+msgstr "Aus der Warteschlange entfernen"
+
+msgid "Remove from playlist"
+msgstr "Aus der Wiedergabeliste entfernen"
+
+msgid "The tracks could not be added to the playlist"
+msgstr "Die Titel konnten nicht zur Wiedergabeliste hinzugefügt werden"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Select a track in the playlist to see its details."
+msgstr ""
+"Wählen Sie einen Titel in der Wiedergabeliste aus, um seine Details zu sehen."
+
+msgid "\"%{title}\" could not be played"
+msgstr "„%{title}“ konnte nicht abgespielt werden"
+
+msgid "The browser cannot play this file."
+msgstr "Der Browser kann diese Datei nicht abspielen."
+
+msgid "%{name} plays"
+msgstr "%{name} wird abgespielt"
+
+msgid "%{name} plays next"
+msgstr "%{name} wird als Nächstes abgespielt"
+
+msgid "%{name} is in the playlist"
+msgstr "%{name} ist in der Wiedergabeliste"
+
+msgid "Track"
+msgstr "Titel"
+
+msgid ""
+"This is the old Music App placeholder. The full app will become available "
+"when you update to OpenCloud 9.4 or newer."
+msgstr ""
+"Dies ist der alte Platzhalter der Musik-App. Die vollständige App ist "
+"verfügbar, sobald Sie auf OpenCloud 9.4 oder neuer aktualisieren."
+
+msgid "app token"
+msgstr "App-Token"
+
+msgid "Checking backend connection…"
+msgstr "Verbindung zum Backend wird geprüft…"
+
+msgid "Backend unreachable:"
+msgstr "Backend nicht erreichbar:"
+
+msgid ""
+"The Subsonic-compatible endpoint is active. Configure a Subsonic client with "
+"this server's URL and an OpenCloud %{appToken} to start streaming your "
+"library."
+msgstr ""
+"Der Subsonic-kompatible Endpunkt ist aktiv. Richten Sie einen Subsonic-"
+"Client mit der URL dieses Servers und einem OpenCloud-%{appToken} ein, um "
+"Ihre Bibliothek zu streamen."
+
+msgid "Connected to music backend as %{username}"
+msgstr "Mit dem Musik-Backend verbunden als %{username}"
+
+msgid "unexpected response shape"
+msgstr "unerwartetes Format der Antwort"

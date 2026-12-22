@@ -11,7 +11,7 @@
       <div
         role="tablist"
         aria-orientation="vertical"
-        aria-label="Browsers"
+        :aria-label="$gettext('Browsers')"
         class="ext:flex ext:flex-col ext:gap-1"
       >
         <button
@@ -64,15 +64,17 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, unref } from 'vue'
+import { useGettext } from 'vue3-gettext'
 import { useRoute } from '@opencloud-eu/web-pkg'
 import CollectionBrowser from './CollectionBrowser.vue'
 import { activeBrowser, type BrowserId } from './browserState'
 
-const tabs: { id: BrowserId; label: string; icon: string }[] = [
-  { id: 'collection', label: 'Collection', icon: 'album' }
-]
+const { $gettext } = useGettext()
+const tabs = computed((): { id: BrowserId; label: string; icon: string }[] => [
+  { id: 'collection', label: $gettext('Collection'), icon: 'album' }
+])
 
-const activeLabel = computed(() => tabs.find(({ id }) => id === unref(activeBrowser))?.label)
+const activeLabel = computed(() => unref(tabs).find(({ id }) => id === unref(activeBrowser))?.label)
 
 const route = useRoute()
 
@@ -101,8 +103,8 @@ function keepFromNavigation(event: MouseEvent) {
 }
 const pageLink = computed(() =>
   unref(route).name === 'music-connect'
-    ? { route: 'music-index', label: 'Back to the playlist', icon: 'play-list-2' }
-    : { route: 'music-connect', label: 'Connect a player', icon: 'information' }
+    ? { route: 'music-index', label: $gettext('Back to the playlist'), icon: 'play-list-2' }
+    : { route: 'music-connect', label: $gettext('Connect a player'), icon: 'information' }
 )
 </script>
 

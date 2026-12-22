@@ -6,6 +6,7 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
   useClientService: () => ({ httpAuthenticated: { get } })
 }))
 
+import { gettext } from './fixtures/gettext'
 import ConnectPlayer from '../../src/views/ConnectPlayer.vue'
 
 const mountConnectPlayer = (props = {}) =>
@@ -32,6 +33,17 @@ describe('ConnectPlayer', () => {
       name: 'account-extension',
       query: { 'extension-id': 'com.github.opencloud-eu.web.runtime.preferences-panels.app-tokens' }
     })
+  })
+
+  it('keeps the link within the sentence in another language', async () => {
+    gettext.current = 'de'
+    get.mockResolvedValueOnce({ data: { 'subsonic-response': { status: 'ok' } } })
+    const wrapper = mountConnectPlayer()
+    await flushPromises()
+    const link = wrapper.findComponent(RouterLinkStub)
+    expect(link.text()).toBe('App-Token')
+    expect(link.element.previousElementSibling?.textContent).toMatch(/einem OpenCloud-$/)
+    expect(link.element.nextElementSibling?.textContent).toMatch(/^ ein, um /)
   })
 
   it('shows the username from tokenInfo when the backend answers', async () => {

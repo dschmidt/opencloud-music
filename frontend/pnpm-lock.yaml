@@ -276,6 +276,9 @@ importers:
       vue-tsc:
         specifier: 3.4.3
         version: 3.4.3(typescript@6.0.3)
+      vue3-gettext:
+        specifier: 4.0.1
+        version: 4.0.1(vue@3.5.48(typescript@6.0.3))
 
 packages:
 

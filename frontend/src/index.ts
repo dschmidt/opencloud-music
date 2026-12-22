@@ -3,7 +3,6 @@ import {
   defineWebApplication,
   type AppMenuItemExtension,
   type ClassicApplicationScript,
-  type ApplicationInformation,
   type CustomComponentExtension,
   type Extension,
   type SearchExtension,
@@ -12,6 +11,8 @@ import {
 } from '@opencloud-eu/web-pkg'
 import { urlJoin } from '@opencloud-eu/web-client'
 import { computed, markRaw, unref } from 'vue'
+import { useGettext, type Language } from 'vue3-gettext'
+import translations from '../l10n/translations.json'
 import iconUrl from './assets/icon.svg'
 import playingIconUrl from './assets/icon-playing.svg'
 import App from './App.vue'
@@ -28,24 +29,26 @@ import { connectEngine, usePlayer } from './player/usePlayer'
 import ConnectPlayer from './views/ConnectPlayer.vue'
 import CurrentPlaylist from './components/playlist/CurrentPlaylist.vue'
 
-const appInfo = {
-  name: 'Music',
+type Gettext = Pick<Language, '$gettext'>
+
+const getAppInfo = ({ $gettext }: Gettext) => ({
+  name: $gettext('Music'),
   id: appId,
   icon: { src: iconUrl }
-} satisfies ApplicationInformation
+})
 
 const meta = { authContext: 'hybrid', hasSideBar: false }
 
-const menuItem = (icon = appInfo.icon): AppMenuItemExtension => ({
-  id: `app.${appInfo.id}.menuItem`,
+const menuItem = ({ $gettext }: Gettext, icon = { src: iconUrl }): AppMenuItemExtension => ({
+  id: `app.${appId}.menuItem`,
   type: 'appMenuItem',
-  label: () => appInfo.name,
+  label: () => $gettext('Music'),
   icon,
   priority: 50,
-  path: urlJoin(appInfo.id)
+  path: urlJoin(appId)
 })
 
-function setupPlaceholder(): ClassicApplicationScript {
+function setupPlaceholder(gettext: Gettext): ClassicApplicationScript {
   const routes = [
     {
       name: `${appId}-index`,
@@ -56,10 +59,16 @@ function setupPlaceholder(): ClassicApplicationScript {
       meta
     }
   ]
-  return { appInfo, routes, extensions: computed<Extension[]>(() => [menuItem()]) }
+  return {
+    appInfo: getAppInfo(gettext),
+    translations,
+    routes,
+    extensions: computed<Extension[]>(() => [menuItem(gettext)])
+  }
 }
 
-function setupPlayer(): ClassicApplicationScript {
+function setupPlayer(gettext: Gettext): ClassicApplicationScript {
+  const { $gettext } = gettext
   const getUrl = useStreamUrl()
   const { showErrorMessage } = useMessages()
   connectEngine(() => {
@@ -67,8 +76,8 @@ function setupPlayer(): ClassicApplicationScript {
     engine.onError(({ track }: EngineItem, error: Error) => {
       console.error(error)
       showErrorMessage({
-        title: `"${track.title}" could not be played`,
-        desc: error.message,
+        title: $gettext('"%{title}" could not be played', { title: track.title }),
+        desc: error.message || $gettext('The browser cannot play this file.'),
         errors: [error]
       })
     })
@@ -87,34 +96,34 @@ function setupPlayer(): ClassicApplicationScript {
           name: `${appId}-index`,
           path: '',
           component: CurrentPlaylist,
-          meta: { title: 'Music' }
+          meta: { title: $gettext('Music') }
         },
         {
           name: `${appId}-connect`,
           path: 'connect',
           component: ConnectPlayer,
-          meta: { title: 'Connect a player' }
+          meta: { title: $gettext('Connect a player') }
         }
       ]
     }
   ]
 
   const libraryBrowser: CustomComponentExtension = {
-    id: `app.${appInfo.id}.sidebar-nav.library-browser`,
-    extensionPointIds: [`app.${appInfo.id}.sidebar-nav.main`],
+    id: `app.${appId}.sidebar-nav.library-browser`,
+    extensionPointIds: [`app.${appId}.sidebar-nav.main`],
     type: 'customComponent',
     content: markRaw(LibraryBrowser)
   }
 
   const search: SearchExtension = {
-    id: `app.${appInfo.id}.search`,
+    id: `app.${appId}.search`,
     extensionPointIds: ['app.search.provider'],
     type: 'search',
-    searchProvider: createSearchProvider(library)
+    searchProvider: createSearchProvider(library, gettext)
   }
 
   const miniPlayer: CustomComponentExtension = {
-    id: `app.${appInfo.id}.mini-player`,
+    id: `app.${appId}.mini-player`,
     extensionPointIds: ['app.runtime.snackbars'],
     type: 'customComponent',
     content: markRaw(MiniPlayer)
@@ -122,17 +131,25 @@ function setupPlayer(): ClassicApplicationScript {
 
   const { isPlaying } = usePlayer()
   const extensions = computed<Extension[]>(() => [
-    menuItem(unref(isPlaying) ? { src: playingIconUrl } : appInfo.icon),
+    menuItem(gettext, { src: unref(isPlaying) ? playingIconUrl : iconUrl }),
     libraryBrowser,
     search,
     miniPlayer
   ])
 
-  return { appInfo: { ...appInfo, sidebarNav: { defaultWidth: 'max' } }, routes, extensions }
+  return {
+    appInfo: { ...getAppInfo(gettext), sidebarNav: { defaultWidth: 'max' } },
+    translations,
+    routes,
+    extensions
+  }
 }
 
 export default defineWebApplication({
   // the one check for what OpenCloud Web brings: the progress bar extension point came last, an
   // older Web hands over undefined for it
-  setup: () => (progressBarExtensionPoint ? setupPlayer() : setupPlaceholder())
+  setup: () => {
+    const gettext = useGettext()
+    return progressBarExtensionPoint ? setupPlayer(gettext) : setupPlaceholder(gettext)
+  }
 })
