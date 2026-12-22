@@ -6,6 +6,12 @@
 
 @dschmidt
 
+### 📚 Documentation
+
+- docs: split the site into user and admin guide [[#137](https://github.com/dschmidt/opencloud-music/pull/137)]
+- docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
+- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
+
 ### 📈 Enhancement
 
 - feat(backend): support the admin role [[#138](https://github.com/dschmidt/opencloud-music/pull/138)]
@@ -21,11 +27,6 @@
 ### ✅ Tests
 
 - test(web): stop the clock in the media session tests [[#133](https://github.com/dschmidt/opencloud-music/pull/133)]
-
-### 📚 Documentation
-
-- docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
-- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
 
 ### 🐛 Bug Fixes
 
