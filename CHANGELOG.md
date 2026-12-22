@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-21
+## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-22
 
 ### ❤️ Thanks to all contributors! ❤️
 
@@ -20,6 +20,7 @@
 
 ### 📦️ Dependencies
 
+- chore(deps): update pnpm to v12.30.1 [[#110](https://github.com/dschmidt/opencloud-music/pull/110)]
 - chore(deps): update traefik docker tag to v3.8.3 [[#122](https://github.com/dschmidt/opencloud-music/pull/122)]
 - chore(deps): update dependency vue-tsc to v3.4.3 [[#111](https://github.com/dschmidt/opencloud-music/pull/111)]
 - chore(deps): update dependency vue-tsc to v3.4.2 [[#106](https://github.com/dschmidt/opencloud-music/pull/106)]
