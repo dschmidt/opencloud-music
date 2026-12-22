@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { unref } from 'vue'
 import { connectMediaSession } from '../../src/player/mediaSession'
@@ -41,9 +41,14 @@ const act = async (action: MediaSessionAction, details: object = {}) => {
 
 describe('media session', () => {
   beforeEach(async () => {
+    vi.useFakeTimers()
     await clear()
     await append(overkill)
     await flushPromises()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('tells the browser what plays, with its cover', () => {
