@@ -130,7 +130,7 @@ The compose modules come from `main` but run the image `latest`, so they have to
 ## Where documentation goes
 
 - `README.md`: the pitch and a quick start, short enough to skim.
-- `docs/site/`: published docs, split by reader. `install.md` and `configuration/` (shown as "Advanced", next to the generated pages) are for admins, `connect.md` is for listeners who never see the server. Update `api-support.md` when an endpoint changes status. The configuration reference is generated from the Go config structs. `make docs` builds the site.
+- `docs/site/`: published docs, split by reader. `user/` ("User guide") is for listeners who never see the server, `configuration/` ("Admin guide") for whoever runs the service. The latter has that name because the docs action puts the generated pages there. The pages in both folders set a `slug`, so their address does not depend on the folder: the compose modules link to `/install` and `/web-player`. Update `api-support.md` when an endpoint changes status. The configuration reference is generated from the Go config structs. `make docs` builds the site.
 - `AGENTS.md`: architecture, internals and dev workflow.
 
 ## Tool usage

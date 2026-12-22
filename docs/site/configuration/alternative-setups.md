@@ -1,12 +1,12 @@
 ---
-sidebar_position: 0
+sidebar_position: 0.3
 slug: /advanced/alternative-setups
 title: Alternative setups
 ---
 
 # Alternative setups
 
-[Install](../install.md) covers opencloud-compose. For everything else, there are
+[Install](install.md) covers opencloud-compose. For everything else, there are
 two ways:
 
 - **[Standalone](#standalone):** you have an account on an OpenCloud. The service
@@ -43,7 +43,7 @@ docker run -d --name opencloud-music --restart unless-stopped \
 
 ### Connect your player
 
-Follow [Connect a player](../connect.md), but use the address of your own machine
+Follow [Connect a player](../user/connect.md), but use the address of your own machine
 as the server: `http://<your-machine>:9111`.
 
 Others with an account on the same OpenCloud can use your service too, each with
@@ -86,7 +86,7 @@ opencloud search index --all-spaces --force-rescan
 
 In the reverse proxy in front of OpenCloud, send `/rest/` and `/api/music/` to
 port 9111. The
-[Caddy and nginx examples](../install.md#behind-your-own-reverse-proxy) work here
+[Caddy and nginx examples](install.md#behind-your-own-reverse-proxy) work here
 as well.
 
 If there is no reverse proxy, let your players connect to the service directly, as

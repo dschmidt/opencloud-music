@@ -1,5 +1,6 @@
 ---
-sidebar_position: 1.3
+sidebar_position: 2
+slug: /troubleshooting
 title: Troubleshooting
 ---
 
@@ -10,9 +11,8 @@ with your own address.
 
 - **You see `"status":"ok"`:** the service is running and reachable.
 - **You see OpenCloud or a web page:** the request does not reach the music
-  service. Check that `custom/music.yml` and `custom/traefik/music.yml` are in
-  `COMPOSE_FILE`, or check the
-  [routes in your reverse proxy](install.md#behind-your-own-reverse-proxy).
+  service. Only an admin can change that, see
+  [Server troubleshooting](../configuration/server-troubleshooting.md).
 
 ## The player can't sign in
 
@@ -24,31 +24,13 @@ with your own address.
 
 ## The library is empty or incomplete
 
-Artists and albums come from Tika. Check that it is enabled, and index your
-existing files again:
-
-```bash
-docker compose exec opencloud opencloud search index --all-spaces --force-rescan
-```
-
 Only files with an artist in their tags are part of the library, and only those
 with an album too show up under artists and albums.
+
+If your files have both, the server may not have read them yet. An admin can
+[index them again](../configuration/server-troubleshooting.md#files-are-missing-in-the-library).
 
 ## The player rejects the certificate
 
 Some players, Substreamer in particular, don't accept self-signed certificates.
-Use a trusted one, for example from Let's Encrypt.
-
-## Looking deeper
-
-The service logs every failed request to OpenCloud:
-
-```bash
-docker compose logs music
-```
-
-To test an app token without a player:
-
-```bash
-curl -u '<user>:<app-token>' 'https://cloud.example.com/rest/getArtists?f=json'
-```
+The server needs a trusted one, for example from Let's Encrypt.

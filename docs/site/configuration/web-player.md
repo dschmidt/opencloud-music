@@ -1,5 +1,6 @@
 ---
-sidebar_position: 1.25
+sidebar_position: 0.2
+slug: /web-player
 title: Add a web player
 ---
 
@@ -7,7 +8,7 @@ title: Add a web player
 
 Want to listen right in the browser, without installing an app? Add one of these
 players as a container. It already knows your server, so everyone just signs in with
-their username and an [app token](connect.md#1-create-an-app-token).
+their username and an [app token](../user/connect.md#1-create-an-app-token).
 
 - **[Aonsoku](https://github.com/victoralvesf/aonsoku):** clean and simple, a good
   first choice.
@@ -67,7 +68,7 @@ expose a second one.
 ## With plain Docker
 
 This works on any machine, also next to the
-[standalone](configuration/alternative-setups.md#standalone) service.
+[standalone](alternative-setups.md#standalone) service.
 
 Aonsoku, on `http://<your-machine>:8080`:
 
