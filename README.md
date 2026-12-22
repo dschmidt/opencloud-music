@@ -62,12 +62,12 @@ COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:search/tika.yml:custom/mus
 
 Press play. 🎶
 
-**Prefer the browser?** [Add a web player](docs/site/web-player.md). [Aonsoku](https://github.com/victoralvesf/aonsoku) and [Feishin](https://github.com/jeffvli/feishin) are ready to use with opencloud-compose, too.
+**Prefer the browser?** [Add a web player](docs/site/configuration/web-player.md). [Aonsoku](https://github.com/victoralvesf/aonsoku) and [Feishin](https://github.com/jeffvli/feishin) are ready to use with opencloud-compose, too.
 
 **Not the admin of your OpenCloud?** [Run it standalone](docs/site/configuration/alternative-setups.md#standalone) on your own machine, an account is all you need.
 
 > [!NOTE]
-> OpenCloud reads your audio tags through Tika (`search/tika.yml`). If you only enable it now, [index your files once](docs/site/install.md#2-enable-it).
+> OpenCloud reads your audio tags through Tika (`search/tika.yml`). If you only enable it now, [index your files once](docs/site/configuration/install.md#2-enable-it).
 
 ## How it works
 
