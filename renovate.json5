@@ -60,6 +60,13 @@
       "enabled": false
     },
     {
+      // Go cannot use the release tags of OpenCloud, so every commit on main would
+      // be an update. We pin the commit of a release and raise it by hand.
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["github.com/opencloud-eu/opencloud"],
+      "enabled": false
+    },
+    {
       // vue-tsc needs the JavaScript compiler that TypeScript 7 no longer ships
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<7"
