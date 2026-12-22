@@ -34,7 +34,10 @@ func (s *Server) GetLicense(w http.ResponseWriter, r *http.Request) {
 //
 // (GET /rest/getOpenSubsonicExtensions)
 func (s *Server) GetOpenSubsonicExtensions(w http.ResponseWriter, r *http.Request) {
-	opensubsonic.Write(w, r, "openSubsonicExtensions", []opensubsonic.OpenSubsonicExtension{{Name: "formPost", Versions: []int{1}}})
+	opensubsonic.Write(w, r, "openSubsonicExtensions", []opensubsonic.OpenSubsonicExtension{
+		{Name: "formPost", Versions: []int{1}},
+		{Name: playlistFolderExtension, Versions: []int{1}},
+	})
 }
 
 // TokenInfo returns the name of the current user.
@@ -68,5 +71,6 @@ func (s *Server) GetUser(w http.ResponseWriter, r *http.Request, params opensubs
 		SettingsRole: true,
 		StreamRole:   true,
 		DownloadRole: true,
+		PlaylistRole: true,
 	})
 }

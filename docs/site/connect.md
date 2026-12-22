@@ -41,7 +41,8 @@ Your player shows the audio files you can access in OpenCloud, sorted by the
 artist, album and genre stored in the files. Files without an artist, like voice
 recordings, are left out. New uploads appear after a few seconds.
 
-Playlists, favourites, ratings and play counts are not saved yet.
+Playlists are saved as files in your OpenCloud, so every player has the same
+ones. Favourites, ratings and play counts are not saved yet.
 [API support](api-support.md) has the full list.
 
 Doesn't connect? See [Troubleshooting](troubleshooting.md).

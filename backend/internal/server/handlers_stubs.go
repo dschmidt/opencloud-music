@@ -29,10 +29,6 @@ func (s *Server) GetNowPlaying(w http.ResponseWriter, r *http.Request) {
 	opensubsonic.Write(w, r, "nowPlaying", opensubsonic.NowPlaying{Entry: []opensubsonic.NowPlayingEntry{}})
 }
 
-func (s *Server) GetPlaylists(w http.ResponseWriter, r *http.Request, _ opensubsonic.GetPlaylistsParams) {
-	opensubsonic.Write(w, r, "playlists", opensubsonic.Playlists{Playlist: &[]opensubsonic.Playlist{}})
-}
-
 func (s *Server) GetPodcasts(w http.ResponseWriter, r *http.Request, _ opensubsonic.GetPodcastsParams) {
 	opensubsonic.Write(w, r, "podcasts", opensubsonic.Podcasts{Channel: &[]opensubsonic.PodcastChannel{}})
 }

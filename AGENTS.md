@@ -13,12 +13,13 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 | `getIndexes`, `getMusicDirectory` | `GET /graph/v1.0/drives/<space>/items/<folder>/children` |
 | `tokenInfo`, `getUser` | `GET /graph/v1.0/me` |
 | `stream`, `download` | WebDAV GET on `/dav/spaces/<song ID>` |
+| Playlists | JSPF files: `search/query` lists them, WebDAV reads and writes them |
 | `getCoverArt` | Preview of the song, or of one representative track for `ar-…` / `al-…` IDs |
 
 - **Credentials**: HTTP Basic or `u`+`p` carry an app token (native clients), Bearer carries an OIDC token (web UI extension). Legacy `t`+`s` auth gets error 42, because verifying the hash needs the plaintext app token.
 - **User-level APIs only**: every call to OpenCloud has to work with a regular account. People run the service standalone against an OpenCloud they don't administer.
 - **Errors** always go out as a Subsonic envelope, unknown endpoints included: clients parse every response and choke on plain text.
-- **Unsupported features** (playlists, stars, scrobbling, …) answer with empty or ok envelopes from `handlers_stubs.go` and persist nothing.
+- **Unsupported features** (stars, scrobbling, …) answer with empty or ok envelopes from `handlers_stubs.go` and persist nothing.
 - **Songs** are the audio files with an artist (`withArtist` in `library.go`): a cloud also holds recordings and other audio that is no music. Lists by artist ask without the condition: they drop the rest anyway, and it takes time.
 - **`internal/opensubsonic`** holds what the API specifies (generated types, envelope, error codes), **`internal/server`** our implementation. They are separate, because the auth middleware writes Subsonic errors too.
 - **Routing**: whatever sits in front of OpenCloud sends `/rest/` (players) and `/api/music/` (web extension) to the service. Players get `/rest/` at the domain root because many of them drop a base path. `deployments/opencloud-compose/traefik/music.yml` does this with Traefik labels, which keeps OpenCloud's single `proxy.yaml` untouched.
@@ -40,6 +41,8 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - `backend/go.mod` pins `github.com/opencloud-eu/opencloud` to the commit of a release. Go cannot use the release tags, because the module path lacks the major version, and Renovate leaves the module alone. Raise it by hand: `go get github.com/opencloud-eu/opencloud@<commit of the release>`, then `go mod tidy`.
 - `internal/opencloud/` is the only code that talks to OpenCloud: search, `/me` and single files over the Graph API, file contents and covers over WebDAV.
 - `internal/server/library.go` gets artists and albums with one nested aggregation (artist, album, `sum(duration)`), so that a library of any size needs one request.
+- `internal/jspf/` reads and writes playlists in [JSPF](https://www.xspf.org/jspf) and keeps the fields it doesn't know. `internal/m3u/` converts M3U files to it, for reading only. Neither knows anything of OpenCloud.
+- `internal/server/playlists.go` finds and reads playlists and resolves their entries to songs: by the file ID in a WebDAV link, which is all we write, or by the relative path in files of others. `playlists_edit.go` changes them. The name is the `title` in the file, because several playlists may have the same one, and the file name follows it. Only the list searches, everything else goes to the file by its ID, because the index is about a second behind. New playlists don't go to `.space`, because OpenCloud leaves that folder out of every search. Players reload the list right after a change, so `awaitIndex` holds back the answer when a playlist is new or gone. OpenCloud repeats a cached answer for as long as the same search comes again within a second, so searches for playlists pass the cache (`Search.Fresh`).
 - `internal/debug/` starts the debug server of every OpenCloud service (`/healthz`, `/readyz`, `/metrics`, pprof) on `MUSIC_DEBUG_ADDR`. The `health` command asks it.
 
 ## Local stack

@@ -82,7 +82,7 @@ func TestServeFiles(t *testing.T) {
 		"malformed ID":    {"GET", "stream", "nonsense", "", "right", "", 200, `"code":70`},
 		"no cover":        {"GET", "getCoverArt", "storage$space!other", "", "right", "", 200, `"code":70`},
 		"wrong app token": {"GET", "stream", song, "", "wrong", "", 200, `"code":40`},
-		"unsupported":     {"GET", "getPlaylist", song, "", "right", "", 200, `"code":70`},
+		"unsupported":     {"GET", "getLyrics", song, "", "right", "", 200, `"code":70`},
 		"missing ID":      {"POST", "stream", "", "", "right", "", 200, `"code":10`},
 		"cover by POST":   {"POST", "getCoverArt", song, "32", "right", "", 200, "file preview=1&x=32&y=32"},
 	} {
