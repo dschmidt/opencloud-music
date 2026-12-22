@@ -19,6 +19,8 @@ type Config struct {
 
 	OpenCloud OpenCloud `yaml:"opencloud"`
 
+	AdminRoleID string `yaml:"admin_role_id" env:"MUSIC_ADMIN_ROLE_ID" desc:"The ID of the OpenCloud role whose users are admins for players. Set it if OpenCloud has custom roles. It only changes what players offer, not what users may do."`
+
 	Context context.Context `yaml:"-"`
 }
 

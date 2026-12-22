@@ -16,5 +16,5 @@ func handlerFor(t *testing.T, handle http.HandlerFunc) http.Handler {
 	t.Helper()
 	server := httptest.NewServer(handle)
 	t.Cleanup(server.Close)
-	return NewHandler(opencloud.New(server.URL, false, log.NopLogger()), log.NopLogger())
+	return NewHandler(opencloud.New(server.URL, false, log.NopLogger()), log.NopLogger(), Options{AdminRoleID: "admin-role"})
 }

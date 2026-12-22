@@ -17,10 +17,10 @@ import (
 
 // NewHandler returns the handler for all endpoints. Every answer is a Subsonic
 // envelope, players fail to parse anything else.
-func NewHandler(client *opencloud.Client, logger log.Logger) http.Handler {
+func NewHandler(client *opencloud.Client, logger log.Logger, options Options) http.Handler {
 	r := chi.NewRouter()
 	r.Use(formToQuery, shortenPath, auth.Middleware, requireCredentials, allowEmptySearch)
-	opensubsonic.HandlerWithOptions(&Server{opencloud: client, logger: logger}, opensubsonic.ChiServerOptions{
+	opensubsonic.HandlerWithOptions(&Server{opencloud: client, logger: logger, options: options}, opensubsonic.ChiServerOptions{
 		BaseRouter: r,
 		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			opensubsonic.WriteError(w, r, opensubsonic.ErrMissingParam, err.Error())

@@ -228,6 +228,10 @@ test('answers unsupported endpoints and missing parameters with a Subsonic error
   }
 })
 
+test('tells players that the user is an admin', async ({ request }) => {
+  expect((await subsonic(request, 'getUser', { username: 'admin' })).user.adminRole).toBe(true)
+})
+
 test('answers in XML that fits the Subsonic schema', async ({ request }) => {
   const schema = await request.get(
     'https://raw.githubusercontent.com/airsonic/airsonic/5ccca059d5cfe3dd19734c27861b434ea21b43d8/subsonic-rest-api/src/main/resources/subsonic-rest-api.xsd'
