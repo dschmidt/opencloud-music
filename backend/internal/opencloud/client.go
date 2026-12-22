@@ -165,8 +165,6 @@ func (c *Client) ServeFile(w http.ResponseWriter, r *http.Request, id string, qu
 		disposition = "attachment"
 	}
 	w.Header().Set("Content-Disposition", disposition)
-	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(resp.StatusCode)
 	_, _ = io.Copy(w, resp.Body)
 	return nil

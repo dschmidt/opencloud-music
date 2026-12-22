@@ -19,7 +19,7 @@ import (
 // envelope, players fail to parse anything else.
 func NewHandler(client *opencloud.Client, logger log.Logger, options Options) http.Handler {
 	r := chi.NewRouter()
-	r.Use(formToQuery, shortenPath, auth.Middleware, requireCredentials, allowEmptySearch)
+	r.Use(secureHeaders, formToQuery, shortenPath, auth.Middleware, requireCredentials, allowEmptySearch)
 	opensubsonic.HandlerWithOptions(&Server{opencloud: client, logger: logger, options: options}, opensubsonic.ChiServerOptions{
 		BaseRouter: r,
 		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
@@ -33,6 +33,16 @@ func NewHandler(client *opencloud.Client, logger log.Logger, options Options) ht
 		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "method not allowed for "+r.URL.Path)
 	})
 	return r
+}
+
+// secureHeaders keeps browsers from treating an answer as a page of OpenCloud Web, which
+// has the same origin. The requests don't pass the proxy of OpenCloud, so its headers are missing.
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; frame-ancestors 'none'")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // formToQuery turns a POST request into the GET request with the same parameters.
