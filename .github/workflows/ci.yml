@@ -462,7 +462,7 @@ jobs:
     name: App Downloads
     runs-on: ubuntu-latest
     needs: [app-linux, app-android]
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     permissions:
       actions: read
       pull-requests: write
@@ -471,6 +471,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
       SHA: ${{ github.event.pull_request.head.sha }}
+      BUILT: ${{ needs.app-linux.result == 'success' && needs.app-android.result == 'success' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -478,42 +479,57 @@ jobs:
 
       - name: Link the apps in the pull request
         run: |
-          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          apps='[
-            {"artifact": "app-linux-appimage", "icon": "🐧", "platform": "Linux", "file": "AppImage",
-             "start": "chmod +x OpenCloud*.AppImage && ./OpenCloud*.AppImage"},
-            {"artifact": "app-android-apk-aarch64", "icon": "📱", "platform": "Android phone (arm64)", "file": "APK",
-             "start": "adb install app-universal-debug.apk"},
-            {"artifact": "app-android-apk-x86_64", "icon": "🤖", "platform": "Android emulator (x86_64)", "file": "APK",
-             "start": "adb install app-universal-debug.apk"}]'
+          comment=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- app-downloads -->")) | .id' | head -1)
           run="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
-          rows=$(jq -r --argjson apps "$apps" --arg run "$run" '
-            .artifacts as $artifacts | $apps[] | . as $app
-            | ($artifacts[] | select(.name == $app.artifact)) as $artifact
-            | "| \($app.icon) | \($app.platform) | [\($app.file)](\($run)/artifacts/\($artifact.id)) | \($artifact.size_in_bytes / 1048576 | round) MB |"' "$RUNNER_TEMP/artifacts.json")
-          commands=$(jq -r --argjson apps "$apps" --arg id "$GITHUB_RUN_ID" --arg repo "$GH_REPO" '
-            [.artifacts[].name] as $names | $apps[] | select(.artifact | IN($names[]))
-            | "# \(.platform)\ncd \"$(mktemp -d)\" && gh run download \($id) -R \($repo) -n \(.artifact) && \(.start)"' "$RUNNER_TEMP/artifacts.json")
-          body="<!-- app-downloads -->
+          commit="[${SHA:0:7}]($GITHUB_SERVER_URL/$GH_REPO/commit/$SHA)"
+          if [ "$BUILT" = true ]; then
+            gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" > "$RUNNER_TEMP/artifacts.json"
+            apps='[
+              {"artifact": "app-linux-appimage", "icon": "🐧", "platform": "Linux", "file": "AppImage",
+               "start": "chmod +x OpenCloud*.AppImage && ./OpenCloud*.AppImage"},
+              {"artifact": "app-android-apk-aarch64", "icon": "📱", "platform": "Android phone (arm64)", "file": "APK",
+               "start": "adb install app-universal-debug.apk"},
+              {"artifact": "app-android-apk-x86_64", "icon": "🤖", "platform": "Android emulator (x86_64)", "file": "APK",
+               "start": "adb install app-universal-debug.apk"}]'
+            rows=$(jq -r --argjson apps "$apps" --arg run "$run" '
+              .artifacts as $artifacts | $apps[] | . as $app
+              | ($artifacts[] | select(.name == $app.artifact)) as $artifact
+              | "| \($app.icon) | \($app.platform) | [\($app.file)](\($run)/artifacts/\($artifact.id)) | \($artifact.size_in_bytes / 1048576 | round) MB |"' "$RUNNER_TEMP/artifacts.json")
+            commands=$(jq -r --argjson apps "$apps" --arg id "$GITHUB_RUN_ID" --arg repo "$GH_REPO" '
+              [.artifacts[].name] as $names | $apps[] | select(.artifact | IN($names[]))
+              | "# \(.platform)\ncd \"$(mktemp -d)\" && gh run download \($id) -R \($repo) -n \(.artifact) && \(.start)"' "$RUNNER_TEMP/artifacts.json")
+            body="<!-- app-downloads -->
+            ## 📦 Try this pull request
+
+            \`$(dev/version.sh)\` · built from $commit on $(date -u '+%Y-%m-%d %H:%M') UTC · [CI run]($run) · kept for 7 days
+
+            | | Platform | Download | Size |
+            |---|---|---|---|
+            $rows
+
+            <details>
+            <summary>From the terminal</summary>
+
+            \`\`\`sh
+            $commands
+            \`\`\`
+
+            </details>
+
+            The APKs are debug builds: a phone installs them without adb once it allows apps from unknown sources."
+          elif [ -n "$comment" ]; then
+            export WARNING="> [!WARNING]
+          > The apps of $commit did not build, see the [CI run]($run). The ones below are of an older commit."
+            body=$(gh api "repos/$GH_REPO/issues/comments/$comment" --jq .body \
+              | awk '/^> \[!WARNING\]/ { stale = 1 } stale && /^$/ { stale = 0; next } !stale' \
+              | awk 'NR == 4 { print ENVIRON["WARNING"]; print "" } { print }')
+          else
+            body="<!-- app-downloads -->
           ## 📦 Try this pull request
 
-          \`$(dev/version.sh)\` · built from [${SHA:0:7}]($GITHUB_SERVER_URL/$GH_REPO/commit/$SHA) on $(date -u '+%Y-%m-%d %H:%M') UTC · [CI run]($run) · kept for 7 days
-
-          | | Platform | Download | Size |
-          |---|---|---|---|
-          $rows
-
-          <details>
-          <summary>From the terminal</summary>
-
-          \`\`\`sh
-          $commands
-          \`\`\`
-
-          </details>
-
-          The APKs are debug builds: a phone installs them without adb once it allows apps from unknown sources."
-          comment=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- app-downloads -->")) | .id' | head -1)
+          > [!WARNING]
+          > The apps of $commit did not build, see the [CI run]($run)."
+          fi
           if [ -n "$comment" ]; then
             gh api -X PATCH "repos/$GH_REPO/issues/comments/$comment" -f body="$body" >/dev/null
           else
