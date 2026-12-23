@@ -1,5 +1,5 @@
-import { toText } from './answers'
 import type { NowPlayingProvider } from './nowPlayingProvider'
+import { toText } from './toText'
 
 /** Zeno.FM tells about every change. The stream itself is somewhere else, after a redirect. */
 export const zeno: NowPlayingProvider = {

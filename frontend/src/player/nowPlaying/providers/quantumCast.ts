@@ -1,6 +1,7 @@
-import { getJson, toText } from './answers'
+import { getJson } from './getJson'
 import type { NowPlayingProvider } from './nowPlayingProvider'
 import { pollTrack } from './pollTrack'
+import { toText } from './toText'
 
 const channelHeader = 'x-audalaxy-channelkey'
 
