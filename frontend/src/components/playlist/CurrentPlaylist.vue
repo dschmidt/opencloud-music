@@ -156,7 +156,6 @@ import { useGettext } from 'vue3-gettext'
 import {
   ContextActionMenu,
   ContextMenuQuickAction,
-  createVirtualCursorElement,
   Key,
   Modifier,
   useKeyboardActions,
@@ -166,6 +165,7 @@ import {
 } from '@opencloud-eu/web-pkg'
 import type { OcDrop } from '@opencloud-eu/design-system/components'
 import type { FieldType } from '@opencloud-eu/design-system/helpers'
+import { showAtPointer } from '../../compat'
 import { getDragged, startDrag } from '../../player/dragging'
 import {
   formatDuration,
@@ -392,7 +392,7 @@ function showMenu(entry: PlaylistEntry, event?: MouseEvent) {
     select(entry.id)
   }
   if (event) {
-    unref(pointerMenu)?.show({ anchorElement: createVirtualCursorElement(event), move: true })
+    showAtPointer(unref(pointerMenu), event)
     return
   }
   menus.get(entry.id)?.show()

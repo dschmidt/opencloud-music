@@ -6,7 +6,6 @@ import {
   type CustomComponentExtension,
   type Extension,
   type SearchExtension,
-  progressBarExtensionPoint,
   useMessages
 } from '@opencloud-eu/web-pkg'
 import { urlJoin } from '@opencloud-eu/web-client'
@@ -37,8 +36,6 @@ const getAppInfo = ({ $gettext }: Gettext) => ({
   icon: { src: iconUrl }
 })
 
-const meta = { authContext: 'hybrid', hasSideBar: false }
-
 const menuItem = ({ $gettext }: Gettext, icon = { src: iconUrl }): AppMenuItemExtension => ({
   id: `app.${appId}.menuItem`,
   type: 'appMenuItem',
@@ -47,25 +44,6 @@ const menuItem = ({ $gettext }: Gettext, icon = { src: iconUrl }): AppMenuItemEx
   priority: 50,
   path: urlJoin(appId)
 })
-
-function setupPlaceholder(gettext: Gettext): ClassicApplicationScript {
-  const routes = [
-    {
-      name: `${appId}-index`,
-      path: '/',
-      alias: '/connect',
-      component: ConnectPlayer,
-      props: { placeholder: true },
-      meta
-    }
-  ]
-  return {
-    appInfo: getAppInfo(gettext),
-    translations,
-    routes,
-    extensions: computed<Extension[]>(() => [menuItem(gettext)])
-  }
-}
 
 function setupPlayer(gettext: Gettext): ClassicApplicationScript {
   const { $gettext } = gettext
@@ -145,11 +123,4 @@ function setupPlayer(gettext: Gettext): ClassicApplicationScript {
   }
 }
 
-export default defineWebApplication({
-  // the one check for what OpenCloud Web brings: the progress bar extension point came last, an
-  // older Web hands over undefined for it
-  setup: () => {
-    const gettext = useGettext()
-    return progressBarExtensionPoint ? setupPlayer(gettext) : setupPlaceholder(gettext)
-  }
-})
+export default defineWebApplication({ setup: () => setupPlayer(useGettext()) })

@@ -60,12 +60,12 @@ import { computed, ref, shallowRef, unref, useTemplateRef } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import {
   ContextActionMenu,
-  createVirtualCursorElement,
   useMessages,
   type Action,
   type MenuSection
 } from '@opencloud-eu/web-pkg'
 import type { OcDrop } from '@opencloud-eu/design-system/components'
+import { OcTree, showAtPointer } from '../../compat'
 import type { Track } from '../../library/types'
 import { startDrag } from '../../player/dragging'
 import { usePlayer } from '../../player/usePlayer'
@@ -166,7 +166,7 @@ function showMenu(node: BrowserNode, event: MouseEvent) {
     selectedIds.value = [node.id]
   }
   menuNode.value = node
-  unref(menu)?.show({ anchorElement: createVirtualCursorElement(event), move: true })
+  showAtPointer(unref(menu), event)
 }
 
 const isOnControl = (event: Event) => !!(event.target as HTMLElement).closest('button')

@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="browser"
     class="music-library-browser ext:-mt-3 ext:flex ext:h-0 ext:min-h-80 ext:grow"
     :style="{ '--music-browser-overlap': `${overlap}px` }"
     data-testid="music-browser"
@@ -63,9 +64,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, unref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, unref, useTemplateRef } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useRoute } from '@opencloud-eu/web-pkg'
+import { findNavScroller } from '../../compat'
 import CollectionBrowser from './CollectionBrowser.vue'
 import { activeBrowser, type BrowserId } from './browserState'
 
@@ -78,15 +80,16 @@ const activeLabel = computed(() => unref(tabs).find(({ id }) => id === unref(act
 
 const route = useRoute()
 
+const browser = useTemplateRef<HTMLElement>('browser')
 const overlap = ref(0)
 let bottomObserver: ResizeObserver | undefined
 onMounted(() => {
-  const bottom = document.querySelector<HTMLElement>(
-    '#web-nav-sidebar .oc-sidebar-nav-scroll-area > :last-child'
-  )
-  if (!bottom) {
+  const scroller = findNavScroller(unref(browser)!)
+  const bottom = scroller?.lastElementChild as HTMLElement | null | undefined
+  if (!scroller || !bottom) {
     return
   }
+  scroller.classList.add('music-nav-scroller')
   bottomObserver = new ResizeObserver(() => {
     overlap.value = bottom.offsetHeight
   })
@@ -110,17 +113,16 @@ const pageLink = computed(() =>
 
 <style>
 /* the donation card and what else is below the navigation lie on top of the browser, which runs on beneath them */
-#web-nav-sidebar:has(.music-library-browser) .oc-sidebar-nav-scroll-area {
+.music-nav-scroller:has(.music-library-browser) {
   position: relative;
 }
-#web-nav-sidebar:has(.music-library-browser) .oc-sidebar-nav-scroll-area > :last-child {
+.music-nav-scroller:has(.music-library-browser) > :last-child {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
   pointer-events: none;
 }
-#web-nav-sidebar:has(.music-library-browser)
-  .oc-sidebar-nav-scroll-area
+.music-nav-scroller:has(.music-library-browser)
   > :last-child
   :is(
     .oc-support-card:not(.oc-support-card-collapsed),
@@ -130,8 +132,7 @@ const pageLink = computed(() =>
   pointer-events: auto;
 }
 /* only an update that is critical keeps the version line */
-#web-nav-sidebar:has(.music-library-browser)
-  .oc-sidebar-nav-scroll-area
+.music-nav-scroller:has(.music-library-browser)
   > :last-child
   > :last-child:not(:has(.oc-support-card, .version-check-critical)) {
   display: none;

@@ -1,0 +1,7 @@
+/* an older Web has a navigation of a fixed width, too narrow for the browser */
+@media (min-width: 961px) {
+  #web-nav-sidebar:has(.music-library-browser):not(:has(.oc-sidebar-nav-scroll-area)) {
+    min-width: 400px;
+    max-width: 400px;
+  }
+}

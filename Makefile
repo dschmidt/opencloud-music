@@ -68,14 +68,11 @@ format:
 
 # --- Docker ---
 # STACK=stable runs the last release of OpenCloud, STACK=next its daily build with OpenCloud Web
-# from source. The E2E tests tagged @legacy are for the stable stack only.
+# from source.
 
 STACK ?= stable
 ifeq ($(STACK),next)
 export COMPOSE_FILE := $(shell sed -n 's/^COMPOSE_FILE=//p' .env):docker-compose.next.yml
-E2E_FILTER := --grep-invert @legacy
-else
-E2E_FILTER := --grep @legacy
 endif
 
 docker-up: backend-generate frontend-install frontend-build
@@ -93,7 +90,7 @@ e2e-install:
 	cd tests/e2e && pnpm install && pnpm exec playwright install --only-shell chromium
 
 e2e:
-	cd tests/e2e && pnpm test $(E2E_FILTER)
+	cd tests/e2e && pnpm test
 
 screenshot:
 	cd tests/e2e && pnpm screenshot
