@@ -12,6 +12,14 @@ function decode(bytes: Uint8Array) {
   }
 }
 
+/** Radio Paradise puts the cover here, others a website or any text: that is no picture then */
+function getPictureUrl(text: string) {
+  const address = /StreamUrl='(.*?)';/s.exec(text)?.[1].trim() ?? ''
+  return /^https?:/i.test(address) && URL.canParse(address)
+    ? address.replace(/^http:/i, 'https:')
+    : undefined
+}
+
 /**
  * The titles within the audio: a server that gets asked for them puts one behind every
  * `icy-metaint` bytes. This reads a connection of its own up to the first one.
@@ -50,7 +58,9 @@ export const icy: NowPlayingProvider = {
       const text = decode(bytes.subarray(interval + 1, end))
       const title = /StreamTitle='(.*?)';/s.exec(text)?.[1].trim()
       // stations without a song tell their own name
-      return title && title !== response.headers.get('icy-name') ? { title } : undefined
+      return title && title !== response.headers.get('icy-name')
+        ? { title, pictureUrl: getPictureUrl(text) }
+        : undefined
     } finally {
       signal.removeEventListener('abort', close)
       close()

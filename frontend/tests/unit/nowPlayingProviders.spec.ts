@@ -109,12 +109,17 @@ describe('the providers of a song', () => {
   })
 
   it.each([
-    ['Motörhead - Overkill', { title: 'Motörhead - Overkill' }],
-    ['Radio Test', undefined],
-    ['', undefined]
-  ])('reads the title "%s" out of the stream', async (title, expected) => {
+    ["StreamTitle='Motörhead - Overkill';", { title: 'Motörhead - Overkill' }],
+    [
+      "StreamTitle='Overkill';StreamUrl='http://covers.test/1.jpg';",
+      { title: 'Overkill', pictureUrl: 'https://covers.test/1.jpg' }
+    ],
+    ["StreamTitle='Overkill';StreamUrl='Tigers Blood';", { title: 'Overkill' }],
+    ["StreamTitle='Radio Test';StreamUrl='https://radio.test';", undefined],
+    ["StreamTitle='';", undefined]
+  ])('reads %s out of the stream', async (metadata, expected) => {
     const interval = 32
-    const text = new TextEncoder().encode(`StreamTitle='${title}';`)
+    const text = new TextEncoder().encode(metadata)
     const blocks = Math.ceil(text.length / 16)
     const bytes = new Uint8Array(interval + 1 + blocks * 16 + interval)
     bytes[interval] = blocks
