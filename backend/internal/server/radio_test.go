@@ -33,7 +33,7 @@ func (f *fakeSpace) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	etag := fmt.Sprintf(`"%d"`, f.version)
 	switch {
 	case r.URL.Path == "/graph/v1.0/me/drives":
-		_, _ = io.WriteString(w, `{"value":[{"id":"s$project","driveType":"project"},{"id":"s$personal","driveType":"personal"}]}`)
+		_, _ = io.WriteString(w, `{"value":[{"id":"s$project","driveType":"project"},{"id":"s$personal","driveType":"personal","root":{"webDavUrl":"https://cloud.example.com/dav/spaces/s$personal"}}]}`)
 	case r.Method == "MKCOL":
 		f.folders = append(f.folders, r.URL.Path)
 		w.WriteHeader(http.StatusCreated)
@@ -206,10 +206,11 @@ func TestStationCovers(t *testing.T) {
 		}
 		return *stations[0].CoverArt
 	}
+	const picture = "s$personal!picture"
 	const link = "https://cloud.example.com/dav/spaces/s$personal%21picture"
-	station := url.Values{"name": {"One"}, "streamUrl": {"http://one.example.com"}, "coverArtUrl": {link}}
+	station := url.Values{"name": {"One"}, "streamUrl": {"http://one.example.com"}, "coverArt": {picture}}
 	radio(t, cloud, "create", station)
-	if got := cover(); got != "s$personal!picture" || !strings.Contains(cloud.content, `"image": "`+link+`"`) {
+	if got := cover(); got != picture || !strings.Contains(cloud.content, `"image": "`+link+`"`) {
 		t.Errorf("got %q with %s", got, cloud.content)
 	}
 	_, stations := radio(t, cloud, "get", nil)
@@ -219,10 +220,10 @@ func TestStationCovers(t *testing.T) {
 		change       func()
 		cover, image string
 	}{
-		{func() { station.Del("coverArtUrl") }, "s$personal!picture", link},
-		{func() { station.Set("coverArtUrl", "javascript:alert(1)") }, "s$personal!picture", link},
-		{func() { station.Set("coverArtUrl", "https://example.com/logo.png") }, "s$personal!picture", link},
-		{func() { station.Set("coverArtUrl", "") }, "", ""},
+		{func() { station.Del("coverArt") }, picture, link},
+		{func() { station.Set("coverArt", "al-one") }, picture, link},
+		{func() { station.Set("coverArt", "s$personal!picture/../other") }, picture, link},
+		{func() { station.Set("coverArt", "") }, "", ""},
 	} {
 		test.change()
 		radio(t, cloud, "update", station)

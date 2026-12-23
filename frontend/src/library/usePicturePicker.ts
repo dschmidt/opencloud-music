@@ -4,7 +4,6 @@ import {
   createFileRouteOptions,
   createLocationSpaces,
   FilePickerModal,
-  useConfigStore,
   useModals,
   useSpacesStore
 } from '@opencloud-eu/web-pkg'
@@ -13,19 +12,13 @@ import type { Resource } from '@opencloud-eu/web-client'
 /** what OpenCloud makes previews of */
 const pictureTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 
-export interface Picture {
-  coverArt: string
-  url: string
-}
-
 /** Lets the user pick a picture in OpenCloud. The ID of a file is a cover art ID of our service. */
 export function usePicturePicker() {
   const { $gettext } = useGettext()
   const { dispatchModal } = useModals()
   const spacesStore = useSpacesStore()
-  const configStore = useConfigStore()
 
-  return (onPick: (picture: Picture) => void) => {
+  return (onPick: (coverArt: string) => void) => {
     const { personalSpace } = spacesStore
     dispatchModal({
       elementClass: 'file-picker-modal',
@@ -41,11 +34,7 @@ export function usePicturePicker() {
         ),
         callbackFn: ({ resource }: { resource: Resource }) => {
           if (pictureTypes.includes(resource.mimeType ?? '')) {
-            const id = resource.fileId ?? resource.id
-            onPick({
-              coverArt: id,
-              url: new URL(`/dav/spaces/${encodeURIComponent(id)}`, configStore.serverUrl).href
-            })
+            onPick(resource.fileId ?? resource.id)
           }
         }
       })

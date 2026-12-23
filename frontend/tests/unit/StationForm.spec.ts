@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { Modal } from '@opencloud-eu/web-pkg'
-import type { Picture } from '../../src/library/usePicturePicker'
-import type { EditedStation } from '../../src/library/types'
+import type { Station } from '../../src/library/types'
 import { createLibrary, type Library } from '../../src/library/library'
 import { bob, createFakeService } from './fixtures/library'
 
 let service = createFakeService()
 let library: Library = createLibrary(service.http)
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
-const pickPicture = vi.fn<(onPick: (picture: Picture) => void) => void>()
+const pickPicture = vi.fn<(onPick: (coverArt: string) => void) => void>()
 vi.mock('../../src/library/usePicturePicker', () => ({ usePicturePicker: () => pickPicture }))
 URL.createObjectURL = () => 'blob:cover'
 
@@ -24,10 +23,10 @@ const OcTextInput = {
   </label>`
 }
 
-const mountForm = (station = bob.station) => {
-  const save = vi.fn((_: EditedStation) => Promise.resolve())
+const mountForm = (props: { station?: Station } = { station: bob.station }) => {
+  const save = vi.fn((_: Omit<Station, 'id'>) => Promise.resolve())
   const wrapper = mount(StationForm, {
-    props: { modal: {} as Modal, station, save },
+    props: { modal: {} as Modal, ...props, save },
     global: {
       components: { OcTextInput },
       stubs: { OcIcon: true, OcButton: { template: '<button><slot /></button>' } }
@@ -40,11 +39,7 @@ const mountForm = (station = bob.station) => {
 
 describe('StationForm', () => {
   it('can be confirmed once it has a name and an address', async () => {
-    const { wrapper, save, name, stream, homepage, isDisabled } = mountForm(undefined)
-    await wrapper.setProps({ station: undefined })
-    await name.setValue('')
-    await stream.setValue('')
-    await homepage.setValue('')
+    const { wrapper, save, name, stream, isDisabled } = mountForm({})
     expect(isDisabled()).toBe(true)
 
     await name.setValue(' Wacken ')
@@ -59,7 +54,7 @@ describe('StationForm', () => {
       name: 'Wacken',
       streamUrl: 'https://wacken.test/live',
       homePageUrl: undefined,
-      coverArtUrl: undefined
+      coverArt: undefined
     })
   })
 
@@ -85,15 +80,13 @@ describe('StationForm', () => {
     await flushPromises()
     const getCover = () => {
       wrapper.vm.onConfirm()
-      return save.mock.lastCall?.[0].coverArtUrl
+      return save.mock.lastCall?.[0].coverArt
     }
     expect(getCover()).toBeUndefined()
 
-    pickPicture.mockImplementationOnce((onPick) =>
-      onPick({ coverArt: 's!1', url: 'https://cloud.test/1' })
-    )
+    pickPicture.mockImplementationOnce((onPick) => onPick('s!1'))
     await wrapper.find('[data-testid="music-station-cover-pick"]').trigger('click')
-    expect(getCover()).toBe('https://cloud.test/1')
+    expect(getCover()).toBe('s!1')
 
     await wrapper.find('[data-testid="music-station-cover-remove"]').trigger('click')
     expect(getCover()).toBe('')

@@ -29,7 +29,7 @@
 import { computed, markRaw, onMounted, ref, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useMessages, useModals, type Action, type MenuSection } from '@opencloud-eu/web-pkg'
-import type { EditedStation, Station } from '../../library/types'
+import type { Station } from '../../library/types'
 import { toStationTrack } from '../../library/subsonic'
 import { useLibrary } from '../../library/useLibrary'
 import { usePlayer } from '../../player/usePlayer'
@@ -91,7 +91,7 @@ async function change(title: string, request: () => Promise<void>) {
 }
 
 function editStation(station?: Station) {
-  const save = async (edited: EditedStation) => {
+  const save = async (edited: Omit<Station, 'id'>) => {
     await change($gettext('The station could not be saved'), () =>
       library.saveStation({ id: station?.id, ...edited })
     )

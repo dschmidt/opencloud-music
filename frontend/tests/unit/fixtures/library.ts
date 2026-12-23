@@ -227,9 +227,9 @@ export function createFakeService({ isEmpty = false, largeAlbum = 0 } = {}) {
           streamUrl: String(params.streamUrl),
           homePageUrl: String(params.homepageUrl) || undefined,
           coverArt:
-            params.coverArtUrl === undefined
+            params.coverArt === undefined
               ? stations.find((other) => other.id === id)?.coverArt
-              : String(params.coverArtUrl).split('/').at(-1) || undefined
+              : String(params.coverArt) || undefined
         }
         stations = [...stations.filter((other) => other.id !== station.id), station]
         return ok({})

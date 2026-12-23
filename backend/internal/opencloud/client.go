@@ -132,7 +132,10 @@ type Space struct {
 	ID        string
 	Name      string
 	DriveType string
-	Root      struct{ Deleted *struct{} }
+	Root      struct {
+		WebDavURL string
+		Deleted   *struct{}
+	}
 }
 
 // Spaces returns the personal space and the project spaces of the user, without

@@ -14,8 +14,8 @@ import (
 )
 
 // radioCoverArt is our extension of the API: createInternetRadioStation and
-// updateInternetRadioStation take the WebDAV link of a picture as coverArtUrl,
-// an empty one removes it.
+// updateInternetRadioStation take the ID of a picture as coverArt, an empty
+// one removes it.
 const radioCoverArt = "opencloudRadioCoverArt"
 
 // GetInternetRadioStations returns the radio stations of the user.
@@ -25,7 +25,7 @@ func (s *Server) GetInternetRadioStations(w http.ResponseWriter, r *http.Request
 	list := &jspf.Playlist{}
 	space, err := s.personalSpace(r.Context())
 	if err == nil {
-		list, _, err = s.stations(r.Context(), space)
+		list, _, err = s.stations(r.Context(), space.ID)
 	}
 	if err != nil && !errors.Is(err, opencloud.ErrNotFound) {
 		s.writeError(w, r, err)
@@ -81,16 +81,16 @@ func (s *Server) saveStation(w http.ResponseWriter, r *http.Request, name, strea
 		return
 	}
 	query := r.URL.Query()
-	cover := query.Get("coverArtUrl")
+	cover := query.Get("coverArt")
 	if !isWebURL(streamURL) || homepage != nil && *homepage != "" && !isWebURL(*homepage) {
 		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "an address has to start with http:// or https://")
 		return
 	}
-	if cover != "" && linkedID(cover) == "" {
-		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "coverArtUrl has to be the WebDAV link of a file in OpenCloud")
+	if cover != "" && !isFileID(cover) {
+		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "coverArt has to be the ID of a file in OpenCloud")
 		return
 	}
-	s.answerChange(w, r, func(stations []jspf.Track) ([]jspf.Track, error) {
+	s.answerChange(w, r, func(space opencloud.Space, stations []jspf.Track) ([]jspf.Track, error) {
 		stations, i := find(stations)
 		if i < 0 {
 			return nil, opencloud.ErrNotFound
@@ -99,8 +99,11 @@ func (s *Server) saveStation(w http.ResponseWriter, r *http.Request, name, strea
 		if homepage != nil {
 			stations[i].Info = *homepage
 		}
-		if query.Has("coverArtUrl") {
-			stations[i].Image = cover
+		if query.Has("coverArt") {
+			stations[i].Image = ""
+			if cover != "" {
+				stations[i].Image = fileLink(space, cover)
+			}
 		}
 		return stations, nil
 	})
@@ -110,7 +113,7 @@ func (s *Server) saveStation(w http.ResponseWriter, r *http.Request, name, strea
 //
 // (GET /rest/deleteInternetRadioStation)
 func (s *Server) DeleteInternetRadioStation(w http.ResponseWriter, r *http.Request, params opensubsonic.DeleteInternetRadioStationParams) {
-	s.answerChange(w, r, func(stations []jspf.Track) ([]jspf.Track, error) {
+	s.answerChange(w, r, func(_ opencloud.Space, stations []jspf.Track) ([]jspf.Track, error) {
 		i := stationIndex(stations, params.Id)
 		if i < 0 {
 			return nil, opencloud.ErrNotFound
@@ -119,7 +122,7 @@ func (s *Server) DeleteInternetRadioStation(w http.ResponseWriter, r *http.Reque
 	})
 }
 
-func (s *Server) answerChange(w http.ResponseWriter, r *http.Request, change func([]jspf.Track) ([]jspf.Track, error)) {
+func (s *Server) answerChange(w http.ResponseWriter, r *http.Request, change func(opencloud.Space, []jspf.Track) ([]jspf.Track, error)) {
 	if err := s.changeStations(r.Context(), change); err != nil {
 		s.writeError(w, r, err)
 		return

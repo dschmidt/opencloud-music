@@ -1,4 +1,4 @@
-import type { Album, Artist, ArtistIndex, EditedStation, Station, Track } from './types'
+import type { Album, Artist, ArtistIndex, Station, Track } from './types'
 
 export interface Http {
   get<T>(
@@ -166,15 +166,19 @@ export function createSubsonic(http: Http) {
       return openSubsonicExtensions.some(({ name }) => name === 'opencloudRadioCoverArt')
     },
 
-    /** changes the station with that ID, or adds one when there is none */
+    /**
+     * changes the station with that ID, or adds one when there is none
+     *
+     * An empty cover removes the one of the station, undefined keeps it.
+     */
     async saveStation({
       id,
       name,
       streamUrl,
       homePageUrl = '',
-      coverArtUrl
-    }: EditedStation & { id?: string }) {
-      const params = { name, streamUrl, homepageUrl: homePageUrl, coverArtUrl }
+      coverArt
+    }: Omit<Station, 'id'> & { id?: string }) {
+      const params = { name, streamUrl, homepageUrl: homePageUrl, coverArt }
       await (id === undefined
         ? call('createInternetRadioStation', params)
         : call('updateInternetRadioStation', { id, ...params }))

@@ -38,7 +38,7 @@
         <oc-button
           size="small"
           data-testid="music-station-cover-pick"
-          @click="pickPicture(setCover)"
+          @click="pickPicture((id) => (coverArt = id))"
         >
           <span v-text="$gettext('Choose a picture')" />
         </oc-button>
@@ -47,7 +47,7 @@
           size="small"
           appearance="raw"
           data-testid="music-station-cover-remove"
-          @click="setCover()"
+          @click="coverArt = ''"
         >
           <span v-text="$gettext('Remove')" />
         </oc-button>
@@ -61,15 +61,15 @@
 import { computed, ref, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { Modal } from '@opencloud-eu/web-pkg'
-import type { EditedStation, Station } from '../../library/types'
+import type { Station } from '../../library/types'
 import { useLibrary } from '../../library/useLibrary'
-import { usePicturePicker, type Picture } from '../../library/usePicturePicker'
+import { usePicturePicker } from '../../library/usePicturePicker'
 import CoverImage from '../CoverImage.vue'
 
 const { station = undefined, save } = defineProps<{
   modal: Modal
   station?: Station
-  save: (edited: EditedStation) => Promise<void>
+  save: (edited: Omit<Station, 'id'>) => Promise<void>
 }>()
 const emit = defineEmits<{
   confirm: []
@@ -82,12 +82,6 @@ const name = ref(station?.name ?? '')
 const streamUrl = ref(station?.streamUrl ?? '')
 const homePageUrl = ref(station?.homePageUrl ?? '')
 const coverArt = ref(station?.coverArt)
-const coverArtUrl = ref<string>()
-
-function setCover(picture?: Picture) {
-  coverArt.value = picture?.coverArt
-  coverArtUrl.value = picture?.url ?? ''
-}
 
 const pickPicture = usePicturePicker()
 const canSaveCover = ref(false)
@@ -121,7 +115,7 @@ defineExpose({
       name: unref(name).trim(),
       streamUrl: unref(streamUrl).trim(),
       homePageUrl: unref(homePageUrl).trim() || undefined,
-      coverArtUrl: unref(coverArtUrl)
+      coverArt: unref(coverArt) === station?.coverArt ? undefined : unref(coverArt)
     })
 })
 </script>
