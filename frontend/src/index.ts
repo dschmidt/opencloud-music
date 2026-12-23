@@ -24,7 +24,8 @@ import { createSearchProvider } from './search/searchProvider'
 import { createAudioEngine } from './player/audioEngine'
 import type { EngineItem } from './player/engine'
 import { connectMediaSession } from './player/mediaSession'
-import { useStationAudio } from './player/stationAudio'
+import { connectRadioTrack } from './player/nowPlaying/useRadioTrack'
+import { useRadioPage } from './player/radioPage'
 import { useStreamUrl } from './player/streamUrl'
 import { connectEngine, usePlayer } from './player/usePlayer'
 import ConnectPlayer from './views/ConnectPlayer.vue'
@@ -39,9 +40,27 @@ function setup(): ClassicApplicationScript {
   const getCoverUrl = (coverArt: string) => library.getCoverUrl(coverArt, 512)
   connectMediaSession({ getCoverUrl })
   // the browser asks the page that plays about the media, for a station that is the one in the frame
-  const createStationAudio = useStationAudio(({ navigator: { mediaSession } }) =>
-    connectMediaSession({ session: mediaSession, getCoverUrl })
-  )
+  const getRadioPage = useRadioPage()
+  const createStationAudio = async () => {
+    const page = await getRadioPage()
+    if (page !== window) {
+      connectMediaSession({ session: page.navigator.mediaSession, getCoverUrl })
+    }
+    return page.document.createElement('audio')
+  }
+  connectRadioTrack(async () => {
+    const page = await getRadioPage()
+    return {
+      request: (input, init) =>
+        page.fetch(input, {
+          credentials: 'omit',
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+          ...init
+        }),
+      openEvents: (url) => new page.EventSource(url)
+    }
+  })
   const getFailure = ({ station }: Track) => {
     if (!station) {
       return $gettext('The browser cannot play this file.')

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./opencloud";
+import { collapseSupportCard, signIn } from "./opencloud";
 
 test.use({
   viewport: { width: 960, height: 540 },
@@ -13,6 +13,7 @@ test.use({
 });
 
 test("screenshot for the README", async ({ page }) => {
+  await collapseSupportCard(page);
   await signIn(page, "margaret", "demo");
   await page.goto("/music/connect");
   await expect(page.getByTestId("music-status")).toContainText("Connected");

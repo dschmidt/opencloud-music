@@ -14,6 +14,7 @@ vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   ContextMenuQuickAction
 }))
 
+import { usePlaylistSelection } from '../../src/components/playlist/playlistSelection'
 import CurrentPlaylist from '../../src/components/playlist/CurrentPlaylist.vue'
 import { ghost, startDrag } from '../../src/player/dragging'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
@@ -226,6 +227,17 @@ describe('CurrentPlaylist', () => {
 
       await getRows(wrapper)[0].trigger('click', { ctrlKey: true })
       expect(getSelected(wrapper)).toEqual([payYourPrice])
+    })
+
+    it('clears the selection with a click beside the entries', async () => {
+      const wrapper = mountPlaylist()
+      const { selectedIds } = usePlaylistSelection()
+      await getRows(wrapper)[0].trigger('click')
+      expect(unref(selectedIds)).toHaveLength(1)
+      await wrapper.find('thead').trigger('click')
+      expect(unref(selectedIds)).toHaveLength(1)
+      await wrapper.find('[data-testid="music-playlist"]').trigger('click')
+      expect(unref(selectedIds)).toHaveLength(0)
     })
 
     it('selects all from the entry selected last with Shift', async () => {

@@ -12,15 +12,17 @@ connectEngine(createFakeEngine)
 const mountPanel = () => mount(TrackDetailsPanel, { global: { stubs: { CoverImage: true } } })
 
 describe('TrackDetailsPanel', () => {
-  it('shows the selected entries of the playlist', async () => {
-    const { append, playlist } = usePlayer()
+  it('shows the selected entries of the playlist, and what plays without one', async () => {
+    const { append, playlist, stop } = usePlayer()
     const { select, clear } = usePlaylistSelection()
     await append(await getAlbumTracks('al-overkill'))
     const wrapper = mountPanel()
     const summary = () => wrapper.find('[data-testid="music-track-details-summary"]')
+    const [first, second] = unref(playlist)
+    expect(wrapper.find('dd').text()).toBe(first.track.title)
+    await stop()
     expect(summary().text()).toBe('Select a track in the playlist to see its details.')
 
-    const [first, second] = unref(playlist)
     select(first.id)
     await wrapper.vm.$nextTick()
     expect(wrapper.find('dd').text()).toBe(first.track.title)

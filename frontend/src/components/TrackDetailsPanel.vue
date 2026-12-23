@@ -1,9 +1,15 @@
 <template>
   <div class="ext:px-2">
     <template v-if="track">
+      <current-cover
+        v-if="track.station"
+        :size="400"
+        icon-size="xxlarge"
+        class="ext:mx-auto ext:mb-4 ext:aspect-square ext:w-48 ext:rounded-xl"
+      />
       <cover-image
+        v-else
         :cover-art="track.coverArt"
-        :is-station="!!track.station"
         :size="400"
         icon-size="xxlarge"
         class="ext:mx-auto ext:mb-4 ext:aspect-square ext:w-48 ext:rounded-xl"
@@ -23,6 +29,7 @@
           </dd>
         </template>
       </dl>
+      <played-tracks v-if="track.station" />
     </template>
     <p
       v-else
@@ -36,11 +43,17 @@
 <script setup lang="ts">
 import { computed, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
+import { formatTime } from '../player/nowPlaying/formatTime'
 import { formatDuration } from '../player/usePlayer'
 import { usePlaylistSelection } from './playlist/playlistSelection'
+import { useRadioTrack } from '../player/nowPlaying/useRadioTrack'
 import CoverImage from './CoverImage.vue'
+import CurrentCover from './CurrentCover.vue'
+import PlayedTracks from './PlayedTracks.vue'
 
-const { $gettext, $ngettext } = useGettext()
+const language = useGettext()
+const { $gettext, $ngettext } = language
+const { radioTrack, listeningSince, listenedFor } = useRadioTrack()
 const { detailedTracks } = usePlaylistSelection()
 
 const track = computed(() => {
@@ -54,9 +67,18 @@ const details = computed(() => {
     return []
   }
   const { station } = selected
+  const since = unref(listeningSince)
   if (station) {
     return [
+      ...(unref(radioTrack) ? [[$gettext('Title'), unref(radioTrack)?.title]] : []),
+      ...(unref(radioTrack)?.artist ? [[$gettext('Artist'), unref(radioTrack)?.artist]] : []),
       [$gettext('Station'), station.name],
+      ...(since
+        ? [
+            [$gettext('Tuned in at'), formatTime(since, language.current)],
+            [$gettext('Listening time'), formatDuration(unref(listenedFor))]
+          ]
+        : []),
       [$gettext('Stream'), station.streamUrl],
       ...(station.homePageUrl ? [[$gettext('Homepage'), station.homePageUrl]] : [])
     ]

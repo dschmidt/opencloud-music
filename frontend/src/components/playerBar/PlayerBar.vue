@@ -9,7 +9,21 @@
     <div
       class="music-player-controls ext:grid ext:items-center ext:gap-x-4 ext:gap-y-1 ext:px-4 ext:py-2"
     >
-      <now-playing />
+      <now-playing>
+        <template v-if="currentTrack" #cover>
+          <oc-button
+            appearance="raw"
+            no-hover
+            class="music-player-details ext:shrink-0 ext:rounded-md"
+            :aria-label="detailsLabel"
+            :aria-pressed="showsCurrentDetails"
+            data-testid="music-player-details"
+            @click="toggleCurrentDetails"
+          >
+            <current-cover class="ext:size-11 ext:rounded-md" data-testid="music-player-cover" />
+          </oc-button>
+        </template>
+      </now-playing>
 
       <div class="music-player-transport ext:flex ext:items-center ext:gap-1">
         <oc-button
@@ -141,21 +155,6 @@
             size="small"
           />
         </oc-button>
-        <oc-button
-          v-oc-tooltip="detailsLabel"
-          appearance="raw"
-          class="ext:p-2"
-          :aria-label="detailsLabel"
-          :aria-pressed="showsCurrentDetails"
-          data-testid="music-player-details"
-          @click="toggleCurrentDetails"
-        >
-          <oc-icon
-            name="information"
-            :fill-type="showsCurrentDetails ? 'fill' : 'line'"
-            size="small"
-          />
-        </oc-button>
       </div>
     </div>
   </footer>
@@ -167,6 +166,8 @@ import { useGettext } from 'vue3-gettext'
 import { useSideBar } from '@opencloud-eu/web-pkg'
 import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { formatDuration, usePlayer } from '../../player/usePlayer'
+import { useRadioTrack } from '../../player/nowPlaying/useRadioTrack'
+import CurrentCover from '../CurrentCover.vue'
 import NowPlaying from './NowPlaying.vue'
 import SeekBar from './SeekBar.vue'
 import TransportButtons from './TransportButtons.vue'
@@ -186,6 +187,7 @@ const {
   toggleMute
 } = usePlayer()
 
+const { radioTrack, radioTrackPosition } = useRadioTrack()
 const { $gettext } = useGettext()
 
 const repeatLabels = computed(() => ({
@@ -203,9 +205,14 @@ const time = computed(() => {
   if (!track) {
     return ''
   }
-  return track.station
-    ? $gettext('Live')
-    : `${formatDuration(unref(shownPosition))} / ${formatDuration(track.duration)}`
+  if (!track.station) {
+    return `${formatDuration(unref(shownPosition))} / ${formatDuration(track.duration)}`
+  }
+  const { duration } = unref(radioTrack) ?? {}
+  const seconds = unref(radioTrackPosition)
+  return duration && seconds !== undefined
+    ? `${$gettext('Live')} · ${formatDuration(seconds)} / ${formatDuration(duration)}`
+    : $gettext('Live')
 })
 
 const onVolumeWheel = ({ deltaY }: WheelEvent) =>
@@ -236,7 +243,7 @@ const detailsLabel = computed(() =>
 const showsCurrentDetails = computed(() => sideBarStore.isSideBarOpen && unref(isCurrentDetailed))
 
 function toggleCurrentDetails() {
-  if (!unref(currentTrack) || unref(showsCurrentDetails)) {
+  if (unref(showsCurrentDetails)) {
     sideBarStore.toggleSideBar()
     return
   }
@@ -257,6 +264,14 @@ function toggleCurrentDetails() {
 
 .music-player-bar .music-player-controls {
   grid-template-columns: 1fr auto 1fr;
+}
+
+.music-player-details {
+  transition: opacity 150ms;
+}
+
+.music-player-details:hover {
+  opacity: 0.8;
 }
 
 @container (width < 840px) {

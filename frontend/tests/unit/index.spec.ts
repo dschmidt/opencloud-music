@@ -5,7 +5,7 @@ import translations from '../../l10n/translations.json'
 import { gettext } from './fixtures/gettext'
 
 vi.mock('../../src/player/streamUrl', () => ({ useStreamUrl: () => vi.fn() }))
-vi.mock('../../src/player/stationAudio', () => ({ useStationAudio: () => vi.fn() }))
+vi.mock('../../src/player/radioPage', () => ({ useRadioPage: () => vi.fn() }))
 vi.mock('../../src/player/mediaSession', () => ({ connectMediaSession: vi.fn() }))
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => ({}) }))
 vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
