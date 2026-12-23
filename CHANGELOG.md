@@ -6,6 +6,12 @@
 
 @dschmidt
 
+### 🐛 Bug Fixes
+
+- fix(web): show station dialogs on top of the navigation [[#157](https://github.com/dschmidt/opencloud-music/pull/157)]
+- fix: correct the type of dependencyDashboard [[#152](https://github.com/dschmidt/opencloud-music/pull/152)]
+- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
+
 ### 📈 Enhancement
 
 - feat: update the radio stations live [[#149](https://github.com/dschmidt/opencloud-music/pull/149)]
@@ -25,11 +31,6 @@
 - feat: implement web player [[#116](https://github.com/dschmidt/opencloud-music/pull/116)]
 - Search in any folder [[#114](https://github.com/dschmidt/opencloud-music/pull/114)]
 - Add infrastructure to build a frontend for OpenCloud 9.4 [[#113](https://github.com/dschmidt/opencloud-music/pull/113)]
-
-### 🐛 Bug Fixes
-
-- fix: correct the type of dependencyDashboard [[#152](https://github.com/dschmidt/opencloud-music/pull/152)]
-- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
 
 ### 📚 Documentation
 
