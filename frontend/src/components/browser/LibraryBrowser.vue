@@ -40,6 +40,7 @@
       </div>
       <!-- the icon changes with the route, before the navigation looks for a link around what got clicked: the click lands on the link itself -->
       <router-link
+        v-if="!isStandalone()"
         v-oc-tooltip="pageLink.label"
         :to="{ name: pageLink.route }"
         :aria-label="pageLink.label"
@@ -76,6 +77,7 @@ import { computed, onBeforeUnmount, onMounted, ref, unref, useTemplateRef, watch
 import { useGettext } from 'vue3-gettext'
 import { useRoute } from '@opencloud-eu/web-pkg'
 import { provideNavScrollArea } from '../../compat'
+import { isStandalone } from '../../standalone/config'
 import CollectionBrowser from './CollectionBrowser.vue'
 import RadioBrowser from './RadioBrowser.vue'
 import { activeTab, isCollapsed, type TabId } from './browserState'

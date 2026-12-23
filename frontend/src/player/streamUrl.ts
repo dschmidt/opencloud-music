@@ -1,6 +1,10 @@
 import { urlJoin } from '@opencloud-eu/web-client'
 import { useClientService, useConfigStore, useUserStore } from '@opencloud-eu/web-pkg'
+import { unref } from 'vue'
 import type { Track } from '../library/types'
+import { isStandalone } from '../standalone/config'
+import { session } from '../standalone/session'
+import { sessionUrl } from '../standalone/sessionHttp'
 
 /**
  * Makes the URL of a track for an audio element: that sends no token, so the URL of a song is
@@ -11,11 +15,17 @@ export function useStreamUrl() {
   const configStore = useConfigStore()
   const userStore = useUserStore()
 
-  return ({ id, station }: Track) =>
-    station
-      ? Promise.resolve(station.streamUrl.replace(/^http:/i, 'https:'))
-      : clientService.ocs.signUrl(
-          urlJoin(configStore.serverUrl, 'dav/spaces', encodeURIComponent(id)),
-          userStore.user.onPremisesSamAccountName
-        )
+  return ({ id, station }: Track) => {
+    if (station) {
+      return Promise.resolve(station.streamUrl.replace(/^http:/i, 'https:'))
+    }
+    const signedIn = unref(session)
+    if (isStandalone() && signedIn) {
+      return Promise.resolve(sessionUrl(signedIn, 'stream', { id }))
+    }
+    return clientService.ocs.signUrl(
+      urlJoin(configStore.serverUrl, 'dav/spaces', encodeURIComponent(id)),
+      userStore.user.onPremisesSamAccountName
+    )
+  }
 }
