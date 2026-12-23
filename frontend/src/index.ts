@@ -10,7 +10,7 @@ import {
 } from '@opencloud-eu/web-pkg'
 import { urlJoin } from '@opencloud-eu/web-client'
 import { computed, markRaw, unref } from 'vue'
-import { useGettext, type Language } from 'vue3-gettext'
+import { useGettext } from 'vue3-gettext'
 import translations from '../l10n/translations.json'
 import iconUrl from './assets/icon.svg'
 import playingIconUrl from './assets/icon-playing.svg'
@@ -28,24 +28,8 @@ import { connectEngine, usePlayer } from './player/usePlayer'
 import ConnectPlayer from './views/ConnectPlayer.vue'
 import CurrentPlaylist from './components/playlist/CurrentPlaylist.vue'
 
-type Gettext = Pick<Language, '$gettext'>
-
-const getAppInfo = ({ $gettext }: Gettext) => ({
-  name: $gettext('Music'),
-  id: appId,
-  icon: { src: iconUrl }
-})
-
-const menuItem = ({ $gettext }: Gettext, icon = { src: iconUrl }): AppMenuItemExtension => ({
-  id: `app.${appId}.menuItem`,
-  type: 'appMenuItem',
-  label: () => $gettext('Music'),
-  icon,
-  priority: 50,
-  path: urlJoin(appId)
-})
-
-function setupPlayer(gettext: Gettext): ClassicApplicationScript {
+function setup(): ClassicApplicationScript {
+  const gettext = useGettext()
   const { $gettext } = gettext
   const getUrl = useStreamUrl()
   const { showErrorMessage } = useMessages()
@@ -108,19 +92,32 @@ function setupPlayer(gettext: Gettext): ClassicApplicationScript {
   }
 
   const { isPlaying } = usePlayer()
+  const menuItem = computed<AppMenuItemExtension>(() => ({
+    id: `app.${appId}.menuItem`,
+    type: 'appMenuItem',
+    label: () => $gettext('Music'),
+    icon: { src: unref(isPlaying) ? playingIconUrl : iconUrl },
+    priority: 50,
+    path: urlJoin(appId)
+  }))
   const extensions = computed<Extension[]>(() => [
-    menuItem(gettext, { src: unref(isPlaying) ? playingIconUrl : iconUrl }),
+    unref(menuItem),
     libraryBrowser,
     search,
     miniPlayer
   ])
 
   return {
-    appInfo: { ...getAppInfo(gettext), sidebarNav: { defaultWidth: 'max' } },
+    appInfo: {
+      name: $gettext('Music'),
+      id: appId,
+      icon: { src: iconUrl },
+      sidebarNav: { defaultWidth: 'max' }
+    },
     translations,
     routes,
     extensions
   }
 }
 
-export default defineWebApplication({ setup: () => setupPlayer(useGettext()) })
+export default defineWebApplication({ setup })

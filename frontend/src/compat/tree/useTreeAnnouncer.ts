@@ -1,10 +1,10 @@
 import { inject, InjectionKey, provide } from 'vue'
 
-type AnnounceHint = (message: string, item: symbol) => void
+type Announce = (message: string, item: symbol) => void
 
-const treeAnnouncerKey: InjectionKey<AnnounceHint> = Symbol('ocTreeAnnouncer')
+const treeAnnouncerKey: InjectionKey<Announce> = Symbol('ocTreeAnnouncer')
 
-/** the tree has one announcer for the drop hints of all its items */
+/** the tree has one announcer for all its items */
 export function provideTreeAnnouncer(announce: (message: string) => void) {
   let announcingItem: symbol | undefined
 
@@ -14,7 +14,7 @@ export function provideTreeAnnouncer(announce: (message: string) => void) {
       announce(message)
       return
     }
-    // an item clearing its hint must not clear the one of the item the drag moved to
+    // an item clearing its message must not clear the one of another item
     if (announcingItem === item) {
       announcingItem = undefined
       announce('')

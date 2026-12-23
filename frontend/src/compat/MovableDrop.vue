@@ -15,7 +15,8 @@ defineOptions({ inheritAttrs: false })
 const drops = useTemplateRef<Drop[]>('drops')
 let current = 0
 
-// the build of Web keeps the names of the options
+// There is no other way to tell than the source of the function. The name of the option survives
+// the minified build.
 const canMove = (drop: Drop) => /\bmove\b/.test(String(drop.show))
 
 // An older Web closes an open drop on a click elsewhere and cannot show it there at the same time,

@@ -98,7 +98,7 @@ export interface Props<T, M extends boolean> {
     options: { signal: AbortSignal; reason: TreeLoadReason }
   ) => T[] | undefined | Promise<T[] | undefined> | Promise<void>
   /**
-   * @docs Returns properties and attributes for the `oc-tree-item` of a node, e.g. `to`, `isExpandable`, `isLoading`, `isCurrent`, `drop` or `draggable`. An item is expandable if its node has children, unless this says otherwise.
+   * @docs Returns properties and attributes for the `oc-tree-item` of a node, e.g. `to`, `isExpandable`, `isLoading`, `isCurrent` or `draggable`. An item is expandable if its node has children, unless this says otherwise.
    */
   itemProps?: TreeItemPropsGetter<T>
   /**

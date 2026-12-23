@@ -59,12 +59,12 @@ All of them run on both stacks, against the same build of the extension. The sta
 
 The packages the frontend builds against are patched (see Frontend dev workflow), so it imports what came after the release 9.0.0 like anything else. At runtime it gets the Web of the installation, which can be older: OpenCloud 9.3 brings Web 9.0.0. `frontend/src/compat/` makes up for what is missing there, and is the only place that knows about it. It looks for each feature by itself and never for a version, because Web from `main` calls itself 9.0.0 until its next release:
 
-- `OcTree`: the one of Web if it can select several nodes, else the copy in `compat/tree/`, which loads only then. The copy comes from `music/web-player-base` of opencloud-eu/web, with the `ext:` prefix on its classes and without the drop targets. Fix a bug in Web first and copy it over.
+- `OcTree`: the one of Web if it can select several nodes, else the copy in `compat/tree/`, which loads only then. The copy comes from `music/web-player-base` of opencloud-eu/web, with the `ext:` prefix on its classes and without the drop targets. Fix a bug in Web first and copy it over. It stays as close to Web as possible, so the rule about plain CSS for reduced motion does not apply to it.
 - `OcDrop`: knows `show({ move: true })` ([opencloud-eu/web#4895](https://github.com/opencloud-eu/web/pull/4895)). An older Web closes an open drop on a click elsewhere, so there two of them open in turns. Import it where a drop moves, the others use the one of Web.
 - `CustomComponentTarget`: shows a plain `oc-progress` on a Web without the extension point for the progress bar. `progressBar.css` gives it the pace of `updateInterval`, which an older `oc-progress` does not know.
 - `provideNavScrollArea` and `navigation.css`: an older Web scrolls the whole navigation, which is 230 px wide. It gets the class of the scroll area and the width here.
 
-The components are written for the new Web and only import the shim instead of the original, so removing one means changing an import. Keep it that way.
+The components are written for the new Web and only import the shim instead of the original, so removing one means changing an import. Keep it that way. The one exception is `provideNavScrollArea`, which `LibraryBrowser.vue` calls when it mounts, because an older Web creates its navigation anew again and again.
 
 These are workarounds, [#118](https://github.com/dschmidt/opencloud-music/issues/118) lists when each of them goes. Once OpenCloud 9.3 is no longer supported, delete the folder and use the components of Web.
 
