@@ -62,10 +62,11 @@ android-project:
 android-image:
 	docker build -t opencloud-music-android android
 
-# a debug APK for the emulator, in the image of android/
+# a debug APK for the emulator, in the image of android/, signed with the debug key of the repository,
+# so that one build installs over another
 android: android-image dist generate
 	$(ANDROID_RUN) -w /src/app opencloud-music-android sh -c \
-		'pnpm install --frozen-lockfile && make android-project && pnpm tauri android build --apk --debug --target x86_64 --config "$$VERSION_CONFIG"; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
+		'mkdir -p /root/.android && cp android/debug.keystore /root/.android/ && pnpm install --frozen-lockfile && make android-project && pnpm tauri android build --apk --debug --target x86_64 --config "$$VERSION_CONFIG"; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
 
 # the emulator keeps running in its container, on the network of `make docker-up` for Navidrome
 ANDROID_EMULATOR = music-android-emulator

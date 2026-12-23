@@ -386,6 +386,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: make android-project
+      - name: Sign with the debug key of the repository
+        run: mkdir -p ~/.android && cp android/debug.keystore ~/.android/
       - run: pnpm tauri android build --apk --debug --target ${{ matrix.target }} --config "{\"version\":\"$(../dev/version.sh)\"}"
 
       - run: mv src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk "$RUNNER_TEMP/opencloud-music-$(../dev/version.sh)-${{ matrix.target }}.apk"
