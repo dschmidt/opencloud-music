@@ -37,6 +37,11 @@ export function createLibrary(http: Http, { searchPageSize = 500, searchLimit = 
     getArtistIndexes: subsonic.getArtistIndexes,
     getAlbums,
     getTracks,
+    /** makes the next call for albums and tracks ask the server again */
+    forgetCollection() {
+      albums.clear()
+      tracks.clear()
+    },
     getStations: subsonic.getStations,
     saveStation: subsonic.saveStation,
     canSaveStationCovers: subsonic.canSaveStationCovers,

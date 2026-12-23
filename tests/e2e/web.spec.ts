@@ -466,6 +466,29 @@ test("a station plays once the service answers again", async ({
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
+test("the collection loads again when its tab opens again", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/music");
+  const browser = page.getByTestId("music-collection-browser");
+  const artist = browser.getByRole("treeitem", { name: /Test Artist/ }).first();
+  await artist.getByText("Test Artist", { exact: true }).click();
+  await page.keyboard.press("ArrowRight");
+  const album = browser.getByText("Test Album", { exact: true });
+  await expect(album).toBeVisible();
+
+  await page.getByRole("tab", { name: "Radio" }).click();
+  const reloaded = ["getArtists", "getArtist"].map((endpoint) =>
+    page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith(`/${endpoint}`),
+    ),
+  );
+  await page.getByRole("tab", { name: "Collection" }).click();
+  await expect(album).toBeVisible();
+  await Promise.all(reloaded);
+});
+
 test("the radio stations follow changes from elsewhere", async ({
   page,
   request,

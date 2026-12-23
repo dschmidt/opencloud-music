@@ -36,6 +36,7 @@ import { createDataTransfer } from './fixtures/dataTransfer'
 
 connectEngine(createFakeEngine)
 
+const reloadChildren = vi.fn()
 const OcTree = defineComponent({
   props: {
     data: Array,
@@ -45,7 +46,8 @@ const OcTree = defineComponent({
     itemProps: Function,
     loadChildren: Function
   },
-  emits: ['loadError', 'update:selected'],
+  emits: ['loadError', 'update:selected', 'update:expanded'],
+  methods: { reloadChildren },
   render() {
     const nodes = (this.data ?? []) as BrowserNode[]
     return h(
@@ -130,6 +132,7 @@ describe('LibraryBrowser', () => {
     service = createFakeService()
     library = createLibrary(service.http)
     showErrorMessage.mockClear()
+    reloadChildren.mockClear()
     route.value = { name: 'music-index' }
     activeTab.value = 'collection'
     collectionFilter.value = ''
@@ -141,6 +144,42 @@ describe('LibraryBrowser', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('loads the collection again when its tab gets opened again', async () => {
+    const wrapper = await mountBrowser()
+    await getChildren(wrapper, getNodes(wrapper)[1])
+    getTree(wrapper).vm.$emit('update:expanded', ['ar-motorhead'])
+    await nextTick()
+    service.requests.length = 0
+
+    activeTab.value = 'radio'
+    await settle()
+    expect(service.requests).not.toContain('getArtists')
+    activeTab.value = 'collection'
+    await nextTick()
+    expect(getLabels(getNodes(wrapper))).toHaveLength(3)
+    await settle()
+    expect(service.requests).toContain('getArtists')
+    expect(reloadChildren).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'ar-motorhead' })
+    )
+    await getChildren(wrapper, getNodes(wrapper)[1], 'reload')
+    expect(service.requests).toContain('getArtist ar-motorhead')
+  })
+
+  it('searches again when the tab of a filtered collection gets opened again', async () => {
+    const wrapper = await mountBrowser()
+    await filter(wrapper, 'overkill')
+    getTree(wrapper).vm.$emit('update:expanded', [])
+    service.requests.length = 0
+
+    activeTab.value = 'radio'
+    await settle()
+    activeTab.value = 'collection'
+    await settle()
+    expect(service.requests).toContain('search3 overkill*')
+    expect(getExpanded(wrapper)).toEqual([])
   })
 
   it('switches to the radio stations and keeps the collection', async () => {
