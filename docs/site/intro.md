@@ -25,8 +25,8 @@ player.
   [standalone](configuration/alternative-setups.md#standalone) on your own machine.
 - **You want to listen:** [Connect a player](user/connect.md) takes an app token and
   your normal OpenCloud address.
-- **You want to listen in the browser:** [Add a web player](configuration/web-player.md) sets up
-  Aonsoku or Feishin for your server.
+- **You want to listen in the browser:** open the **Music** app in OpenCloud. An admin can
+  also [add another web player](configuration/web-player.md), Aonsoku or Feishin.
 
 ## Need a hand?
 

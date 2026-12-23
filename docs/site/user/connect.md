@@ -14,7 +14,8 @@ Any player that speaks Subsonic or OpenSubsonic works, for example
 [standalone](../configuration/alternative-setups.md#standalone), which works without
 admin access.
 
-Prefer the browser? An admin can [add a web player](../configuration/web-player.md).
+Prefer the browser? Open the **Music** app in OpenCloud. An admin can also
+[add another web player](../configuration/web-player.md).
 
 ## 1. Create an app token
 

@@ -3,24 +3,13 @@
     class="ext:flex ext:h-full ext:items-start ext:justify-center ext:overflow-auto ext:p-8 ext:pt-24"
   >
     <div
-      class="ext:w-full ext:max-w-xl ext:overflow-hidden ext:rounded-xl ext:border ext:border-role-outline-variant"
+      class="ext:w-full ext:max-w-xl ext:overflow-hidden ext:rounded-xl ext:border ext:border-role-outline-variant ext:bg-role-surface"
     >
       <h1 class="ext:m-0" data-testid="music-title">
         <img :src="bannerUrl" alt="OpenCloud Music" class="ext:block ext:w-full" />
       </h1>
 
       <div class="ext:space-y-4 ext:p-6 ext:text-sm">
-        <p
-          v-if="placeholder"
-          class="ext:rounded-lg ext:bg-role-secondary-container ext:px-4 ext:py-3 ext:text-role-on-secondary-container"
-          data-testid="music-placeholder"
-        >
-          {{
-            $gettext(
-              'This is the old Music App placeholder. The full app will become available when you update to OpenCloud 9.4 or newer.'
-            )
-          }}
-        </p>
         <p>
           <span v-text="hint[0]" />
           <router-link :to="appTokens" class="ext:underline">{{
@@ -54,8 +43,6 @@ import { computed, onMounted, ref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useClientService } from '@opencloud-eu/web-pkg'
 import bannerUrl from '../assets/banner.svg'
-
-const { placeholder = false } = defineProps<{ placeholder?: boolean }>()
 
 const { $gettext } = useGettext()
 const { httpAuthenticated } = useClientService()

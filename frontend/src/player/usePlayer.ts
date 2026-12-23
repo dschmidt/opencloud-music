@@ -19,7 +19,7 @@ export interface PlaylistSorting {
 
 const volumeKey = 'music.volume'
 /** how often the position moves on while the time passes, in ms */
-export const CLOCK_MS = 250
+const CLOCK_MS = 250
 
 let engine!: PlaybackEngine
 const engineState = shallowRef<EngineState>({
@@ -103,10 +103,19 @@ const position = computed(() => {
 const capabilities = computed(() => unref(engineState).capabilities)
 /** 0 is silent, 1 is full */
 const volume = computed(() => unref(engineState).volume)
-/** 0 to 100 */
+/** how often the progress moves on, in ms. 0 while the time stands still: paused or loading */
+const progressInterval = computed(() => (unref(engineState).position.rate ? CLOCK_MS : 0))
+/**
+ * 0 to 100, for a progress bar that takes one interval to get there: it is where the track will be
+ * by then, so the bar shows the position and has nothing to catch up on when playback pauses
+ */
 const progress = computed(() => {
   const track = unref(currentTrack)
-  return track ? Math.min((unref(position) / track.duration) * 100, 100) : null
+  if (!track) {
+    return null
+  }
+  const ahead = (unref(engineState).position.rate * unref(progressInterval)) / 1000
+  return Math.min(((unref(position) + ahead) / track.duration) * 100, 100)
 })
 
 /** the entries in the order they play in */
@@ -463,6 +472,7 @@ export function usePlayer() {
     isShuffled,
     repeatMode,
     progress,
+    progressInterval,
     position,
     capabilities,
     volume,

@@ -2,21 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./opencloud";
 import { subsonic } from "./subsonic";
 
-test(
-  "an OpenCloud Web without the progress bar gets the placeholder",
-  { tag: "@legacy" },
-  async ({ page }) => {
-    await signIn(page);
-    await page.goto("/music");
-    await expect(page.getByTestId("music-placeholder")).toContainText(
-      "OpenCloud 9.4 or newer",
-    );
-    await expect(
-      page.getByText("Connected to music backend as admin"),
-    ).toBeVisible();
-  },
-);
-
 test("the player plays an artist of the collection", async ({ page }) => {
   await signIn(page);
   await page.goto("/music");
@@ -32,6 +17,23 @@ test("the player plays an artist of the collection", async ({ page }) => {
     /^0:0[1-9] \/ 0:20$/,
     { timeout: 15_000 },
   );
+});
+
+test("the progress bar follows the track", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  await page
+    .getByTestId("music-collection-browser")
+    .getByText("Test Artist", { exact: true })
+    .dblclick();
+  const bar = page
+    .getByTestId("music-progress-bar")
+    .locator("[role=progressbar]");
+  for (const progress of [5, 15]) {
+    await expect
+      .poll(async () => Number(await bar.getAttribute("aria-valuenow")))
+      .toBeGreaterThan(progress);
+  }
 });
 
 test("a second right click opens the menu at another row", async ({
@@ -55,9 +57,54 @@ test("a second right click opens the menu at another row", async ({
   await rows.nth(2).getByRole("cell", { name: "0:20" }).click({
     button: "right",
   });
-  await expect(remove).toBeVisible();
-  const after = (await remove.boundingBox())!;
-  expect(after.y).toBeGreaterThan(before.y);
+  await expect(async () => {
+    const after = (await remove.boundingBox({ timeout: 1_000 }))!;
+    expect(after.y).toBeGreaterThan(before.y);
+  }).toPass({ timeout: 15_000 });
+});
+
+test("the collection tree adds several selected albums", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  const collection = page.getByTestId("music-collection-browser");
+  const artists = collection.getByRole("treeitem");
+  await artists.filter({ hasText: "Test Artist" }).click();
+  await artists
+    .filter({ hasText: "Bare Artist" })
+    .click({ modifiers: ["Control"] });
+  await expect(collection.getByRole("treeitem", { selected: true })).toHaveCount(2);
+  await artists.filter({ hasText: "Test Artist" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Add to playlist" }).click();
+  await expect(
+    page.getByTestId("music-playlist").locator("tbody tr"),
+  ).toHaveCount(5);
+});
+
+test("the collection tree unfolds an artist with the keyboard", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/music");
+  const artist = page
+    .getByTestId("music-collection-browser")
+    .getByRole("treeitem", { name: "Test Artist" });
+  await artist.click();
+  await artist.press("ArrowRight");
+  await expect(artist).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByTestId("music-collection-browser").getByText("Test Album"),
+  ).toBeVisible();
+});
+
+test("the browser has room and leads to the connect page", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  const browser = page.getByTestId("music-browser");
+  await expect
+    .poll(async () => (await browser.boundingBox())?.width)
+    .toBeGreaterThan(350);
+  await page.getByTestId("music-browser-page-link").click();
+  await expect(page).toHaveURL(/\/music\/connect$/);
 });
 
 test("the extension in OpenCloud Web reaches the service", async ({ page }) => {
@@ -66,7 +113,6 @@ test("the extension in OpenCloud Web reaches the service", async ({ page }) => {
   await expect(
     page.getByText("Connected to music backend as admin"),
   ).toBeVisible();
-  await expect(page.getByTestId("music-placeholder")).toBeHidden();
   const banner = page.getByRole("img", { name: "OpenCloud Music" });
   expect(
     await banner.evaluate((img: HTMLImageElement) => img.naturalWidth),

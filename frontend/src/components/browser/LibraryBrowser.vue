@@ -66,6 +66,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useRoute } from '@opencloud-eu/web-pkg'
+import { provideNavScrollArea } from '../../compat'
 import CollectionBrowser from './CollectionBrowser.vue'
 import { activeBrowser, type BrowserId } from './browserState'
 
@@ -81,9 +82,9 @@ const route = useRoute()
 const overlap = ref(0)
 let bottomObserver: ResizeObserver | undefined
 onMounted(() => {
-  const bottom = document.querySelector<HTMLElement>(
-    '#web-nav-sidebar .oc-sidebar-nav-scroll-area > :last-child'
-  )
+  // TODO: remove with compat/, see https://github.com/dschmidt/opencloud-music/issues/118
+  provideNavScrollArea()
+  const bottom = document.querySelector<HTMLElement>('.oc-sidebar-nav-scroll-area > :last-child')
   if (!bottom) {
     return
   }
@@ -110,17 +111,16 @@ const pageLink = computed(() =>
 
 <style>
 /* the donation card and what else is below the navigation lie on top of the browser, which runs on beneath them */
-#web-nav-sidebar:has(.music-library-browser) .oc-sidebar-nav-scroll-area {
+.oc-sidebar-nav-scroll-area:has(.music-library-browser) {
   position: relative;
 }
-#web-nav-sidebar:has(.music-library-browser) .oc-sidebar-nav-scroll-area > :last-child {
+.oc-sidebar-nav-scroll-area:has(.music-library-browser) > :last-child {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
   pointer-events: none;
 }
-#web-nav-sidebar:has(.music-library-browser)
-  .oc-sidebar-nav-scroll-area
+.oc-sidebar-nav-scroll-area:has(.music-library-browser)
   > :last-child
   :is(
     .oc-support-card:not(.oc-support-card-collapsed),
@@ -130,8 +130,7 @@ const pageLink = computed(() =>
   pointer-events: auto;
 }
 /* only an update that is critical keeps the version line */
-#web-nav-sidebar:has(.music-library-browser)
-  .oc-sidebar-nav-scroll-area
+.oc-sidebar-nav-scroll-area:has(.music-library-browser)
   > :last-child
   > :last-child:not(:has(.oc-support-card, .version-check-critical)) {
   display: none;

@@ -6,8 +6,8 @@ title: Add a web player
 
 # Add a web player
 
-Want to listen right in the browser, without installing an app? Add one of these
-players as a container. It already knows your server, so everyone just signs in with
+The **Music** app in OpenCloud plays your collection in the browser. If you prefer
+another web player, add one of these as a container. It already knows your server, so everyone just signs in with
 their username and an [app token](../user/connect.md#1-create-an-app-token).
 
 - **[Aonsoku](https://github.com/victoralvesf/aonsoku):** clean and simple, a good
