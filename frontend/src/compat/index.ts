@@ -10,7 +10,7 @@ import {
   resolveComponent,
   type FunctionalComponent
 } from 'vue'
-import MovableDrop from './MovableDrop.vue'
+import OcDropShim from './OcDropShim.vue'
 
 const OwnTree = defineAsyncComponent(() => import('./tree/OcTree.vue'))
 
@@ -20,7 +20,7 @@ export const OcTree: FunctionalComponent<any> = (_, { attrs, slots }) => {
 }
 OcTree.inheritAttrs = false
 
-export const OcDrop = MovableDrop as unknown as typeof WebDrop
+export const OcDrop = OcDropShim as unknown as typeof WebDrop
 
 interface ProgressBarTargetProps {
   // an older Web has no extension point for the progress bar
