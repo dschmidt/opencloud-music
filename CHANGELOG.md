@@ -46,6 +46,7 @@
 
 ### 📦️ Dependencies
 
+- chore(deps): update dependency vue-tsc to v3.4.4 [[#163](https://github.com/dschmidt/opencloud-music/pull/163)]
 - fix(deps): update github.com/opencloud-eu/libre-graph-api-go digest to 2edcb30 [[#26](https://github.com/dschmidt/opencloud-music/pull/26)]
 - chore(deps): update https://github.com/opensubsonic/open-subsonic-api digest to 916f080 [[#123](https://github.com/dschmidt/opencloud-music/pull/123)]
 - chore(deps): update frontend core to v3.5.48 [[#124](https://github.com/dschmidt/opencloud-music/pull/124)]
