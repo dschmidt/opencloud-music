@@ -8,6 +8,7 @@
 
 ### 📈 Enhancement
 
+- feat(web): play internet radio [[#142](https://github.com/dschmidt/opencloud-music/pull/142)]
 - feat(backend): support internet radio [[#141](https://github.com/dschmidt/opencloud-music/pull/141)]
 - feat(web): support OpenCloud 9.3 [[#148](https://github.com/dschmidt/opencloud-music/pull/148)]
 - feat(backend): add security headers to all answers [[#144](https://github.com/dschmidt/opencloud-music/pull/144)]
