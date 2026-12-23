@@ -86,7 +86,7 @@ describe('PlayerBar', () => {
     vi.advanceTimersByTime(31_000)
     await nextTick()
     expect(target.props('componentProps')).toEqual({
-      progress: 20,
+      progress: (31.25 / 155) * 100,
       active: true,
       updateInterval: 250
     })

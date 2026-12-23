@@ -24,7 +24,7 @@
         :component-props="{
           progress: shownProgress,
           active: !!currentTrack,
-          updateInterval
+          updateInterval: scrubPosition === null ? progressInterval : undefined
         }"
       />
     </div>
@@ -35,9 +35,9 @@
 import { computed, unref } from 'vue'
 import { progressBarExtensionPoint } from '@opencloud-eu/web-pkg'
 import { CustomComponentTarget } from '../../compat'
-import { CLOCK_MS, formatDuration, usePlayer } from '../../player/usePlayer'
+import { formatDuration, usePlayer } from '../../player/usePlayer'
 
-const { currentTrack, progress, position, isPlaying, capabilities, seek } = usePlayer()
+const { currentTrack, progress, progressInterval, position, capabilities, seek } = usePlayer()
 
 // the bar only shows a progress, so the slider lies on top of it and the bar follows it. while
 // the slider is used the bar grows around the point of the progress.
@@ -47,13 +47,6 @@ const shownProgress = computed(() => {
   const track = unref(currentTrack)
   const scrubbed = unref(scrubPosition)
   return track && scrubbed !== null ? (scrubbed / track.duration) * 100 : unref(progress)
-})
-// without an interval the bar takes its time to a new value, and would move on after a pause
-const updateInterval = computed(() => {
-  if (unref(scrubPosition) !== null) {
-    return undefined
-  }
-  return unref(isPlaying) ? CLOCK_MS : 0
 })
 const time = computed(() => {
   const track = unref(currentTrack)
