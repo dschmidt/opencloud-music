@@ -1,9 +1,23 @@
+import { z } from 'zod'
 import { getJson } from './getJson'
 import type { NowPlayingProvider } from './nowPlayingProvider'
 import { pollTrack } from './pollTrack'
-import { toText } from './toText'
+import { textSchema } from './textSchema'
 
 const channelHeader = 'x-audalaxy-channelkey'
+
+const secondsSchema = z.number().positive().optional().catch(undefined)
+
+const SongSchema = z.object({
+  song: textSchema,
+  artist: textSchema,
+  start_timestamp: secondsSchema,
+  duration: secondsSchema,
+  cover: z
+    .url({ protocol: /^https$/ })
+    .optional()
+    .catch(undefined)
+})
 
 /** QuantumCast, e.g. RADIO BOB! and FluxFM: the stream names its channel in a header */
 export const quantumCast: NowPlayingProvider = {
@@ -11,18 +25,16 @@ export const quantumCast: NowPlayingProvider = {
   follow: pollTrack(async ({ headers, request }, { signal }) => {
     const channel = encodeURIComponent(headers.get(channelHeader) ?? '')
     const url = `https://api.streamabc.net/metadata/channel/${channel}.json`
-    const answer = await getJson(request, url, { signal })
-    const title = toText(answer?.song)
-    if (!title) {
+    const answer = await getJson(request, url, SongSchema, { signal })
+    if (!answer?.song) {
       return undefined
     }
-    const { artist, start_timestamp: startedAt, duration, cover } = answer
-    const pictureUrl = toText(cover)
+    const { song: title, artist, start_timestamp: startedAt, duration, cover: pictureUrl } = answer
     return {
       title,
-      artist: toText(artist),
-      ...(startedAt > 0 && duration > 0 && { startedAt: startedAt * 1000, duration }),
-      pictureUrl: pictureUrl?.startsWith('https:') ? pictureUrl : undefined
+      artist,
+      ...(startedAt && duration && { startedAt: startedAt * 1000, duration }),
+      pictureUrl
     }
   })
 }

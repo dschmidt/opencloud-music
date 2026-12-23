@@ -1,5 +1,8 @@
+import { z } from 'zod'
 import type { NowPlayingProvider } from './nowPlayingProvider'
-import { toText } from './toText'
+import { textSchema } from './textSchema'
+
+const MessageSchema = z.object({ streamTitle: textSchema })
 
 /** Zeno.FM tells about every change. The stream itself is somewhere else, after a redirect. */
 export const zeno: NowPlayingProvider = {
@@ -14,7 +17,7 @@ export const zeno: NowPlayingProvider = {
       }
       signal.addEventListener('abort', close)
       events.addEventListener('message', ({ data }) => {
-        const title = toText(JSON.parse(data).streamTitle)
+        const { streamTitle: title } = MessageSchema.parse(JSON.parse(data))
         onTrack(title ? { title } : undefined)
       })
       // it connects again by itself, unless the service refused

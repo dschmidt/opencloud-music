@@ -1,13 +1,16 @@
+import { z } from 'zod'
 import { getJson } from './getJson'
 import type { NowPlayingProvider } from './nowPlayingProvider'
 import { pollTrack } from './pollTrack'
-import { toText } from './toText'
+import { textSchema } from './textSchema'
 
-interface Mount {
-  listenurl?: string
-  title?: string
-  artist?: string
-}
+const MountSchema = z.object({ listenurl: textSchema, title: textSchema, artist: textSchema })
+
+const StatusSchema = z.object({
+  icestats: z.object({
+    source: z.union([z.array(MountSchema), MountSchema.transform((mount) => [mount])]).default([])
+  })
+})
 
 const getPath = (url = '') => (URL.canParse(url) ? new URL(url).pathname : undefined)
 
@@ -16,13 +19,12 @@ export const icecast: NowPlayingProvider = {
   matches: () => true,
   follow: pollTrack(async ({ url, request }, { signal }) => {
     const { origin, pathname } = new URL(url)
-    const answer = await getJson(request, `${origin}/status-json.xsl`, { signal })
-    const mounts: Mount[] = [answer?.icestats?.source ?? []].flat()
-    const mount = mounts.find(({ listenurl }) => getPath(listenurl) === pathname)
+    const status = await getJson(request, `${origin}/status-json.xsl`, StatusSchema, { signal })
+    const mount = status?.icestats.source.find(({ listenurl }) => getPath(listenurl) === pathname)
     if (!mount) {
       throw new Error(`${origin} does not list ${pathname}`)
     }
-    const title = toText(mount.title)
-    return title ? { title, artist: toText(mount.artist) } : undefined
+    const { title, artist } = mount
+    return title ? { title, artist } : undefined
   })
 }

@@ -74,6 +74,24 @@ describe('the providers of a song', () => {
     expect(song).toBeUndefined()
   })
 
+  it('leaves out what QuantumCast sends in another form', async () => {
+    const answer = {
+      artist: 7,
+      song: ' Eagle Fly Free ',
+      start_timestamp: '1797993148',
+      duration: 303,
+      cover: 'http://covers.test/keeper.jpg'
+    }
+    const song = await getTrack(quantumCast, () => Response.json(answer), sammet)
+    expect(song).toEqual({ title: 'Eagle Fly Free' })
+  })
+
+  it('finds the only stream of an Icecast', async () => {
+    const source = { listenurl: 'http://radio.test:8000/live', title: 'Overkill' }
+    const song = await getTrack(icecast, () => Response.json({ icestats: { source } }))
+    expect(song).toEqual({ title: 'Overkill' })
+  })
+
   it('finds the stream on the status page of Icecast', async () => {
     const song = await getTrack(icecast, (url) =>
       url === 'https://radio.test/status-json.xsl'
