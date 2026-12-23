@@ -31,7 +31,7 @@ run() {
     mkdir -p "$E2E_WORKDIR" && cp package.json pnpm-lock.yaml pnpm-workspace.yaml ./*.ts "$E2E_WORKDIR"
     cd "$E2E_WORKDIR" && pnpm install --frozen-lockfile >/dev/null
   fi
-  ANDROID_NAVIDROME_URL=$url pnpm exec playwright test --config playwright.android.config.ts --output "$root/tests/e2e/test-results"
+  ANDROID_NAVIDROME_URL=$url pnpm exec playwright test --config playwright.app.config.ts android --output "$root/tests/e2e/test-results"
 }
 
 case ${1:-} in

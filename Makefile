@@ -1,4 +1,4 @@
-.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit l10n-read l10n-write backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e screenshot docs docs-serve-prod docs-clean app-dev app-linux app-android app-android-emulator-up app-android-emulator-down app-android-e2e
+.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit l10n-read l10n-write backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e screenshot docs docs-serve-prod docs-clean app-dev app-linux app-linux-e2e app-android app-android-emulator-up app-android-emulator-down app-android-e2e
 
 # --- Frontend ---
 
@@ -114,6 +114,9 @@ app-dev:
 
 app-linux:
 	$(MAKE) -C app linux
+
+app-linux-e2e:
+	$(MAKE) -C app linux-e2e
 
 app-android:
 	$(MAKE) -C app android

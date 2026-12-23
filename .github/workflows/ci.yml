@@ -26,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -61,6 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -95,6 +97,8 @@ jobs:
       tags: ${{ steps.meta.outputs.tags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Download frontend dist
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -146,6 +150,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: cache
@@ -182,6 +188,8 @@ jobs:
     needs: [docker-build, web]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Download Docker image
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -239,7 +247,7 @@ jobs:
 
   app-linux:
     name: App (Linux)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [frontend, web]
     defaults:
       run:
@@ -247,6 +255,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
       - name: Download OpenCloud Web
@@ -270,7 +279,7 @@ jobs:
         working-directory: backend
 
       - name: Install the libraries of Tauri
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev patchelf gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev patchelf libgstreamer1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -293,12 +302,14 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: make icons
-      - run: pnpm tauri build --bundles appimage --config "{\"version\":\"$(../dev/version.sh)\"}"
+      - run: linux/gstreamer.sh pnpm tauri build --bundles appimage --config "{\"version\":\"$(../dev/version.sh)\"}"
+
+      - run: mv src-tauri/target/release/bundle/appimage/*.AppImage "$RUNNER_TEMP/opencloud-music-$(../dev/version.sh)-x86_64.AppImage"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-linux-appimage
-          path: app/src-tauri/target/release/bundle/appimage/*.AppImage
+          path: ${{ runner.temp }}/*.AppImage
           retention-days: 7
 
   app-android:
@@ -316,6 +327,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
       - name: Download OpenCloud Web
@@ -377,11 +389,75 @@ jobs:
       - run: make icons
       - run: pnpm tauri android build --apk --debug --target ${{ matrix.target }} --config "{\"version\":\"$(../dev/version.sh)\"}"
 
+      - run: mv src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk "$RUNNER_TEMP/opencloud-music-$(../dev/version.sh)-${{ matrix.target }}.apk"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-android-apk-${{ matrix.target }}
-          path: app/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+          path: ${{ runner.temp }}/*.apk
           retention-days: 7
+
+  app-linux-e2e:
+    name: App (Linux) E2E Tests
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    env:
+      TAURI_DRIVER_LOG: ${{ github.workspace }}/tauri-driver.log
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Start Navidrome
+        run: docker compose up -d --no-build navidrome
+
+      - name: Install the WebDriver of WebKit
+        run: sudo apt-get update && sudo apt-get install -y webkit2gtk-driver xvfb pulseaudio
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: tauri-driver
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-2.2.0
+
+      - if: steps.tauri-driver.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --version 2.2.0 --locked
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.30.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: tests/e2e/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: tests/e2e
+
+      - name: Wait for the AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: dev/wait-for-artifact.sh app-linux-appimage "App (Linux)"
+
+      - name: Test the AppImage
+        run: |
+          navidrome=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q navidrome)")
+          appimage=$(find "$PWD" -maxdepth 1 -name '*.AppImage')
+          chmod +x "$appimage"
+          APPIMAGE="$appimage" APP_NAVIDROME_URL="http://$navidrome:4533" app/linux/e2e.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: app-linux-e2e
+          path: |
+            tests/e2e/test-results/
+            tauri-driver.log
+          if-no-files-found: ignore
 
   app-android-e2e:
     name: App (Android) E2E Tests
@@ -391,11 +467,12 @@ jobs:
       contents: read
     env:
       SYSTEM_IMAGE: system-images;android-36.1;google_apis;x86_64
-      APK: ${{ github.workspace }}/app-universal-debug.apk
       EMULATOR_LOG: ${{ github.workspace }}/emulator.log
       ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Start Navidrome
         run: docker compose up -d --no-build navidrome
@@ -434,20 +511,12 @@ jobs:
       - name: Wait for the APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          until gh run download "$GITHUB_RUN_ID" --name app-android-apk-x86_64 2>/dev/null; do
-            build=$(gh run view "$GITHUB_RUN_ID" --json jobs --jq '.jobs[] | select(.name == "App (Android, x86_64)") | .conclusion')
-            if [ -n "$build" ] && [ "$build" != success ]; then
-              echo "App (Android, x86_64): $build" >&2
-              exit 1
-            fi
-            sleep 10
-          done
+        run: dev/wait-for-artifact.sh app-android-apk-x86_64 "App (Android, x86_64)"
 
       - name: Test the APK
         run: |
           navidrome=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q navidrome)")
-          ANDROID_NAVIDROME_URL="http://$navidrome:4533" app/android/e2e.sh test
+          APK="$(find "$PWD" -maxdepth 1 -name '*.apk')" ANDROID_NAVIDROME_URL="http://$navidrome:4533" app/android/e2e.sh test
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
@@ -475,6 +544,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
       - name: Link the apps in the pull request
@@ -486,18 +556,19 @@ jobs:
             gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" > "$RUNNER_TEMP/artifacts.json"
             apps='[
               {"artifact": "app-linux-appimage", "icon": "🐧", "platform": "Linux", "file": "AppImage",
-               "start": "chmod +x OpenCloud*.AppImage && ./OpenCloud*.AppImage"},
+               "start": "chmod +x FILE && ./FILE", "file name": "x86_64.AppImage"},
               {"artifact": "app-android-apk-aarch64", "icon": "📱", "platform": "Android phone (arm64)", "file": "APK",
-               "start": "adb install app-universal-debug.apk"},
+               "start": "adb install FILE", "file name": "aarch64.apk"},
               {"artifact": "app-android-apk-x86_64", "icon": "🤖", "platform": "Android emulator (x86_64)", "file": "APK",
-               "start": "adb install app-universal-debug.apk"}]'
+               "start": "adb install FILE", "file name": "x86_64.apk"}]'
             rows=$(jq -r --argjson apps "$apps" --arg run "$run" '
               .artifacts as $artifacts | $apps[] | . as $app
               | ($artifacts[] | select(.name == $app.artifact)) as $artifact
               | "| \($app.icon) | \($app.platform) | [\($app.file)](\($run)/artifacts/\($artifact.id)) | \($artifact.size_in_bytes / 1048576 | round) MB |"' "$RUNNER_TEMP/artifacts.json")
-            commands=$(jq -r --argjson apps "$apps" --arg id "$GITHUB_RUN_ID" --arg repo "$GH_REPO" '
+            commands=$(jq -r --argjson apps "$apps" --arg id "$GITHUB_RUN_ID" --arg repo "$GH_REPO" --arg version "$(dev/version.sh)" '
               [.artifacts[].name] as $names | $apps[] | select(.artifact | IN($names[]))
-              | "# \(.platform)\ncd \"$(mktemp -d)\" && gh run download \($id) -R \($repo) -n \(.artifact) && \(.start)"' "$RUNNER_TEMP/artifacts.json")
+              | "opencloud-music-\($version)-\(.["file name"])" as $file
+              | "# \(.platform)\ncd \"$(mktemp -d)\" && gh run download \($id) -R \($repo) -n \(.artifact) && \(.start | gsub("FILE"; $file))"' "$RUNNER_TEMP/artifacts.json")
             body="<!-- app-downloads -->
             ## 📦 Try this pull request
 
@@ -569,7 +640,7 @@ jobs:
   all-checks-passed:
     name: All Checks Passed
     runs-on: ubuntu-latest
-    needs: [frontend, backend, web, docker-build, e2e, docker-push, app-linux, app-android, app-android-e2e, app-downloads]
+    needs: [frontend, backend, web, docker-build, e2e, docker-push, app-linux, app-linux-e2e, app-android, app-android-e2e, app-downloads]
     if: always()
     steps:
       - name: Check for failures

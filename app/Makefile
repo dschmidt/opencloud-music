@@ -2,7 +2,7 @@ ifndef VERSION_CONFIG
 export VERSION_CONFIG := {"version":"$(shell ../dev/version.sh)"}
 endif
 
-.PHONY: install icons web generate music dist dist-web dev linux android-image android android-emulator-up android-emulator-down android-e2e
+.PHONY: install icons web generate music dist dist-web dev linux-image linux linux-e2e android-image android android-emulator-up android-emulator-down android-e2e
 
 install:
 	pnpm install
@@ -31,12 +31,27 @@ dist: dist-web music
 dev: install icons dist-web generate
 	MUSIC_WEB_DIST=$(abspath ../.cache/web/dist) pnpm tauri dev --config "$$VERSION_CONFIG"
 
-linux: install icons dist generate
-	pnpm tauri build --bundles appimage,deb,rpm --config "$$VERSION_CONFIG"
+OWN = chown -R $(shell id -u):$(shell id -g)
+STACK_NETWORK ?= $(or $(COMPOSE_PROJECT_NAME),opencloud-music)_opencloud-net
+
+LINUX_RUN = docker run --rm -v $(abspath ..):/src -e VERSION_CONFIG -e CARGO_TARGET_DIR=/src/app/src-tauri/target/linux \
+	-v music-linux-cargo:/root/.cargo/registry -v music-linux-go:/root/go -v music-android-pnpm:/pnpm-store -e pnpm_config_store_dir=/pnpm-store
+
+linux-image:
+	docker build -t opencloud-music-linux linux
+
+# AppImage, deb and rpm, on the Ubuntu of the CI in the image of linux/, so that they run on older systems too
+linux: linux-image dist generate
+	$(LINUX_RUN) -w /src/app opencloud-music-linux sh -c \
+		'pnpm install --frozen-lockfile && make icons && linux/gstreamer.sh pnpm tauri build --bundles appimage,deb,rpm --config "$$VERSION_CONFIG"; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
+
+# tests the AppImage of `make linux` against the Navidrome of `make docker-up`
+linux-e2e:
+	$(LINUX_RUN) --shm-size=1g --network $(STACK_NETWORK) opencloud-music-linux sh -c \
+		'E2E_WORKDIR=/tmp/e2e TAURI_DRIVER_LOG=/src/app/src-tauri/target/linux/tauri-driver.log /src/app/linux/e2e.sh; code=$$?; $(OWN) /src/tests/e2e/test-results; exit $$code'
 
 ANDROID_RUN = docker run --rm --device /dev/kvm -v $(abspath ..):/src -e VERSION_CONFIG \
-	-v music-android-gradle:/root/.gradle -v music-android-cargo:/root/.cargo/registry -v music-android-go:/root/go -v music-android-pnpm:/pnpm-store -e npm_config_store_dir=/pnpm-store
-OWN = chown -R $(shell id -u):$(shell id -g)
+	-v music-android-gradle:/root/.gradle -v music-android-cargo:/root/.cargo/registry -v music-android-go:/root/go -v music-android-pnpm:/pnpm-store -e pnpm_config_store_dir=/pnpm-store
 
 android-image:
 	docker build -t opencloud-music-android android
@@ -47,10 +62,9 @@ android: android-image dist generate
 		'pnpm install --frozen-lockfile && { [ -d src-tauri/gen/android ] || pnpm tauri android init --ci; } && make icons && pnpm tauri android build --apk --debug --target x86_64 --config "$$VERSION_CONFIG"; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
 
 # the emulator keeps running in its container, on the network of `make docker-up` for Navidrome
-ANDROID_NETWORK ?= $(or $(COMPOSE_PROJECT_NAME),opencloud-music)_opencloud-net
 ANDROID_EMULATOR = music-android-emulator
 android-emulator-up: android-image
-	$(ANDROID_RUN) -d --name $(ANDROID_EMULATOR) --network $(ANDROID_NETWORK) opencloud-music-android \
+	$(ANDROID_RUN) -d --name $(ANDROID_EMULATOR) --network $(STACK_NETWORK) opencloud-music-android \
 		sh -c '/src/app/android/e2e.sh boot && sleep infinity'
 
 android-emulator-down:
