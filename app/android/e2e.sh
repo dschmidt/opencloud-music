@@ -24,7 +24,8 @@ boot() {
 
 run() {
   booted
-  adb install -r "$apk" >/dev/null
+  # every build in the image of android/ signs with a debug key of its own
+  adb install -r "$apk" >/dev/null 2>&1 || { adb uninstall io.github.dschmidt.opencloud_music >/dev/null; adb install "$apk" >/dev/null; }
   url=${ANDROID_NAVIDROME_URL:-http://$(getent hosts navidrome | cut -d' ' -f1):4533}
   cd "$root/tests/e2e"
   if [ -n "${E2E_WORKDIR:-}" ]; then

@@ -2,7 +2,7 @@ ifndef VERSION_CONFIG
 export VERSION_CONFIG := {"version":"$(shell ../dev/version.sh)"}
 endif
 
-.PHONY: install icons web generate music dist dist-web dev linux-image linux linux-e2e android-image android android-emulator-up android-emulator-down android-e2e
+.PHONY: install icons web generate music dist dist-web dev linux-image linux linux-e2e android-project android-image android android-emulator-up android-emulator-down android-e2e
 
 install:
 	pnpm install
@@ -53,13 +53,19 @@ linux-e2e:
 ANDROID_RUN = docker run --rm --device /dev/kvm -v $(abspath ..):/src -e VERSION_CONFIG \
 	-v music-android-gradle:/root/.gradle -v music-android-cargo:/root/.cargo/registry -v music-android-go:/root/go -v music-android-pnpm:/pnpm-store -e pnpm_config_store_dir=/pnpm-store
 
+# the Android project of Tauri, with our activity, which keeps the page clear of the system bars
+android-project:
+	[ -d src-tauri/gen/android ] || pnpm tauri android init --ci
+	cp android/MainActivity.kt src-tauri/gen/android/app/src/main/java/io/github/dschmidt/opencloud_music/
+	$(MAKE) icons
+
 android-image:
 	docker build -t opencloud-music-android android
 
 # a debug APK for the emulator, in the image of android/
 android: android-image dist generate
 	$(ANDROID_RUN) -w /src/app opencloud-music-android sh -c \
-		'pnpm install --frozen-lockfile && { [ -d src-tauri/gen/android ] || pnpm tauri android init --ci; } && make icons && pnpm tauri android build --apk --debug --target x86_64 --config "$$VERSION_CONFIG"; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
+		'pnpm install --frozen-lockfile && make android-project && pnpm tauri android build --apk --debug --target x86_64 --config "$$VERSION_CONFIG"; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
 
 # the emulator keeps running in its container, on the network of `make docker-up` for Navidrome
 ANDROID_EMULATOR = music-android-emulator

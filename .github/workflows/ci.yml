@@ -385,8 +385,7 @@ jobs:
           cache-dependency-path: app/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri android init --ci
-      - run: make icons
+      - run: make android-project
       - run: pnpm tauri android build --apk --debug --target ${{ matrix.target }} --config "{\"version\":\"$(../dev/version.sh)\"}"
 
       - run: mv src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk "$RUNNER_TEMP/opencloud-music-$(../dev/version.sh)-${{ matrix.target }}.apk"
