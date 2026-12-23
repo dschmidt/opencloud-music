@@ -216,7 +216,12 @@ export function createFakeService({ isEmpty = false, largeAlbum = 0 } = {}) {
           : { data: new Blob(['{}'], { type: 'application/json' }) }
       }
       case 'getOpenSubsonicExtensions':
-        return ok({ openSubsonicExtensions: [{ name: 'opencloudRadioCoverArt', versions: [1] }] })
+        return ok({
+          openSubsonicExtensions: ['opencloudServer', 'opencloudRadioCoverArt'].map((name) => ({
+            name,
+            versions: [1]
+          }))
+        })
       case 'getInternetRadioStations':
         return ok({ internetRadioStations: { internetRadioStation: stations } })
       case 'createInternetRadioStation':

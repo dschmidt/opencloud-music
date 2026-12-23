@@ -204,6 +204,7 @@ test('accepts parameters by POST', async ({ request }) => {
 
   const { openSubsonicExtensions } = await subsonic(request, 'getOpenSubsonicExtensions')
   expect(openSubsonicExtensions).toContainEqual({ name: 'formPost', versions: [1] })
+  expect(openSubsonicExtensions).toContainEqual({ name: 'opencloudServer', versions: [1] })
 
   const years = { type: 'byYear', fromYear: '2026', toYear: '2026' }
   const { albumList2 } = (await (await post('getAlbumList2', years)).json())['subsonic-response']

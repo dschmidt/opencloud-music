@@ -43,6 +43,19 @@ describe('library', () => {
     expect(service.requests).toEqual(['getArtist ar-saxon', 'getAlbum al-overkill'])
   })
 
+  it('asks for a cover again once it is forgotten, in every size', async () => {
+    await library.getCoverUrl('al-overkill', 96)
+    await library.getCoverUrl('al-overkill', 512)
+    await library.getCoverUrl('al-overkill', 96)
+    expect(service.requests).toHaveLength(2)
+
+    library.forgetCover('al-overkill')
+    expect(library.getCoverVersion('al-overkill')).toBe(1)
+    await library.getCoverUrl('al-overkill', 96)
+    await library.getCoverUrl('al-overkill', 512)
+    expect(service.requests).toHaveLength(4)
+  })
+
   it('fails with what the service says and asks again the next time', async () => {
     service.failing.add('getArtist')
     await expect(library.getAlbums('ar-saxon')).rejects.toThrow('getArtist is down')

@@ -19,7 +19,7 @@ import (
 // Subsonic envelope, players fail to parse anything else.
 func NewHandler(client *opencloud.Client, logger log.Logger, options Options) http.Handler {
 	r := chi.NewRouter()
-	r.Use(secureHeaders, serveRadioPage, formToQuery, shortenPath, auth.Middleware, requireCredentials, allowEmptySearch)
+	r.Use(secureHeaders, serveRadioPage, formToQuery, shortenPath, auth.Middleware, opencloud.ForwardInitiator, requireCredentials, allowEmptySearch)
 	opensubsonic.HandlerWithOptions(&Server{opencloud: client, logger: logger, options: options}, opensubsonic.ChiServerOptions{
 		BaseRouter: r,
 		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {

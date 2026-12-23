@@ -82,6 +82,11 @@ export function createSubsonic(http: Http) {
     return response
   }
 
+  async function hasExtension(extension: string) {
+    const { openSubsonicExtensions = [] } = await call('getOpenSubsonicExtensions')
+    return openSubsonicExtensions.some(({ name }) => name === extension)
+  }
+
   return {
     async getArtistIndexes(): Promise<ArtistIndex[]> {
       const { artists } = await call('getArtists')
@@ -161,10 +166,10 @@ export function createSubsonic(http: Http) {
     },
 
     /** whether the server takes covers for stations, the specification only knows how to read them */
-    async canSaveStationCovers() {
-      const { openSubsonicExtensions = [] } = await call('getOpenSubsonicExtensions')
-      return openSubsonicExtensions.some(({ name }) => name === 'opencloudRadioCoverArt')
-    },
+    canSaveStationCovers: () => hasExtension('opencloudRadioCoverArt'),
+
+    /** whether the server is our own, which keeps the stations in a file of the user */
+    isOpenCloudServer: () => hasExtension('opencloudServer'),
 
     /**
      * changes the station with that ID, or adds one when there is none

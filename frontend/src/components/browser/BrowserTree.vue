@@ -1,5 +1,6 @@
 <template>
   <oc-tree
+    ref="tree"
     v-model:expanded="expanded"
     v-model:selected="selectedIds"
     multiple
@@ -80,7 +81,7 @@ import CoverImage from '../CoverImage.vue'
 import PlaybackIcon from '../PlaybackIcon.vue'
 import type { BrowserNode } from './browserState'
 
-const { getSections = () => [] } = defineProps<{
+const { nodes, getSections = () => [] } = defineProps<{
   nodes: BrowserNode[]
   label: string
   /** what the menu offers for nodes on top of what every tree does */
@@ -104,6 +105,16 @@ function onLoadError(node: BrowserNode, reason: unknown) {
     errors: toErrors(reason)
   })
 }
+
+const tree = useTemplateRef<{ reloadChildren: (node: BrowserNode) => void }>('tree')
+defineExpose({
+  /** loads what is below the expanded nodes again, and keeps it in sight meanwhile */
+  reload() {
+    nodes
+      .filter(({ id }) => unref(expanded).includes(id))
+      .forEach((node) => unref(tree)?.reloadChildren(node))
+  }
+})
 
 const selectedIds = ref<string[]>([])
 const shownNodes = new Map<string, BrowserNode>()
