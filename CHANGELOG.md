@@ -6,6 +6,11 @@
 
 @dschmidt
 
+### 🐛 Bug Fixes
+
+- fix: correct the type of dependencyDashboard [[#152](https://github.com/dschmidt/opencloud-music/pull/152)]
+- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
+
 ### 📈 Enhancement
 
 - feat(web): support OpenCloud 9.3 [[#148](https://github.com/dschmidt/opencloud-music/pull/148)]
@@ -29,10 +34,6 @@
 ### ✅ Tests
 
 - test(web): stop the clock in the media session tests [[#133](https://github.com/dschmidt/opencloud-music/pull/133)]
-
-### 🐛 Bug Fixes
-
-- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
 
 ### 📦️ Dependencies
 
