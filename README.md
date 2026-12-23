@@ -81,7 +81,7 @@ Every request is translated on the fly, and OpenCloud stays the only place your 
 
 ## Good to know
 
-Browsing, search, streaming and cover art work today. Playlists, favourites, scrobbling and transcoding don't yet. The [API support](docs/site/api-support.md) page has the full list.
+Browsing, search, streaming, cover art and internet radio work today. Playlists, favourites, scrobbling and transcoding don't yet. The [API support](docs/site/api-support.md) page has the full list.
 
 ## Contributing
 

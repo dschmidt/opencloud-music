@@ -6,6 +6,7 @@ import (
 
 	"github.com/opencloud-eu/opencloud/pkg/log"
 
+	"github.com/dschmidt/opencloud-music/internal/jspf"
 	"github.com/dschmidt/opencloud-music/internal/opencloud"
 	"github.com/dschmidt/opencloud-music/internal/opensubsonic"
 )
@@ -28,6 +29,8 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, opencloud.ErrUnauthorized):
 		opensubsonic.WriteError(w, r, opensubsonic.ErrBadCredentials, "wrong username or app token")
+	case errors.Is(err, opencloud.ErrTooLarge), errors.Is(err, jspf.ErrTooLong):
+		opensubsonic.WriteError(w, r, opensubsonic.ErrGeneric, "the file is too large")
 	case errors.Is(err, opencloud.ErrNotFound):
 		opensubsonic.WriteError(w, r, opensubsonic.ErrNotFound, "not found")
 	default:

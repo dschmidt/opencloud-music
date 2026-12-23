@@ -15,6 +15,7 @@ Answers are XML, or JSON with `f=json`, as in the Subsonic specification.
 | Browsing by folder | `getMusicFolders`, `getIndexes`, `getMusicDirectory` |
 | Lists | `getAlbumList2`, `getRandomSongs`, `getSongsByGenre` |
 | Search | `search3` |
+| Internet radio | `getInternetRadioStations`, `createInternetRadioStation`, `updateInternetRadioStation`, `deleteInternetRadioStation` |
 | Streaming | `stream` and `download`, with HTTP `Range` support for seeking |
 | Cover art | `getCoverArt`, for JPEG covers embedded in the audio files |
 | System | `ping`, `tokenInfo`, `getUser`, `getOpenSubsonicExtensions`, `getLicense` |
@@ -50,6 +51,15 @@ Received shares are not among them.
 has custom roles, put the ID of the right one into `MUSIC_ADMIN_ROLE_ID`. Players
 go by it to show or hide functions, what users may do is up to OpenCloud.
 
+## Internet radio
+
+Every user has their own stations. They are in the personal space, in the
+[JSPF](https://www.xspf.org/jspf) file `/.apps/music/radio/stations.jspf`. So
+everyone may change them, where the specification leaves that to admins.
+
+Players connect to the stream themselves. [Internet radio](user/radio.md) tells
+what that means for listeners.
+
 ## Differences from the specification
 
 - **The ID of a music folder is a string.** It is the ID of the space, where the
@@ -71,7 +81,7 @@ but nothing is stored:
 
 - `star`, `unstar`, `setRating` and `scrobble`
 - `getPlaylists` (creating, updating and deleting playlists is not implemented)
-- now playing, podcasts, internet radio, jukebox, bookmarks and chat
+- now playing, podcasts, jukebox, bookmarks and chat
 
 ## Not implemented
 
