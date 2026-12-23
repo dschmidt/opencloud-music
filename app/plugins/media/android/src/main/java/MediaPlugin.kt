@@ -46,7 +46,11 @@ class Item {
   var artist: String? = null
   var album: String? = null
   var coverUrl: String? = null
+  /** the cover in the library, which the system gets as a content URI, without the credentials of [coverUrl] */
+  var coverArt: String? = null
   var duration: Double? = null
+  /** the song of the library behind the item, for the media card after a restart */
+  var trackId: String? = null
 }
 
 @InvokeArg
@@ -74,9 +78,13 @@ class VolumeArgs {
 @InvokeArg
 class LibraryArgs {
   var apiUrl: String? = null
+  var serverUrl: String? = null
+  var protocol: String? = null
   var username: String? = null
   var password: String? = null
   var token: String? = null
+  var account: String? = null
+  var accountType: String? = null
 }
 
 @InvokeArg
@@ -146,7 +154,7 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
         player.stop()
         player.clearMediaItems()
       } else {
-        player.setMediaItem(item.toMediaItem(), (args.position * 1000).toLong())
+        player.setMediaItem(item.toMediaItem(CoverProvider.authority(activity)), (args.position * 1000).toLong())
         player.prepare()
         player.playWhenReady = args.autoplay
       }
@@ -163,7 +171,7 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
         if (player.mediaItemCount > after) {
           player.removeMediaItems(after, player.mediaItemCount)
         }
-        args.item?.let { player.addMediaItem(it.toMediaItem()) }
+        args.item?.let { player.addMediaItem(it.toMediaItem(CoverProvider.authority(activity))) }
       }
       invoke.resolve()
     }
@@ -206,8 +214,25 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
     val args = invoke.parseArgs(LibraryArgs::class.java)
     val apiUrl = args.apiUrl
     val username = args.username
-    Bridge.library = if (apiUrl == null || username == null) null else Library(apiUrl, username, args.password, args.token)
+    Bridge.library = if (apiUrl == null || username == null) null else Library(apiUrl, username, args.password, args.token, CoverProvider.authority(activity))
+    val serverUrl = args.serverUrl
+    Store(activity).save(
+      if (serverUrl == null || username == null) {
+        null
+      } else {
+        SavedSession(serverUrl, args.protocol ?: "subsonic", username, args.password, args.account, args.accountType)
+      }
+    )
     invoke.resolve()
+  }
+
+  /** the sign-in of the last visit, so that the app stays signed in */
+  @Command
+  fun getSavedSession(invoke: Invoke) {
+    Thread {
+      val saved = Store(activity).load()
+      invoke.resolve(JSObject().put("session", saved?.toJson()))
+    }.start()
   }
 
   @Command
@@ -410,7 +435,7 @@ private fun reason(error: PlaybackException): String =
     else -> "other"
   }
 
-private fun Item.toMediaItem(): MediaItem =
+private fun Item.toMediaItem(covers: String): MediaItem =
   MediaItem.Builder()
     .setMediaId(ITEM + id)
     .setUri(url)
@@ -418,7 +443,10 @@ private fun Item.toMediaItem(): MediaItem =
     .setRequestMetadata(
       MediaItem.RequestMetadata.Builder()
         .setMediaUri(Uri.parse(url))
-        .setExtras(Bundle().apply { putString("mimeType", mimeType) })
+        .setExtras(Bundle().apply {
+          putString("mimeType", mimeType)
+          putString("trackId", trackId)
+        })
         .build()
     )
     .setMediaMetadata(
@@ -426,8 +454,9 @@ private fun Item.toMediaItem(): MediaItem =
         .setTitle(title)
         .setArtist(artist)
         .setAlbumTitle(album)
-        .setArtworkUri(coverUrl?.let(Uri::parse))
+        .setArtworkUri(coverArt?.let { CoverProvider.uri(covers, it) } ?: coverUrl?.let(Uri::parse))
         .setDurationMs(duration?.let { (it * 1000).toLong() })
+        .setExtras(Bundle().apply { putString(REMOTE_COVER, coverUrl) })
         .setIsBrowsable(false)
         .setIsPlayable(true)
         .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)

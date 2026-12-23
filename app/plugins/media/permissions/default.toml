@@ -9,6 +9,7 @@ permissions = [
     "allow-seek",
     "allow-set-volume",
     "allow-set-library",
+    "allow-get-saved-session",
     "allow-choose-account",
     "allow-get-auth-token",
     "allow-invalidate-auth-token",

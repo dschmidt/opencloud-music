@@ -13,6 +13,8 @@ export interface Session {
   token?: string
   /** gets a new token when the server no longer takes the one there is */
   renewToken?: () => Promise<string>
+  /** the account of the OpenCloud Android app the token comes from */
+  account?: { name: string; type: string }
 }
 
 /** lives in memory only: a reload signs out */

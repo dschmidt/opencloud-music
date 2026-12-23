@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "seek",
     "set_volume",
     "set_library",
+    "get_saved_session",
     "choose_account",
     "get_auth_token",
     "invalidate_auth_token",

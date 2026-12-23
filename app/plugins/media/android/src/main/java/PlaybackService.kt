@@ -2,6 +2,10 @@ package io.github.dschmidt.opencloud_music.media
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
+import androidx.core.content.ContextCompat
+import androidx.media3.common.PlaybackException
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.cast.CastPlayer
 import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.AudioAttributes
@@ -30,6 +34,9 @@ import java.util.concurrent.Executors
 
 const val ITEM = "item:"
 
+/** the cover URL of the server, which a Cast device loads by itself */
+const val REMOTE_COVER = "remoteCover"
+
 /**
  * Plays in the background, with the notification, the lock screen, headphone buttons, track info
  * over Bluetooth and Android Auto, all of which Media3 brings with the session. Next and previous
@@ -41,9 +48,39 @@ class PlaybackService : MediaLibraryService() {
   private var cast: CastPlayer? = null
   private var session: MediaLibrarySession? = null
   private val background = Executors.newCachedThreadPool()
+  private lateinit var store: Store
+
+  /** the one of the page, or the saved sign-in when there is no page, as for Android Auto */
+  private fun library(): Library? = Bridge.library ?: store.library()?.also { Bridge.library = it }
+
+  /** asks the library, and once more with a new token when the server no longer takes the old one */
+  private fun <T> withLibrary(work: (Library) -> T): T? {
+    val library = library() ?: return null
+    return try {
+      work(library)
+    } catch (e: AuthenticationException) {
+      renew(library)
+      library()?.let(work)
+    }
+  }
+
+  private fun renew(library: Library) {
+    store.renew(library)
+    if (Bridge.library == library) {
+      Bridge.library = null
+    }
+  }
+
+  /** lets the app that browses load the covers, which the [CoverProvider] keeps to itself */
+  private fun grantCovers(browser: MediaSession.ControllerInfo, items: List<MediaItem>) {
+    items.mapNotNull { it.mediaMetadata.artworkUri?.takeIf { uri -> uri.scheme == "content" } }.forEach {
+      grantUriPermission(browser.packageName, it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+  }
 
   override fun onCreate() {
     super.onCreate()
+    store = Store(this)
     val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
     val data = ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { spec ->
       val headers = Bridge.library?.headers.orEmpty()
@@ -66,6 +103,8 @@ class PlaybackService : MediaLibraryService() {
       )
     }
     session = builder.build()
+    local.addListener(RememberLast(local))
+    local.addListener(RenewOnAuthenticationError(local))
     connectCast()
   }
 
@@ -96,13 +135,14 @@ class PlaybackService : MediaLibraryService() {
     } catch (e: Exception) {
       return
     }
-    val player = CastPlayer(context)
+    val player = CastPlayer(context, CastItems())
     player.setSessionAvailabilityListener(object : SessionAvailabilityListener {
       override fun onCastSessionAvailable() = switchTo(player, local)
 
       override fun onCastSessionUnavailable() = switchTo(local, player)
     })
     cast = player
+    player.addListener(RememberLast(player))
     if (player.isCastSessionAvailable) {
       switchTo(player, local)
     }
@@ -122,6 +162,39 @@ class PlaybackService : MediaLibraryService() {
       target.playWhenReady = playing
     }
     session?.player = WebPlayerControls(target)
+  }
+
+  /** keeps the song that plays and where, for the media card after a restart */
+  private inner class RememberLast(private val player: Player) : Player.Listener {
+    override fun onEvents(player: Player, events: Player.Events) {
+      if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_POSITION_DISCONTINUITY)) {
+        songId(this.player.currentMediaItem)?.let { store.saveLast(it, this.player.currentPosition) }
+      }
+    }
+  }
+
+  /** gets a new token when the server no longer takes the one a song was loaded with, and tries again */
+  private inner class RenewOnAuthenticationError(private val player: Player) : Player.Listener {
+    private var retried: String? = null
+
+    override fun onPlayerError(error: PlaybackException) {
+      val cause = error.cause as? HttpDataSource.InvalidResponseCodeException ?: return
+      val item = player.currentMediaItem ?: return
+      if (cause.responseCode != 401 || retried == item.mediaId) {
+        return
+      }
+      retried = item.mediaId
+      val library = Bridge.library ?: return
+      background.execute {
+        renew(library)
+        library()
+        ContextCompat.getMainExecutor(this@PlaybackService).execute { player.prepare() }
+      }
+    }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+      retried = null
+    }
   }
 
   private inner class WebPlayerControls(player: Player) : ForwardingPlayer(player) {
@@ -161,7 +234,14 @@ class PlaybackService : MediaLibraryService() {
       session: MediaLibrarySession,
       browser: MediaSession.ControllerInfo,
       params: LibraryParams?
-    ): ListenableFuture<LibraryResult<MediaItem>> = Futures.immediateFuture(LibraryResult.ofItem(Library.root(), params))
+    ): ListenableFuture<LibraryResult<MediaItem>> {
+      val extras = Bundle().apply {
+        putBoolean(SEARCH_SUPPORTED, true)
+        putInt(CONTENT_STYLE_BROWSABLE, 2)
+        putInt(CONTENT_STYLE_PLAYABLE, 1)
+      }
+      return Futures.immediateFuture(LibraryResult.ofItem(Library.root(), LibraryParams.Builder().setExtras(extras).build()))
+    }
 
     override fun onGetChildren(
       session: MediaLibrarySession,
@@ -171,16 +251,12 @@ class PlaybackService : MediaLibraryService() {
       pageSize: Int,
       params: LibraryParams?
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = inBackground {
-      val library = Bridge.library
+      val items = withLibrary { it.children(parentId) }
         ?: return@inBackground LibraryResult.ofError(SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED)
-      val items = when {
-        parentId == Library.ROOT -> library.artists()
-        parentId.startsWith("artist:") -> library.albums(parentId.removePrefix("artist:"))
-        parentId.startsWith("album:") -> library.songs(parentId.removePrefix("album:"))
-        else -> emptyList()
-      }
       val from = (page * pageSize).coerceAtMost(items.size)
-      LibraryResult.ofItemList(items.subList(from, (from + pageSize).coerceAtMost(items.size)), params)
+      val shown = items.subList(from, (from + pageSize).coerceAtMost(items.size))
+      grantCovers(browser, shown)
+      LibraryResult.ofItemList(shown, params)
     }
 
     override fun onGetItem(
@@ -188,11 +264,61 @@ class PlaybackService : MediaLibraryService() {
       browser: MediaSession.ControllerInfo,
       mediaId: String
     ): ListenableFuture<LibraryResult<MediaItem>> = inBackground {
-      val library = Bridge.library
-      if (library == null || !mediaId.startsWith("song:")) {
+      val song = mediaId.takeIf { it.startsWith("song:") }?.let { id -> withLibrary { it.song(id.removePrefix("song:")) } }
+      if (song == null) {
         LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
       } else {
-        LibraryResult.ofItem(library.song(mediaId.removePrefix("song:")), null)
+        grantCovers(browser, listOf(song))
+        LibraryResult.ofItem(song, null)
+      }
+    }
+
+    override fun onSearch(
+      session: MediaLibrarySession,
+      browser: MediaSession.ControllerInfo,
+      query: String,
+      params: LibraryParams?
+    ): ListenableFuture<LibraryResult<Void>> = inBackground {
+      val found = withLibrary { it.search(query) }.orEmpty()
+      searches[query] = found
+      session.notifySearchResultChanged(browser, query, found.size, params)
+      LibraryResult.ofVoid()
+    }
+
+    override fun onGetSearchResult(
+      session: MediaLibrarySession,
+      browser: MediaSession.ControllerInfo,
+      query: String,
+      page: Int,
+      pageSize: Int,
+      params: LibraryParams?
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = inBackground {
+      val found = searches[query] ?: withLibrary { it.search(query) }.orEmpty()
+      val from = (page * pageSize).coerceAtMost(found.size)
+      val shown = found.subList(from, (from + pageSize).coerceAtMost(found.size))
+      grantCovers(browser, shown)
+      LibraryResult.ofItemList(shown, params)
+    }
+
+    override fun onSetMediaItems(
+      mediaSession: MediaSession,
+      controller: MediaSession.ControllerInfo,
+      mediaItems: MutableList<MediaItem>,
+      startIndex: Int,
+      startPositionMs: Long
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = inBackground {
+      val single = mediaItems.singleOrNull()
+      val album = single?.takeIf { it.mediaId.startsWith("song:") }?.let { picked ->
+        withLibrary { library ->
+          val song = library.song(picked.mediaId.removePrefix("song:"))
+          library.albumOf(song)?.let(library::songs)
+        }
+      }
+      val index = album?.indexOfFirst { it.mediaId == single.mediaId } ?: -1
+      if (album != null && index >= 0) {
+        MediaSession.MediaItemsWithStartPosition(album, index, startPositionMs)
+      } else {
+        MediaSession.MediaItemsWithStartPosition(mediaItems.flatMap(::playable), startIndex.coerceAtLeast(0), startPositionMs)
       }
     }
 
@@ -200,19 +326,34 @@ class PlaybackService : MediaLibraryService() {
       mediaSession: MediaSession,
       controller: MediaSession.ControllerInfo,
       mediaItems: MutableList<MediaItem>
-    ): ListenableFuture<MutableList<MediaItem>> = inBackground { mediaItems.map(::playable).toMutableList() }
+    ): ListenableFuture<MutableList<MediaItem>> = inBackground { mediaItems.flatMap(::playable).toMutableList() }
+
+    override fun onPlaybackResumption(
+      mediaSession: MediaSession,
+      controller: MediaSession.ControllerInfo,
+      isForPlayback: Boolean
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = inBackground {
+      val (song, position) = store.last() ?: throw IllegalStateException("nothing played yet")
+      val item = withLibrary { it.song(song) } ?: throw IllegalStateException("not signed in")
+      MediaSession.MediaItemsWithStartPosition(listOf(item), 0, position)
+    }
   }
 
-  /** a controller hands over no URI, only what it asks for: the URI of an item, or a song of the library */
-  private fun playable(item: MediaItem): MediaItem {
+  /**
+   * A controller hands over no URI, only what it asks for: the URI of an item, a song of the
+   * library, or what a spoken request names.
+   */
+  private fun playable(item: MediaItem): List<MediaItem> {
     if (item.localConfiguration != null) {
-      return item
+      return listOf(item)
     }
     item.requestMetadata.mediaUri?.let { uri ->
-      return item.buildUpon().setUri(uri).setMimeType(item.requestMetadata.extras?.getString("mimeType")).build()
+      return listOf(item.buildUpon().setUri(uri).setMimeType(item.requestMetadata.extras?.getString("mimeType")).build())
     }
-    val library = Bridge.library ?: throw IllegalStateException("not signed in")
-    return library.song(item.mediaId.removePrefix("song:"))
+    item.requestMetadata.searchQuery?.let { query ->
+      return withLibrary { it.songsFor(query) } ?: throw IllegalStateException("not signed in")
+    }
+    return listOf(withLibrary { it.song(item.mediaId.removePrefix("song:")) } ?: throw IllegalStateException("not signed in"))
   }
 
   private fun <T> inBackground(work: () -> T): ListenableFuture<T> {
@@ -227,7 +368,17 @@ class PlaybackService : MediaLibraryService() {
     return future
   }
 
+  /** a song of the library, or the track of an item of the web player; a station has none */
+  private fun songId(item: MediaItem?): String? =
+    item?.mediaId?.takeIf { it.startsWith("song:") }?.removePrefix("song:")
+      ?: item?.requestMetadata?.extras?.getString("trackId")
+
+  private val searches = java.util.concurrent.ConcurrentHashMap<String, List<MediaItem>>()
+
   companion object {
+    private const val SEARCH_SUPPORTED = "android.media.browse.SEARCH_SUPPORTED"
+    private const val CONTENT_STYLE_BROWSABLE = "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"
+    private const val CONTENT_STYLE_PLAYABLE = "android.media.browse.CONTENT_STYLE_PLAYABLE_HINT"
     private val NAVIGATION = intArrayOf(
       Player.COMMAND_SEEK_TO_NEXT,
       Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,

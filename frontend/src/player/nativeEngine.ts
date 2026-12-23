@@ -16,8 +16,12 @@ export interface NativeItem {
   artist?: string
   album?: string
   coverUrl?: string
+  /** the cover in the library, which the app hands to the system without credentials */
+  coverArt?: string
   /** in seconds */
   duration?: number
+  /** the song of the library, so that the app can play it again after a restart */
+  trackId?: string
 }
 
 export interface NativeBridge {
