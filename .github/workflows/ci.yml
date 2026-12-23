@@ -286,6 +286,7 @@ jobs:
           cache-dependency-path: app/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
+      - run: make icons
       - run: pnpm tauri build --bundles appimage
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -362,6 +363,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm tauri android init --ci
+      - run: make icons
       - run: pnpm tauri android build --apk --debug --target x86_64 aarch64
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

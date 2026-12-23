@@ -1,7 +1,11 @@
-.PHONY: install web generate music dist dist-web dev linux android-image android android-emulator-up android-emulator-down android-e2e
+.PHONY: install icons web generate music dist dist-web dev linux android-image android android-emulator-up android-emulator-down android-e2e
 
 install:
 	pnpm install
+
+# every icon of every platform comes from the one of the Music app, into gen/ of a mobile platform once it exists
+icons:
+	pnpm tauri icon ../frontend/src/assets/icon.svg
 
 web:
 	../dev/build-web.sh
@@ -20,10 +24,10 @@ dist: dist-web music
 	mkdir -p dist/assets/apps && cp -r ../frontend/dist dist/assets/apps/music
 
 # the Music app comes from its dev server: MUSIC_EXTENSION_ENTRY=<URL of its remoteEntry.mjs>
-dev: install dist-web generate
+dev: install icons dist-web generate
 	MUSIC_WEB_DIST=$(abspath ../.cache/web/dist) pnpm tauri dev
 
-linux: install dist generate
+linux: install icons dist generate
 	pnpm tauri build --bundles appimage,deb,rpm
 
 ANDROID_RUN = docker run --rm --device /dev/kvm -v $(abspath ..):/src \
@@ -36,7 +40,7 @@ android-image:
 # a debug APK for the emulator, in the image of android/
 android: android-image dist generate
 	$(ANDROID_RUN) -w /src/app opencloud-music-android sh -c \
-		'pnpm install --frozen-lockfile && pnpm tauri android build --apk --debug --target x86_64; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
+		'pnpm install --frozen-lockfile && { [ -d src-tauri/gen/android ] || pnpm tauri android init --ci; } && make icons && pnpm tauri android build --apk --debug --target x86_64; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
 
 # the emulator keeps running in its container, on the network of `make docker-up` for Navidrome
 ANDROID_NETWORK ?= $(or $(COMPOSE_PROJECT_NAME),opencloud-music)_opencloud-net
