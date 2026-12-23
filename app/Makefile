@@ -1,0 +1,54 @@
+.PHONY: install web generate music dist dist-web dev linux android-image android android-emulator-up android-emulator-down android-e2e
+
+install:
+	pnpm install
+
+web:
+	../dev/build-web.sh
+
+generate:
+	$(MAKE) -C ../backend generate
+
+music:
+	$(MAKE) -C .. frontend-build
+
+# what the app carries: OpenCloud Web, and the Music app among its apps
+dist-web: web
+	rm -rf dist && cp -r ../.cache/web/dist dist
+
+dist: dist-web music
+	mkdir -p dist/assets/apps && cp -r ../frontend/dist dist/assets/apps/music
+
+# the Music app comes from its dev server: MUSIC_EXTENSION_ENTRY=<URL of its remoteEntry.mjs>
+dev: install dist-web generate
+	MUSIC_WEB_DIST=$(abspath ../.cache/web/dist) pnpm tauri dev
+
+linux: install dist generate
+	pnpm tauri build --bundles appimage,deb,rpm
+
+ANDROID_RUN = docker run --rm --device /dev/kvm -v $(abspath ..):/src \
+	-v music-android-gradle:/root/.gradle -v music-android-cargo:/root/.cargo/registry -v music-android-go:/root/go -v music-android-pnpm:/pnpm-store -e npm_config_store_dir=/pnpm-store
+OWN = chown -R $(shell id -u):$(shell id -g)
+
+android-image:
+	docker build -t opencloud-music-android android
+
+# a debug APK for the emulator, in the image of android/
+android: android-image dist generate
+	$(ANDROID_RUN) -w /src/app opencloud-music-android sh -c \
+		'pnpm install --frozen-lockfile && pnpm tauri android build --apk --debug --target x86_64; code=$$?; $(OWN) src-tauri node_modules dist; exit $$code'
+
+# the emulator keeps running in its container, on the network of `make docker-up` for Navidrome
+ANDROID_NETWORK ?= $(or $(COMPOSE_PROJECT_NAME),opencloud-music)_opencloud-net
+ANDROID_EMULATOR = music-android-emulator
+android-emulator-up: android-image
+	$(ANDROID_RUN) -d --name $(ANDROID_EMULATOR) --network $(ANDROID_NETWORK) opencloud-music-android \
+		sh -c '/src/app/android/e2e.sh boot && sleep infinity'
+
+android-emulator-down:
+	docker rm -f $(ANDROID_EMULATOR)
+
+# installs the APK of `make android` and tests it, in the emulator of `make android-emulator-up`
+android-e2e:
+	docker exec $(ANDROID_EMULATOR) sh -c \
+		'E2E_WORKDIR=/tmp/e2e /src/app/android/e2e.sh test; code=$$?; $(OWN) /src/tests/e2e/test-results; exit $$code'

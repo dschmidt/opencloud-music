@@ -1,4 +1,4 @@
-.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit l10n-read l10n-write backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e screenshot docs docs-serve-prod docs-clean
+.PHONY: frontend-install frontend-serve frontend-build frontend-lint frontend-format frontend-format-check frontend-typecheck frontend-test-unit l10n-read l10n-write backend-generate backend-build backend-run backend-test backend-lint backend-format backend-tidy format docker-up docker-down e2e-install e2e screenshot docs docs-serve-prod docs-clean app-dev app-linux app-android app-android-emulator-up app-android-emulator-down app-android-e2e
 
 # --- Frontend ---
 
@@ -90,7 +90,7 @@ e2e-install:
 	cd tests/e2e && pnpm install && pnpm exec playwright install --only-shell chromium
 
 e2e:
-	cd tests/e2e && pnpm test
+	cd tests/e2e && STACK=$(STACK) pnpm test
 
 screenshot:
 	cd tests/e2e && pnpm screenshot
@@ -108,3 +108,21 @@ docs-serve-prod:
 
 docs-clean:
 	rm -rf .cache/service-docs
+
+app-dev:
+	$(MAKE) -C app dev
+
+app-linux:
+	$(MAKE) -C app linux
+
+app-android:
+	$(MAKE) -C app android
+
+app-android-emulator-up:
+	$(MAKE) -C app android-emulator-up
+
+app-android-e2e:
+	$(MAKE) -C app android-e2e
+
+app-android-emulator-down:
+	$(MAKE) -C app android-emulator-down
