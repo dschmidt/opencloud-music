@@ -472,21 +472,47 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       SHA: ${{ github.event.pull_request.head.sha }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
       - name: Link the apps in the pull request
         run: |
+          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" > "$RUNNER_TEMP/artifacts.json"
+          apps='[
+            {"artifact": "app-linux-appimage", "icon": "🐧", "platform": "Linux", "file": "AppImage",
+             "start": "chmod +x OpenCloud*.AppImage && ./OpenCloud*.AppImage"},
+            {"artifact": "app-android-apk-aarch64", "icon": "📱", "platform": "Android phone (arm64)", "file": "APK",
+             "start": "adb install app-universal-debug.apk"},
+            {"artifact": "app-android-apk-x86_64", "icon": "🤖", "platform": "Android emulator (x86_64)", "file": "APK",
+             "start": "adb install app-universal-debug.apk"}]'
           run="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
-          links=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '
-            {"app-linux-appimage": ["Linux (AppImage)", "chmod +x OpenCloud*.AppImage && ./OpenCloud*.AppImage"],
-             "app-android-apk-aarch64": ["Android (APK for phones, arm64)", "adb install app-universal-debug.apk"],
-             "app-android-apk-x86_64": ["Android (APK for the emulator, x86_64)", "adb install app-universal-debug.apk"]} as $apps
-            | .artifacts[] | select($apps[.name]) as $artifact | $apps[.name] as [$label, $start]
-            | "- [\($label)]('"$run"'/artifacts/\($artifact.id))\n  ```sh\n  cd \"$(mktemp -d)\" && gh run download '"$GITHUB_RUN_ID"' -R '"$GH_REPO"' -n \($artifact.name) && \($start)\n  ```"')
+          rows=$(jq -r --argjson apps "$apps" --arg run "$run" '
+            .artifacts as $artifacts | $apps[] | . as $app
+            | ($artifacts[] | select(.name == $app.artifact)) as $artifact
+            | "| \($app.icon) | \($app.platform) | [\($app.file)](\($run)/artifacts/\($artifact.id)) | \($artifact.size_in_bytes / 1048576 | round) MB |"' "$RUNNER_TEMP/artifacts.json")
+          commands=$(jq -r --argjson apps "$apps" --arg id "$GITHUB_RUN_ID" --arg repo "$GH_REPO" '
+            [.artifacts[].name] as $names | $apps[] | select(.artifact | IN($names[]))
+            | "# \(.platform)\ncd \"$(mktemp -d)\" && gh run download \($id) -R \($repo) -n \(.artifact) && \(.start)"' artifacts.json)
           body="<!-- app-downloads -->
-          ### Apps of this pull request
+          ## 📦 Try this pull request
 
-          $links
+          \`$(dev/version.sh)\` · built from [${SHA:0:7}]($GITHUB_SERVER_URL/$GH_REPO/commit/$SHA) · [CI run]($run) · kept for 7 days
 
-          Built from $SHA, kept for 7 days. The APKs are debug builds: a phone installs them without adb once it allows apps from unknown sources."
+          | | Platform | Download | Size |
+          |---|---|---|---|
+          $rows
+
+          <details>
+          <summary>From the terminal</summary>
+
+          \`\`\`sh
+          $commands
+          \`\`\`
+
+          </details>
+
+          The APKs are debug builds: a phone installs them without adb once it allows apps from unknown sources."
           comment=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- app-downloads -->")) | .id' | head -1)
           if [ -n "$comment" ]; then
             gh api -X PATCH "repos/$GH_REPO/issues/comments/$comment" -f body="$body" >/dev/null
