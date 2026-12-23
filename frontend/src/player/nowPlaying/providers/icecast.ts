@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { getJson } from './getJson'
 import type { NowPlayingProvider } from './nowPlayingProvider'
 import { pollTrack } from './pollTrack'
-import { textSchema } from './textSchema'
+import { textSchema } from './schemas'
 
 const MountSchema = z.object({ listenurl: textSchema, title: textSchema, artist: textSchema })
 

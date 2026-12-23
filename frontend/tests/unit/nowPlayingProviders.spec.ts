@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { azuraCast } from '../../src/player/nowPlaying/providers/azuraCast'
 import { icecast } from '../../src/player/nowPlaying/providers/icecast'
 import { icy } from '../../src/player/nowPlaying/providers/icy'
 import { quantumCast } from '../../src/player/nowPlaying/providers/quantumCast'
@@ -201,14 +202,85 @@ describe('the providers of a song', () => {
 
     it('fails when the service refuses, not when the connection breaks off', async () => {
       const { events, onTrack, done, send } = open()
+      send('Overkill')
       events.readyState = 0
       events.dispatchEvent(new Event('error'))
-      send('Overkill')
-      expect(onTrack).toHaveBeenCalledTimes(1)
+      send('Ace of Spades')
+      expect(onTrack).toHaveBeenCalledTimes(2)
 
       events.readyState = 2
       events.dispatchEvent(new Event('error'))
-      await expect(done).rejects.toThrow('does not know abc123')
+      await expect(done).rejects.toThrow('does not know the station')
+    })
+
+    it('fails when there is no connection at all', async () => {
+      const { events, done } = open()
+      events.readyState = 0
+      events.dispatchEvent(new Event('error'))
+      await expect(done).rejects.toThrow('does not know the station')
+      expect(events.close).toHaveBeenCalled()
+    })
+  })
+
+  describe('AzuraCast', () => {
+    const follow = () => {
+      const events = Object.assign(new EventTarget(), { CLOSED: 2, readyState: 1, close: vi.fn() })
+      const openEvents = vi.fn((_url: string) => events as unknown as EventSource)
+      const stream = createStream({ url: 'https://azura.test/listen/rock/radio.mp3', openEvents })
+      expect(azuraCast.matches(stream)).toBe(true)
+      const onTrack = vi.fn()
+      const done = azuraCast.follow(stream, { signal: new AbortController().signal, onTrack })
+      const send = (message: unknown) =>
+        events.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(message) }))
+      return { openEvents, onTrack, done, send }
+    }
+    const publish = (song: object, np: object = {}) => ({
+      data: { np: { now_playing: { played_at: 1000, duration: 200, song }, ...np } }
+    })
+    const connect = (publications?: object[]) => ({
+      connect: { subs: { 'station:rock': { publications } } }
+    })
+
+    it('tells what plays now and every change', () => {
+      const { openEvents, onTrack, send } = follow()
+      const url = new URL(openEvents.mock.calls[0][0])
+      expect(url.origin + url.pathname).toBe('https://azura.test/api/live/nowplaying/sse')
+      expect(JSON.parse(url.searchParams.get('cf_connect') ?? '')).toEqual({
+        subs: { 'station:rock': { recover: true } }
+      })
+
+      const art = 'https://azura.test/art/1.jpg'
+      send(connect([publish({ title: 'Overkill', artist: 'Motörhead', art })]))
+      send({})
+      send({ pub: publish({ title: 'Bomber', artist: '', art: '/static/img/generic_song.jpg' }) })
+      const times = { startedAt: 1_000_000, duration: 200 }
+      expect(onTrack.mock.calls).toEqual([
+        [{ title: 'Overkill', artist: 'Motörhead', ...times, pictureUrl: art }],
+        [{ title: 'Bomber', ...times }]
+      ])
+    })
+
+    it('leaves out the picture for songs without one', () => {
+      const { onTrack, send } = follow()
+      const art = 'https://azura.test/static/img/generic_song.jpg'
+      send(connect([publish({ title: 'Overkill', art })]))
+      expect(onTrack.mock.calls[0][0].pictureUrl).toBeUndefined()
+    })
+
+    it('tells no song while the station is offline', () => {
+      const { onTrack, send } = follow()
+      send(connect([publish({ title: 'Station Offline' }, { is_online: false })]))
+      expect(onTrack).toHaveBeenCalledWith(undefined)
+    })
+
+    it('fails when AzuraCast does not know the station', async () => {
+      const { done, send } = follow()
+      send(connect())
+      await expect(done).rejects.toThrow()
+    })
+
+    it('does not match other addresses', () => {
+      expect(azuraCast.matches(createStream())).toBe(false)
     })
   })
 })

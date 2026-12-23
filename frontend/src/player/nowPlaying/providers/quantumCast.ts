@@ -2,21 +2,16 @@ import { z } from 'zod'
 import { getJson } from './getJson'
 import type { NowPlayingProvider } from './nowPlayingProvider'
 import { pollTrack } from './pollTrack'
-import { textSchema } from './textSchema'
+import { pictureUrlSchema, secondsSchema, textSchema } from './schemas'
 
 const channelHeader = 'x-audalaxy-channelkey'
-
-const secondsSchema = z.number().positive().optional().catch(undefined)
 
 const SongSchema = z.object({
   song: textSchema,
   artist: textSchema,
   start_timestamp: secondsSchema,
   duration: secondsSchema,
-  cover: z
-    .url({ protocol: /^https$/ })
-    .optional()
-    .catch(undefined)
+  cover: pictureUrlSchema
 })
 
 /** QuantumCast, e.g. RADIO BOB! and FluxFM: the stream names its channel in a header */
