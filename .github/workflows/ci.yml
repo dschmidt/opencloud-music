@@ -215,7 +215,7 @@ jobs:
         working-directory: tests/e2e
       - run: pnpm exec playwright install --with-deps --only-shell chromium
         working-directory: tests/e2e
-      - run: pnpm test ${{ matrix.stack == 'next' && '--grep-invert' || '--grep' }} @legacy
+      - run: pnpm test
         working-directory: tests/e2e
 
       - name: Container logs

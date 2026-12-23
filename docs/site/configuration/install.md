@@ -83,11 +83,11 @@ COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:search/tika.yml:thumbnails
 docker compose up -d
 ```
 
-That's it. Your collection is ready, now [connect a player](../user/connect.md) or
-[add a web player](web-player.md) to listen in the browser.
+That's it. OpenCloud has a **Music** app in its menu now, which plays your
+collection in the browser.
 
-OpenCloud also has a **Music** app in its menu now. It tells you whether the
-service is reachable. It is not a player (yet).
+To listen in another app, [connect a player](../user/connect.md). You can also
+[add another web player](web-player.md).
 
 ## Options
 

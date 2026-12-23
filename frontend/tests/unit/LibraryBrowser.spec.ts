@@ -34,7 +34,6 @@ import { createDataTransfer } from './fixtures/dataTransfer'
 connectEngine(createFakeEngine)
 
 const OcTree = defineComponent({
-  name: 'OcTree',
   props: {
     data: Array,
     expanded: Array,

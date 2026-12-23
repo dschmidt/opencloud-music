@@ -164,8 +164,8 @@ import {
   type Action,
   type MenuSection
 } from '@opencloud-eu/web-pkg'
-import type { OcDrop } from '@opencloud-eu/design-system/components'
 import type { FieldType } from '@opencloud-eu/design-system/helpers'
+import { OcDrop } from '../../compat'
 import { getDragged, startDrag } from '../../player/dragging'
 import {
   formatDuration,

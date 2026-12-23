@@ -65,7 +65,7 @@ import {
   type Action,
   type MenuSection
 } from '@opencloud-eu/web-pkg'
-import type { OcDrop } from '@opencloud-eu/design-system/components'
+import { OcDrop, OcTree } from '../../compat'
 import type { Track } from '../../library/types'
 import { startDrag } from '../../player/dragging'
 import { usePlayer } from '../../player/usePlayer'

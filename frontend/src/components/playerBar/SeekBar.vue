@@ -24,7 +24,7 @@
         :component-props="{
           progress: shownProgress,
           active: !!currentTrack,
-          updateInterval: isPlaying && scrubPosition === null ? CLOCK_MS : undefined
+          updateInterval: scrubPosition === null ? progressInterval : undefined
         }"
       />
     </div>
@@ -33,10 +33,11 @@
 
 <script setup lang="ts">
 import { computed, unref } from 'vue'
-import { CustomComponentTarget, progressBarExtensionPoint } from '@opencloud-eu/web-pkg'
-import { CLOCK_MS, formatDuration, usePlayer } from '../../player/usePlayer'
+import { progressBarExtensionPoint } from '@opencloud-eu/web-pkg'
+import { CustomComponentTarget } from '../../compat'
+import { formatDuration, usePlayer } from '../../player/usePlayer'
 
-const { currentTrack, progress, position, isPlaying, capabilities, seek } = usePlayer()
+const { currentTrack, progress, progressInterval, position, capabilities, seek } = usePlayer()
 
 // the bar only shows a progress, so the slider lies on top of it and the bar follows it. while
 // the slider is used the bar grows around the point of the progress.

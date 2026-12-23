@@ -76,17 +76,24 @@ describe('PlayerBar', () => {
     const wrapper = await mountPlayerBar()
     const target = wrapper.findComponent(CustomComponentTarget)
     expect(target.props('extensionPoint')).toEqual(progressBarExtensionPoint)
-    expect(target.props('componentProps')).toEqual({ progress: 0, active: true })
+    expect(target.props('componentProps')).toEqual({
+      progress: 0,
+      active: true,
+      updateInterval: 0
+    })
 
     await wrapper.find('[data-testid="music-player-toggle"]').trigger('click')
     vi.advanceTimersByTime(31_000)
     await nextTick()
     expect(target.props('componentProps')).toEqual({
-      progress: 20,
+      progress: (31.25 / 155) * 100,
       active: true,
       updateInterval: 250
     })
     expect(wrapper.find('[data-testid="music-player-time"]').text()).toBe('0:31 / 2:35')
+
+    await wrapper.find('[data-testid="music-player-toggle"]').trigger('click')
+    expect(target.props('componentProps')).toMatchObject({ progress: 20, updateInterval: 0 })
   })
 
   it('moves the progress bar along while scrubbing and seeks when done', async () => {
@@ -105,7 +112,11 @@ describe('PlayerBar', () => {
 
     await slider.trigger('change')
     expect(unref(usePlayer().position)).toBe(62)
-    expect(target.props('componentProps')).toEqual({ progress: 40, active: true })
+    expect(target.props('componentProps')).toEqual({
+      progress: 40,
+      active: true,
+      updateInterval: 0
+    })
   })
 
   it('shows the current track and toggles between play and pause', async () => {

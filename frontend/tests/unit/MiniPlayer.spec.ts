@@ -156,7 +156,11 @@ describe('MiniPlayer', () => {
     await usePlayer().seek(31)
     const target = wrapper.findComponent(CustomComponentTarget)
     expect(target.props('extensionPoint')).toEqual(progressBarExtensionPoint)
-    expect(target.props('componentProps')).toEqual({ progress: 20, active: true })
+    expect(target.props('componentProps')).toEqual({
+      progress: 20,
+      active: true,
+      updateInterval: 0
+    })
   })
 
   it('seeks with the slider on top of the progress bar', async () => {

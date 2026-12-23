@@ -44,15 +44,15 @@ curl -fsSL --create-dirs -o "custom/#1.yml" \
 COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:search/tika.yml:custom/music.yml:custom/traefik/music.yml
 ```
 
-**3. Run `docker compose up -d`.** OpenCloud now has a Music app that shows the connection to the service:
+**3. Run `docker compose up -d`.** OpenCloud now has a Music app that plays your collection in the browser.
+
+**4. Connect your player**, the one on your phone for example. The Music app has a page for it, which also shows whether the service is reachable:
 
 <p align="center">
   <br>
-  <img src="docs/site/screenshot.png" alt="The Music app in OpenCloud, connected to the service" width="720">
+  <img src="docs/site/screenshot.png" alt="The page for connecting a player in the Music app" width="720">
   <br><br>
 </p>
-
-**4. Connect your player:**
 
 <table>
   <tr><th align="left">Server</th><td>your OpenCloud address</td></tr>
@@ -62,7 +62,7 @@ COMPOSE_FILE=docker-compose.yml:traefik/opencloud.yml:search/tika.yml:custom/mus
 
 Press play. 🎶
 
-**Prefer the browser?** [Add a web player](docs/site/configuration/web-player.md). [Aonsoku](https://github.com/victoralvesf/aonsoku) and [Feishin](https://github.com/jeffvli/feishin) are ready to use with opencloud-compose, too.
+**Prefer another player in the browser?** [Add a web player](docs/site/configuration/web-player.md). [Aonsoku](https://github.com/victoralvesf/aonsoku) and [Feishin](https://github.com/jeffvli/feishin) are ready to use with opencloud-compose, too.
 
 **Not the admin of your OpenCloud?** [Run it standalone](docs/site/configuration/alternative-setups.md#standalone) on your own machine, an account is all you need.
 

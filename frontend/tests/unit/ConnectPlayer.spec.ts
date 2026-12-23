@@ -9,11 +9,11 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
 import { gettext } from './fixtures/gettext'
 import ConnectPlayer from '../../src/views/ConnectPlayer.vue'
 
-const mountConnectPlayer = (props = {}) =>
-  mount(ConnectPlayer, { props, global: { stubs: { RouterLink: RouterLinkStub } } })
+const mountConnectPlayer = () =>
+  mount(ConnectPlayer, { global: { stubs: { RouterLink: RouterLinkStub } } })
 
 describe('ConnectPlayer', () => {
-  it('renders the banner and placeholder copy', async () => {
+  it('renders the banner and the hint', async () => {
     get.mockResolvedValueOnce({ data: { 'subsonic-response': { status: 'ok' } } })
     const wrapper = mountConnectPlayer()
     await flushPromises()
@@ -63,14 +63,5 @@ describe('ConnectPlayer', () => {
     const status = wrapper.find('[data-testid="music-status"]')
     expect(status.text()).toContain('Backend unreachable')
     expect(status.text()).toContain('proxy down')
-  })
-
-  it('tells that the full app needs a newer OpenCloud where it stands in for it', async () => {
-    get.mockResolvedValue({ data: { 'subsonic-response': { status: 'ok' } } })
-    expect(mountConnectPlayer().find('[data-testid="music-placeholder"]').exists()).toBe(false)
-    expect(
-      mountConnectPlayer({ placeholder: true }).find('[data-testid="music-placeholder"]').text()
-    ).toContain('OpenCloud 9.4 or newer')
-    await flushPromises()
   })
 })

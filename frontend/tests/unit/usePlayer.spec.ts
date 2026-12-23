@@ -62,6 +62,13 @@ describe('usePlayer', () => {
   it('lets the time of the current track pass while it plays', () => {
     pass(30)
     expect(unref(position)).toBe(30)
+  })
+
+  it('has the progress one interval ahead until the track pauses', async () => {
+    pass(30)
+    expect(unref(progress)).toBeCloseTo((30.25 / first.duration) * 100)
+
+    await togglePlay()
     expect(unref(progress)).toBeCloseTo((30 / first.duration) * 100)
   })
 
