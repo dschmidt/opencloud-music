@@ -29,7 +29,7 @@
           </dd>
         </template>
       </dl>
-      <played-songs v-if="track.station" />
+      <played-tracks v-if="track.station" />
     </template>
     <p
       v-else
@@ -46,14 +46,14 @@ import { useGettext } from 'vue3-gettext'
 import { formatTime } from '../player/nowPlaying/formatTime'
 import { formatDuration } from '../player/usePlayer'
 import { usePlaylistSelection } from './playlist/playlistSelection'
-import { useCurrentSong } from '../player/nowPlaying/useCurrentSong'
+import { useRadioTrack } from '../player/nowPlaying/useRadioTrack'
 import CoverImage from './CoverImage.vue'
 import CurrentCover from './CurrentCover.vue'
-import PlayedSongs from './PlayedSongs.vue'
+import PlayedTracks from './PlayedTracks.vue'
 
 const language = useGettext()
 const { $gettext, $ngettext } = language
-const { song, listeningSince, listenedFor } = useCurrentSong()
+const { radioTrack, listeningSince, listenedFor } = useRadioTrack()
 const { detailedTracks } = usePlaylistSelection()
 
 const track = computed(() => {
@@ -70,8 +70,8 @@ const details = computed(() => {
   const since = unref(listeningSince)
   if (station) {
     return [
-      ...(unref(song) ? [[$gettext('Title'), unref(song)?.title]] : []),
-      ...(unref(song)?.artist ? [[$gettext('Artist'), unref(song)?.artist]] : []),
+      ...(unref(radioTrack) ? [[$gettext('Title'), unref(radioTrack)?.title]] : []),
+      ...(unref(radioTrack)?.artist ? [[$gettext('Artist'), unref(radioTrack)?.artist]] : []),
       [$gettext('Station'), station.name],
       ...(since
         ? [

@@ -1,4 +1,5 @@
 import type { NowPlayingProvider } from './nowPlayingProvider'
+import { pollTrack } from './pollTrack'
 
 /** no server puts more audio between two titles */
 const MAX_INTERVAL = 256 * 1024
@@ -17,7 +18,7 @@ function decode(bytes: Uint8Array) {
  */
 export const icy: NowPlayingProvider = {
   matches: () => true,
-  async getTrack({ url, request }, { signal }) {
+  follow: pollTrack(async ({ url, request }, { signal }) => {
     const connection = new AbortController()
     const close = () => connection.abort()
     signal.addEventListener('abort', close)
@@ -54,5 +55,5 @@ export const icy: NowPlayingProvider = {
       signal.removeEventListener('abort', close)
       close()
     }
-  }
+  })
 }

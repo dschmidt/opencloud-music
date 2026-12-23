@@ -1,5 +1,6 @@
 import { getJson, toText } from './answers'
 import type { NowPlayingProvider } from './nowPlayingProvider'
+import { pollTrack } from './pollTrack'
 
 interface Mount {
   listenurl?: string
@@ -12,7 +13,7 @@ const getPath = (url = '') => (URL.canParse(url) ? new URL(url).pathname : undef
 /** Icecast lists its streams on a status page. The stream does not tell that it is one. */
 export const icecast: NowPlayingProvider = {
   matches: () => true,
-  async getTrack({ url, request }, { signal }) {
+  follow: pollTrack(async ({ url, request }, { signal }) => {
     const { origin, pathname } = new URL(url)
     const answer = await getJson(request, `${origin}/status-json.xsl`, { signal })
     const mounts: Mount[] = [answer?.icestats?.source ?? []].flat()
@@ -22,5 +23,5 @@ export const icecast: NowPlayingProvider = {
     }
     const title = toText(mount.title)
     return title ? { title, artist: toText(mount.artist) } : undefined
-  }
+  })
 }

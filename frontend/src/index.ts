@@ -24,7 +24,7 @@ import { createSearchProvider } from './search/searchProvider'
 import { createAudioEngine } from './player/audioEngine'
 import type { EngineItem } from './player/engine'
 import { connectMediaSession } from './player/mediaSession'
-import { connectCurrentSong } from './player/nowPlaying/useCurrentSong'
+import { connectRadioTrack } from './player/nowPlaying/useRadioTrack'
 import { useRadioPage } from './player/radioPage'
 import { useStreamUrl } from './player/streamUrl'
 import { connectEngine, usePlayer } from './player/usePlayer'
@@ -48,15 +48,18 @@ function setup(): ClassicApplicationScript {
     }
     return page.document.createElement('audio')
   }
-  connectCurrentSong(async () => {
+  connectRadioTrack(async () => {
     const page = await getRadioPage()
-    return (input, init) =>
-      page.fetch(input, {
-        credentials: 'omit',
-        cache: 'no-store',
-        referrerPolicy: 'no-referrer',
-        ...init
-      })
+    return {
+      request: (input, init) =>
+        page.fetch(input, {
+          credentials: 'omit',
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+          ...init
+        }),
+      openEvents: (url) => new page.EventSource(url)
+    }
   })
   const getFailure = ({ station }: Track) => {
     if (!station) {

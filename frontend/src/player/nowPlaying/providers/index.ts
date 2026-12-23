@@ -1,7 +1,8 @@
 import { icecast } from './icecast'
 import { icy } from './icy'
-import { quantumCast } from './quantumCast'
 import type { NowPlayingProvider } from './nowPlayingProvider'
+import { quantumCast } from './quantumCast'
+import { zeno } from './zeno'
 
-/** the best one first: the first one that knows the station gets asked from then on */
-export const nowPlayingProviders: NowPlayingProvider[] = [quantumCast, icecast, icy]
+/** the best one first, the next one takes over when it fails */
+export const nowPlayingProviders: NowPlayingProvider[] = [quantumCast, zeno, icecast, icy]

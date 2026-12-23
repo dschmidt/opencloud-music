@@ -1,12 +1,13 @@
 import { getJson, toText } from './answers'
 import type { NowPlayingProvider } from './nowPlayingProvider'
+import { pollTrack } from './pollTrack'
 
 const channelHeader = 'x-audalaxy-channelkey'
 
 /** QuantumCast, e.g. RADIO BOB! and FluxFM: the stream names its channel in a header */
 export const quantumCast: NowPlayingProvider = {
   matches: ({ headers }) => headers.has(channelHeader),
-  async getTrack({ headers, request }, { signal }) {
+  follow: pollTrack(async ({ headers, request }, { signal }) => {
     const channel = encodeURIComponent(headers.get(channelHeader) ?? '')
     const url = `https://api.streamabc.net/metadata/channel/${channel}.json`
     const answer = await getJson(request, url, { signal })
@@ -22,5 +23,5 @@ export const quantumCast: NowPlayingProvider = {
       ...(startedAt > 0 && duration > 0 && { startedAt: startedAt * 1000, duration }),
       pictureUrl: pictureUrl?.startsWith('https:') ? pictureUrl : undefined
     }
-  }
+  })
 }

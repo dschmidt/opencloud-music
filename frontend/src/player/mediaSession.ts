@@ -1,5 +1,5 @@
 import { unref, watch } from 'vue'
-import { useCurrentSong } from './nowPlaying/useCurrentSong'
+import { useRadioTrack } from './nowPlaying/useRadioTrack'
 import { usePlayer } from './usePlayer'
 
 /**
@@ -17,11 +17,11 @@ export function connectMediaSession({
   if (!session) {
     return
   }
-  const { song } = useCurrentSong()
+  const { radioTrack } = useRadioTrack()
   const { currentTrack, isPlaying, position, togglePlay, seek, next, previous, stop } = usePlayer()
 
   watch(
-    [currentTrack, song],
+    [currentTrack, radioTrack],
     async ([track, current]) => {
       if (!track) {
         session.metadata = null
@@ -36,7 +36,7 @@ export function connectMediaSession({
         : track
       session.metadata = new MediaMetadata({ title, artist, album })
       const src = coverArt && (await getCoverUrl(coverArt))
-      if (src && unref(currentTrack) === track && unref(song) === current) {
+      if (src && unref(currentTrack) === track && unref(radioTrack) === current) {
         session.metadata = new MediaMetadata({ title, artist, album, artwork: [{ src }] })
       }
     },
