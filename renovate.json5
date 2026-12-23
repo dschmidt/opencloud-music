@@ -113,14 +113,17 @@
       "updateNotScheduled": false
     },
     {
-      // the oldest OpenCloud we support, raised by hand
+      // docker-compose.yml stays on the oldest OpenCloud we support and only gets its patch
+      // releases, a newer minor or major version is set by hand. docker-compose.next.yml is not
+      // meant here: it follows the daily build and keeps getting updates.
       "matchFileNames": ["docker-compose.yml"],
       "matchPackageNames": ["opencloudeu/opencloud-rolling"],
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false
     },
     {
-      // otherwise a minor update hides the patch update
+      // Renovate offers only the highest of patch and minor. Without this the rule above would
+      // drop the minor update and the patch release would never show up.
       "matchFileNames": ["docker-compose.yml"],
       "matchPackageNames": ["opencloudeu/opencloud-rolling"],
       "separateMinorPatch": true
