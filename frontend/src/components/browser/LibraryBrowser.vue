@@ -161,4 +161,9 @@ const pageLink = computed(() =>
     scrollbar-width: thin;
   }
 }
+
+/* the navigation of a small screen has the level of a modal and would lie on top of ours */
+.mobile-nav-overlay:has(.music-library-browser) {
+  z-index: calc(var(--z-index-modal) - 1);
+}
 </style>
