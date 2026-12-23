@@ -94,8 +94,9 @@ in [Standalone](#connect-your-player).
 
 ### Add the app to OpenCloud Web
 
-This is optional, the app only shows whether the service is reachable. Copy it
-from the container into OpenCloud's apps folder and restart OpenCloud:
+This is optional, it adds the **Music** app that plays your collection in the
+browser. Copy it from the container into OpenCloud's apps folder and restart
+OpenCloud:
 
 ```bash
 docker cp opencloud-music:/web/apps/music <opencloud-data>/web/assets/apps/
