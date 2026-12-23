@@ -131,6 +131,30 @@ describe('the providers of a song', () => {
     expect(song).toEqual(expected)
   })
 
+  it('keeps the song until the second failure in a row', async () => {
+    vi.useFakeTimers()
+    const answers = [true, false, true, false, false]
+    const request = (async () =>
+      answers.shift() ? Response.json({ song: 'Overkill' }) : nothing()) as unknown as typeof fetch
+    const following = new AbortController()
+    const onTrack = vi.fn()
+    const done = quantumCast.follow(createStream({ headers: new Headers(sammet), request }), {
+      signal: following.signal,
+      onTrack
+    })
+    await vi.advanceTimersByTimeAsync(4 * 30_000)
+    following.abort()
+    await done
+    vi.useRealTimers()
+    expect(onTrack.mock.calls.map(([track]) => track?.title)).toEqual([
+      'Overkill',
+      'Overkill',
+      'Overkill',
+      'Overkill',
+      undefined
+    ])
+  })
+
   it('asks QuantumCast only for its own stations', () => {
     expect(quantumCast.matches(createStream())).toBe(false)
   })

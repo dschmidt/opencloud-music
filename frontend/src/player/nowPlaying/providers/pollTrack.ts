@@ -50,22 +50,27 @@ const wait = (delay: number, signal: AbortSignal) =>
 
 /**
  * Follows a service that only answers when it gets asked. The first failure ends it: the service
- * is not there. One that answered before gets asked again.
+ * is not there. One that answered before gets asked again, and its track stays until the second
+ * failure in a row.
  */
 export function pollTrack(
   getTrack: (stream: Stream, options: { signal: AbortSignal }) => Promise<RadioTrack | undefined>
 ): NowPlayingProvider['follow'] {
   return async (stream: Stream, { signal, onTrack }: FollowOptions) => {
     let hasAnswered = false
+    let failures = 0
+    let track: RadioTrack | undefined
     while (!signal.aborted) {
-      let track: RadioTrack | undefined
       try {
         track = await withTimeout(signal, (signal) => getTrack(stream, { signal }))
         hasAnswered = true
+        failures = 0
       } catch (error) {
         if (!hasAnswered) {
           throw error
         }
+        failures++
+        track = failures > 1 ? undefined : track
       }
       if (!signal.aborted) {
         onTrack(track)
