@@ -61,14 +61,18 @@
         data-testid="music-browser-title"
         v-text="activeLabel"
       />
-      <collection-browser v-show="activeTab === 'collection'" />
+      <collection-browser
+        v-if="wasCollectionShown"
+        v-show="activeTab === 'collection'"
+        :is-shown="isCollectionShown"
+      />
       <radio-browser v-if="activeTab === 'radio' && isOpen" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, unref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, unref, useTemplateRef, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useRoute } from '@opencloud-eu/web-pkg'
 import { provideNavScrollArea } from '../../compat'
@@ -93,9 +97,17 @@ onMounted(() => {
 const isOpen = computed(() => !unref(isCollapsed) || !unref(canCollapse))
 
 function toggle(id: TabId) {
-  isCollapsed.value = unref(canCollapse) && unref(isOpen) && id === unref(activeTab)
+  if (unref(canCollapse)) {
+    isCollapsed.value = unref(isOpen) && id === unref(activeTab)
+  }
   activeTab.value = id
 }
+
+const isCollectionShown = computed(() => unref(isOpen) && unref(activeTab) === 'collection')
+const wasCollectionShown = ref(unref(isCollectionShown))
+watch(isCollectionShown, () => {
+  wasCollectionShown.value = true
+})
 
 const route = useRoute()
 

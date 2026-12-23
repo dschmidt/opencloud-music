@@ -52,8 +52,6 @@ import type { Album, Artist, Track } from '../../library/types'
 import { useLibrary } from '../../library/useLibrary'
 import BrowserTree from './BrowserTree.vue'
 import {
-  activeTab,
-  isCollapsed,
   collectionFilter,
   collectionIndexes,
   expandedCollection,
@@ -63,6 +61,8 @@ import {
 } from './browserState'
 
 const { $gettext, $ngettext } = useGettext()
+const { isShown } = defineProps<{ isShown: boolean }>()
+
 const library = useLibrary()
 const loadError = ref<string>()
 const searchError = ref<string>()
@@ -80,18 +80,21 @@ async function load() {
     loadError.value = getMessage(reason)
   }
 }
+// not in onMounted: it forgets the known albums before the tree asks for the expanded ones
 load()
 
 const tree = useTemplateRef<InstanceType<typeof BrowserTree>>('tree')
 const searchCount = ref(0)
-const isShown = computed(() => unref(activeTab) === 'collection' && !unref(isCollapsed))
-watch(isShown, (shown) => {
-  if (shown) {
-    load()
-    unref(tree)?.reload()
-    searchCount.value++
+watch(
+  () => isShown,
+  () => {
+    if (isShown) {
+      load()
+      unref(tree)?.reload()
+      searchCount.value++
+    }
   }
-})
+)
 
 const getAlbums = async (artistId: string, isFresh = false) =>
   [...(await library.getAlbums(artistId, isFresh))].sort(byYear)

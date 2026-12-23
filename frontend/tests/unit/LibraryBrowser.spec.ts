@@ -83,6 +83,9 @@ const mountBrowser = async (
 
 type Wrapper = Awaited<ReturnType<typeof mountBrowser>>
 
+const clickTab = (wrapper: Wrapper, tab: string) =>
+  wrapper.find(`[data-testid="music-browser-tab-${tab}"]`).trigger('click')
+
 const getTree = (wrapper: Wrapper) => wrapper.findComponent(OcTree)
 const getNodes = (wrapper: Wrapper) => getTree(wrapper).props('data') as BrowserNode[]
 const getExpanded = (wrapper: Wrapper) => getTree(wrapper).props('expanded')
@@ -637,8 +640,7 @@ describe('LibraryBrowser', () => {
   it('collapses to its tabs with a click on the active one, and opens with any', async () => {
     const wrapper = await mountBrowser()
     const panel = wrapper.find<HTMLElement>('#music-browser-panel')
-    const click = (tab: string) =>
-      wrapper.find(`[data-testid="music-browser-tab-${tab}"]`).trigger('click')
+    const click = (tab: string) => clickTab(wrapper, tab)
     const isOpen = () => panel.element.style.display !== 'none'
     expect(isOpen()).toBe(true)
 
@@ -663,7 +665,7 @@ describe('LibraryBrowser', () => {
     await nextTick()
     const click = async (tab: string) => {
       service.requests.length = 0
-      await wrapper.find(`[data-testid="music-browser-tab-${tab}"]`).trigger('click')
+      await clickTab(wrapper, tab)
       await settle()
     }
 
@@ -702,6 +704,16 @@ describe('LibraryBrowser', () => {
     expect(service.requests).toContain('getArtist ar-motorhead')
   })
 
+  it('loads nothing until it gets opened', async () => {
+    isCollapsed.value = true
+    const wrapper = await mountBrowser()
+    expect(service.requests).toEqual([])
+
+    await clickTab(wrapper, 'collection')
+    await settle()
+    expect(service.requests.filter((request) => request === 'getArtists')).toHaveLength(1)
+  })
+
   it('stays open in the navigation of a small screen', async () => {
     isCollapsed.value = true
     const wrapper = await mountBrowser()
@@ -712,8 +724,11 @@ describe('LibraryBrowser', () => {
     const inDialog = await mountBrowser({ OcTree }, navigation)
     const panel = inDialog.find<HTMLElement>('#music-browser-panel')
     expect(panel.element.style.display).toBe('')
-    await inDialog.find('[data-testid="music-browser-tab-collection"]').trigger('click')
+    await clickTab(inDialog, 'collection')
     expect(panel.element.style.display).toBe('')
+    await clickTab(inDialog, 'radio')
+    await clickTab(inDialog, 'collection')
+    expect(unref(isCollapsed)).toBe(true)
   })
 
   it('names the browser the tab shows', async () => {
