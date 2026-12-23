@@ -10,7 +10,7 @@
   "prConcurrentLimit": 6,
   "prHourlyLimit": 2,
   "prCreation": "immediate",
-  "dependencyDashboard": true,
+  "dependencyDashboard": { "enabled": true },
   "platformAutomerge": true,
   "labels": ["Type:Dependencies", "Bot:Renovate"],
   "customManagers": [
