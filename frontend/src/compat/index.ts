@@ -1,4 +1,4 @@
-// TODO: delete this folder once OpenCloud 9.3 is no longer supported, see #118
+// TODO: delete this folder once OpenCloud 9.3 is no longer supported, see https://github.com/dschmidt/opencloud-music/issues/118
 import './navigation.css'
 import { CustomComponentTarget as WebComponentTarget } from '@opencloud-eu/web-pkg'
 import type { OcDrop as WebDrop } from '@opencloud-eu/design-system/components'
