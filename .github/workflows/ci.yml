@@ -497,7 +497,7 @@ jobs:
           body="<!-- app-downloads -->
           ## 📦 Try this pull request
 
-          \`$(dev/version.sh)\` · built from [${SHA:0:7}]($GITHUB_SERVER_URL/$GH_REPO/commit/$SHA) · [CI run]($run) · kept for 7 days
+          \`$(dev/version.sh)\` · built from [${SHA:0:7}]($GITHUB_SERVER_URL/$GH_REPO/commit/$SHA) on $(date -u '+%Y-%m-%d %H:%M') UTC · [CI run]($run) · kept for 7 days
 
           | | Platform | Download | Size |
           |---|---|---|---|
