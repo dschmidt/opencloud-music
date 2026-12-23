@@ -22,8 +22,8 @@ import (
 	"github.com/dschmidt/opencloud-music/internal/server"
 )
 
-//go:embed assets
-var assets embed.FS
+//go:embed standalone.css
+var own embed.FS
 
 // Options says what the shell serves.
 type Options struct {
@@ -68,11 +68,7 @@ func Handler(origin string, options Options) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	theme, err := fs.Sub(assets, "assets")
-	if err != nil {
-		return nil, err
-	}
-	s := &shell{origin: origin, entry: entry, options: options, theme: theme}
+	s := &shell{origin: origin, entry: entry, options: options}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/music", http.StatusFound)
@@ -111,7 +107,6 @@ type shell struct {
 	origin  string
 	entry   string
 	options Options
-	theme   fs.FS
 }
 
 // contentSecurityPolicy lets the player reach any music server, the one to sign in to is up
@@ -263,7 +258,7 @@ func (s *shell) file(w http.ResponseWriter, r *http.Request) {
 		s.serve(w, r, s.options.Music, path.Clean(rest))
 		return
 	}
-	for _, files := range []fs.FS{s.theme, s.options.Web} {
+	for _, files := range []fs.FS{own, s.options.Web} {
 		if info, err := fs.Stat(files, name); err == nil && !info.IsDir() {
 			s.serve(w, r, files, name)
 			return
