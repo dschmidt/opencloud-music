@@ -9,7 +9,6 @@ import {
 } from '@opencloud-eu/web-pkg'
 import type { Resource } from '@opencloud-eu/web-client'
 
-/** what OpenCloud makes previews of */
 const pictureTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 
 /** Lets the user pick a picture in OpenCloud. The ID of a file is a cover art ID of our service. */
