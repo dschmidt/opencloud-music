@@ -6,13 +6,9 @@
 
 @dschmidt
 
-### 🐛 Bug Fixes
-
-- fix: correct the type of dependencyDashboard [[#152](https://github.com/dschmidt/opencloud-music/pull/152)]
-- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
-
 ### 📈 Enhancement
 
+- feat(backend): support internet radio [[#141](https://github.com/dschmidt/opencloud-music/pull/141)]
 - feat(web): support OpenCloud 9.3 [[#148](https://github.com/dschmidt/opencloud-music/pull/148)]
 - feat(backend): add security headers to all answers [[#144](https://github.com/dschmidt/opencloud-music/pull/144)]
 - feat(backend): support the admin role [[#138](https://github.com/dschmidt/opencloud-music/pull/138)]
@@ -24,6 +20,11 @@
 - feat: implement web player [[#116](https://github.com/dschmidt/opencloud-music/pull/116)]
 - Search in any folder [[#114](https://github.com/dschmidt/opencloud-music/pull/114)]
 - Add infrastructure to build a frontend for OpenCloud 9.4 [[#113](https://github.com/dschmidt/opencloud-music/pull/113)]
+
+### 🐛 Bug Fixes
+
+- fix: correct the type of dependencyDashboard [[#152](https://github.com/dschmidt/opencloud-music/pull/152)]
+- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
 
 ### 📚 Documentation
 
