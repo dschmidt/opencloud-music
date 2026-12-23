@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-22
+## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-23
 
 ### ❤️ Thanks to all contributors! ❤️
 
@@ -8,6 +8,7 @@
 
 ### 📈 Enhancement
 
+- feat(web): support OpenCloud 9.3 [[#148](https://github.com/dschmidt/opencloud-music/pull/148)]
 - feat(backend): add security headers to all answers [[#144](https://github.com/dschmidt/opencloud-music/pull/144)]
 - feat(backend): support the admin role [[#138](https://github.com/dschmidt/opencloud-music/pull/138)]
 - feat(web): make the extension translatable [[#134](https://github.com/dschmidt/opencloud-music/pull/134)]
