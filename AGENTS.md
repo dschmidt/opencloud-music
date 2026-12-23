@@ -49,13 +49,13 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - OpenCloud: `https://cloud.localhost:9500`, login `admin` / `admin`. Players: `https://aonsoku.localhost:9500` and `https://feishin.localhost:9500`, they need an app token.
 - App token: `docker compose exec opencloud opencloud auth-app create --user-name=admin --expiration=24h`
 - `docker compose down -v` removes the stack and its data.
-- `STACK=next` (`make docker-up STACK=next`, `make e2e STACK=next`) runs the daily build of OpenCloud instead of its last release, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`. The daily build still ships the last release of Web, so only this stack has what the next release of Web brings. The script names a commit of `music/web-player-base` in opencloud-eu/web: `main` with our open pull requests to Web merged. Merge a new one there and move the commit, and build that branch again on a newer `main` once a pull request is merged.
+- `STACK=next` (`make docker-up STACK=next`, `make e2e STACK=next`) runs the daily build of OpenCloud instead of the oldest release we support, with an OpenCloud Web from source: `docker-compose.next.yml` mounts it into the container, `dev/build-web.sh` builds the commit it names into `.cache/web/dist`. The daily build still ships the last release of Web, so only this stack has what the next release of Web brings. The script names a commit of `music/web-player-base` in opencloud-eu/web: `main` with our open pull requests to Web merged. Merge a new one there and move the commit, and build that branch again on a newer `main` once a pull request is merged.
 
 ## E2E tests
 
 `tests/e2e/` holds Playwright tests that run against the local stack: `make e2e-install` once, then `make e2e`. They upload the songs in `tests/e2e/fixtures/` and check the API, the web extension, and that both players sign in and play. In CI they run against the freshly built image, and `latest` is only pushed when they pass.
 
-All of them run on both stacks, against the same build of the extension.
+All of them run on both stacks, against the same build of the extension. The stable stack stays on the oldest OpenCloud we support, so Renovate only brings patch releases for `docker-compose.yml`. Raise the version by hand when we drop one.
 
 The packages the frontend builds against are patched (see Frontend dev workflow), so it imports what came after the release 9.0.0 like anything else. At runtime it gets the Web of the installation, which can be older: OpenCloud 9.3 brings Web 9.0.0. `frontend/src/compat/` makes up for what is missing there, and is the only place that knows about it. It looks for each feature by itself and never for a version, because Web from `main` calls itself 9.0.0 until its next release:
 

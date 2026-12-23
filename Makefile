@@ -67,7 +67,7 @@ format:
 	$(MAKE) backend-format
 
 # --- Docker ---
-# STACK=stable runs the last release of OpenCloud, STACK=next its daily build with OpenCloud Web
+# STACK=stable runs the oldest OpenCloud we support, STACK=next its daily build with OpenCloud Web
 # from source.
 
 STACK ?= stable

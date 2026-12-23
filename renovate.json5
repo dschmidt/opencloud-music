@@ -113,6 +113,19 @@
       "updateNotScheduled": false
     },
     {
+      // the oldest OpenCloud we support, raised by hand
+      "matchFileNames": ["docker-compose.yml"],
+      "matchPackageNames": ["opencloudeu/opencloud-rolling"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      // otherwise a minor update hides the patch update
+      "matchFileNames": ["docker-compose.yml"],
+      "matchPackageNames": ["opencloudeu/opencloud-rolling"],
+      "separateMinorPatch": true
+    },
+    {
       "matchUpdateTypes": ["major"],
       "automerge": false
     },
