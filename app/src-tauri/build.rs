@@ -20,7 +20,9 @@ fn main() {
     let library = if android.is_some() { "libmusicshell.so" } else { "libmusicshell.a" };
     let mut go = Command::new("go");
     go.current_dir(&backend)
-        .args(["build", if android.is_some() { "-buildmode=c-shared" } else { "-buildmode=c-archive" }, "-o"])
+        .args(["build", if android.is_some() { "-buildmode=c-shared" } else { "-buildmode=c-archive" }])
+        .args(if env::var("PROFILE").as_deref() == Ok("release") { &["-trimpath", "-ldflags=-s -w"][..] } else { &[] })
+        .arg("-o")
         .arg(out.join(library))
         .arg("./cmd/libmusicshell");
     if let Some((arch, arm, clang, _)) = android {

@@ -16,3 +16,6 @@ brotli = "9"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = "3"
+
+[profile.release]
+strip = true
