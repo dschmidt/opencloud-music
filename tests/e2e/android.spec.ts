@@ -83,3 +83,60 @@ test('the Android app signs in to Navidrome and plays from there', async ({}, te
     await stopRecording()
   }
 })
+
+/** what the media session of the app tells the system: its state and the title of its track */
+async function mediaSession() {
+  const sessions = String(await device.shell('dumpsys media_session'))
+  const ours = sessions.slice(sessions.indexOf(`package=${pkg}`))
+  return {
+    state: /PlaybackState \{state=([A-Z]+)/.exec(ours)?.[1],
+    title: /description=([^,]*)/.exec(ours)?.[1]
+  }
+}
+
+test('the system shows what plays, and its buttons reach the player', async () => {
+  const page = await (await device.webView({ pkg })).page()
+  await expect(page.getByTestId('music-player-title')).toHaveText('First Tone')
+  await expect.poll(mediaSession).toEqual({ state: 'PLAYING', title: 'First Tone' })
+  expect(String(await device.shell('dumpsys notification --noredact'))).toMatch(
+    new RegExp(`pkg=${pkg}[\\s\\S]*?category=transport`)
+  )
+
+  await device.shell('input keyevent KEYCODE_MEDIA_NEXT')
+  await expect.poll(mediaSession).toEqual({ state: 'PLAYING', title: 'Second Tone' })
+  await expect(page.getByTestId('music-player-title')).toHaveText('Second Tone')
+  await device.shell('input keyevent KEYCODE_MEDIA_PAUSE')
+  await expect.poll(mediaSession).toEqual({ state: 'PAUSED', title: 'Second Tone' })
+  await device.shell('input keyevent KEYCODE_MEDIA_PLAY')
+  await expect.poll(mediaSession).toEqual({ state: 'PLAYING', title: 'Second Tone' })
+
+  await device.shell('input keyevent KEYCODE_HOME')
+  await expect.poll(mediaSession, { timeout: 30_000 }).toEqual({ state: 'PLAYING', title: 'Third Tone' })
+  await device.shell(`monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`)
+  await expect(page.getByTestId('music-player-title')).toHaveText('Third Tone')
+})
+
+test('the collection browses and plays as in Android Auto', async () => {
+  const page = await (await device.webView({ pkg })).page()
+  const browse = (args: { parentId?: string; play?: string }) =>
+    page.evaluate(
+      (args) =>
+        (
+          window as unknown as {
+            __TAURI_INTERNALS__: { invoke: (cmd: string, args: unknown) => Promise<unknown> }
+          }
+        ).__TAURI_INTERNALS__.invoke('plugin:media|browse', args),
+      args
+    ) as Promise<{ items: { id: string; title: string }[] }>
+  const find = (items: { id: string; title: string }[], title: string) => {
+    const item = items.find((it) => it.title === title)
+    expect(item, `${title} in ${JSON.stringify(items)}`).toBeDefined()
+    return item!.id
+  }
+
+  const artist = find((await browse({})).items, 'Test Artist')
+  const album = find((await browse({ parentId: artist })).items, 'Test Album')
+  const song = find((await browse({ parentId: album })).items, 'Second Tone')
+  await browse({ play: song })
+  await expect.poll(mediaSession).toEqual({ state: 'PLAYING', title: 'Second Tone' })
+})

@@ -57,6 +57,17 @@
       </div>
 
       <div class="ext:flex ext:items-center ext:justify-end ext:gap-1">
+        <oc-button
+          v-if="canCast"
+          v-oc-tooltip="$gettext('Play on another device')"
+          appearance="raw"
+          class="ext:p-2"
+          :aria-label="$gettext('Play on another device')"
+          data-testid="music-player-cast"
+          @click="chooseCastDevice"
+        >
+          <oc-icon name="cast" fill-type="line" size="small" />
+        </oc-button>
         <div
           v-if="capabilities.volume === 'slider'"
           class="ext:flex ext:items-center ext:gap-1"
@@ -164,6 +175,7 @@
 import { computed, ref, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useSideBar } from '@opencloud-eu/web-pkg'
+import { callNative, hasNativeMedia } from '../../app/native'
 import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { formatDuration, usePlayer } from '../../player/usePlayer'
 import { useRadioTrack } from '../../player/nowPlaying/useRadioTrack'
@@ -189,6 +201,9 @@ const {
 
 const { radioTrack, radioTrackPosition } = useRadioTrack()
 const { $gettext } = useGettext()
+
+const canCast = hasNativeMedia()
+const chooseCastDevice = () => callNative('choose_cast_device').catch(console.error)
 
 const repeatLabels = computed(() => ({
   off: $gettext('Repeat: off'),

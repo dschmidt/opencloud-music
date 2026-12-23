@@ -1,0 +1,16 @@
+{
+  "identifier": "default",
+  "description": "The music player of the shell, which serves it on a port of its own",
+  "windows": [
+    "main"
+  ],
+  "remote": {
+    "urls": [
+      "http://127.0.0.1:*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "media:default"
+  ]
+}
