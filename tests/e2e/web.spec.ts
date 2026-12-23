@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./opencloud";
 import { subsonic } from "./subsonic";
@@ -279,4 +280,135 @@ test("the mini player moves into a window that stays on top", async ({
 
   await page.evaluate(() => window.documentPictureInPicture.window?.close());
   await expect(page.getByTestId("music-mini-player")).toBeVisible();
+});
+
+test.afterEach(async ({ request }) => {
+  const { internetRadioStations } = await subsonic(
+    request,
+    "getInternetRadioStations",
+  );
+  for (const { id, name } of internetRadioStations.internetRadioStation) {
+    if (name.startsWith("Web Radio"))
+      await subsonic(request, "deleteInternetRadioStation", { id });
+  }
+});
+
+test("a radio station gets added, plays, changes and goes", async ({ page }) => {
+  await page.route("https://radio.example.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/mpeg",
+      body: readFileSync(new URL("./fixtures/01-first.mp3", import.meta.url)),
+    }),
+  );
+  await signIn(page);
+  await page.goto("/music");
+  await page.getByRole("tab", { name: "Radio" }).click();
+  const browser = page.getByTestId("music-radio-browser");
+
+  await page.getByTestId("music-radio-add").click();
+  const dialog = page.getByRole("dialog", { name: "Add station" });
+  await dialog.getByLabel("Name").fill("Web Radio");
+  await dialog
+    .getByLabel("Address of the stream")
+    .fill("http://radio.example.com/live");
+  await dialog.getByRole("button", { name: "Add" }).click();
+  await expect(dialog).toBeHidden();
+
+  const stream = page.waitForRequest("https://radio.example.com/live");
+  await browser.getByText("Web Radio", { exact: true }).dblclick();
+  expect(new URL((await stream).frame().url()).pathname).toBe(
+    "/api/music/radio",
+  );
+  expect((await (await stream).allHeaders()).referer).toBeUndefined();
+  await expect(page.getByTestId("music-player-title")).toHaveText("Web Radio");
+  await expect(page.getByTestId("music-player-time")).toHaveText("Live");
+  await expect(browser.locator("[aria-current]")).toHaveText("Web Radio");
+  await expect(page.getByTestId("music-playlist")).not.toContainText(
+    "Web Radio",
+  );
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.getByRole("button", { name: "Station details" }).click();
+  await expect(page.locator("#app-sidebar")).toContainText(
+    "http://radio.example.com/live",
+  );
+  await page.getByRole("button", { name: "Station details" }).click();
+
+  await browser
+    .getByText("Web Radio", { exact: true })
+    .click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await page
+    .getByRole("dialog", { name: "Edit station" })
+    .getByLabel("Name")
+    .fill("Web Radio 2");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByTestId("music-player-title")).toHaveText(
+    "Web Radio 2",
+  );
+
+  await browser.getByText("Web Radio 2").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page
+    .getByRole("dialog", { name: "Delete station" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await expect(browser.getByText("Web Radio 2")).toBeHidden();
+});
+
+test("a station plays once the service answers again", async ({
+  page,
+  request,
+}) => {
+  await subsonic(request, "createInternetRadioStation", {
+    name: "Web Radio",
+    streamUrl: "https://radio.example.com/live",
+  });
+  await page.route("https://radio.example.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/mpeg",
+      body: readFileSync(new URL("./fixtures/01-first.mp3", import.meta.url)),
+    }),
+  );
+  await page.route(
+    "**/api/music/radio",
+    (route) =>
+      route.fulfill({
+        status: 502,
+        contentType: "text/html",
+        headers: { "Content-Security-Policy": "default-src 'self'" },
+        body: "<title>Bad Gateway</title>",
+      }),
+    { times: 1 },
+  );
+  await signIn(page);
+  await page.goto("/music");
+  await page.getByRole("tab", { name: "Radio" }).click();
+  const station = page
+    .getByTestId("music-radio-browser")
+    .getByText("Web Radio", { exact: true });
+
+  await station.dblclick();
+  await expect(
+    page.getByText('"Web Radio" could not be played'),
+  ).toBeVisible();
+
+  const stream = page.waitForRequest("https://radio.example.com/live");
+  await station.dblclick();
+  await stream;
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("OpenCloud Web itself does not let a station play", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  const blocked = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        document.addEventListener("securitypolicyviolation", (event) =>
+          resolve([event.effectiveDirective, event.blockedURI]),
+        );
+        new Audio("https://radio.example.com/live").play().catch(() => {});
+      }),
+  );
+  expect(blocked).toEqual(["media-src", "https://radio.example.com/live"]);
 });

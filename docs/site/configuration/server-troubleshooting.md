@@ -24,6 +24,18 @@ existing files again:
 docker compose exec opencloud opencloud search index --all-spaces --force-rescan
 ```
 
+## No radio station plays in OpenCloud Web
+
+Your reverse proxy may replace the `Content-Security-Policy` header. Check what
+arrives:
+
+```bash
+curl -sI https://cloud.example.com/api/music/radio | grep -i content-security-policy
+```
+
+It has to contain `media-src https:`. If it doesn't, keep the proxy from changing
+the header for this path.
+
 ## Looking deeper
 
 The service logs every failed request to OpenCloud:

@@ -35,6 +35,9 @@ export function createLibrary(http: Http, { searchPageSize = 500, searchLimit = 
     getArtistIndexes: subsonic.getArtistIndexes,
     getAlbums,
     getTracks,
+    getStations: subsonic.getStations,
+    saveStation: subsonic.saveStation,
+    deleteStation: subsonic.deleteStation,
 
     /**
      * The tracks with a word that starts like the text, in title, artist or album. It asks page

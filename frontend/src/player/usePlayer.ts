@@ -92,8 +92,16 @@ const repeatMode = ref<RepeatMode>('off')
 
 const currentId = computed(() => unref(engineState).itemId)
 const currentEntry = computed(() => unref(playlist).find(({ id }) => id === unref(currentId)))
-const currentTrack = computed<Track | undefined>(() => unref(currentEntry)?.track)
+/** the station tuned in last. it plays by itself, outside of the playlist. */
+const tunedIn = ref<PlaylistEntry>()
+const currentTrack = computed<Track | undefined>(() => {
+  const station = unref(tunedIn)
+  return station && station.id === unref(currentId) ? station.track : unref(currentEntry)?.track
+})
+const isStation = computed(() => !!unref(currentTrack)?.station)
 const isPlaying = computed(() => unref(engineState).isPlaying)
+/** whether there is sound: what plays may still load */
+const isSounding = computed(() => unref(engineState).position.rate > 0)
 /** in seconds */
 const position = computed(() => {
   const seconds = positionAt(unref(engineState).position, Math.max(unref(now), Date.now()))
@@ -107,12 +115,16 @@ const volume = computed(() => unref(engineState).volume)
 const progressInterval = computed(() => (unref(engineState).position.rate ? CLOCK_MS : 0))
 /**
  * 0 to 100, for a progress bar that takes one interval to get there: it is where the track will be
- * by then, so the bar shows the position and has nothing to catch up on when playback pauses
+ * by then, so the bar shows the position and has nothing to catch up on when playback pauses. a
+ * station is always at the end of what there is so far.
  */
 const progress = computed(() => {
   const track = unref(currentTrack)
   if (!track) {
     return null
+  }
+  if (!track.duration) {
+    return 100
   }
   const ahead = (unref(engineState).position.rate * unref(progressInterval)) / 1000
   return Math.min(((unref(position) + ahead) / track.duration) * 100, 100)
@@ -276,7 +288,7 @@ async function insert(tracks: Track[], beforeId?: number) {
   const at = index === -1 ? entries.length : index
   playlist.value = [...entries.slice(0, at), ...added, ...entries.slice(at)]
   sorting.value = undefined
-  if (!unref(currentEntry)) {
+  if (!unref(currentTrack)) {
     await playEntry(added[0])
   }
   return added
@@ -284,13 +296,32 @@ async function insert(tracks: Track[], beforeId?: number) {
 
 const append = (tracks: Track[]) => insert(tracks)
 
+/** plays a station in place of the playlist, which stays as it is */
+async function tuneIn(track: Track) {
+  if (unref(currentTrack)?.id === track.id) {
+    await engine.play()
+    return
+  }
+  const [entry] = toEntries([track])
+  tunedIn.value = entry
+  await playEntry(entry)
+}
+
+/** takes over what changed about a station */
+function updateStation(track: Track) {
+  const station = unref(tunedIn)
+  if (station?.track.id === track.id) {
+    station.track = track
+  }
+}
+
 /** puts tracks behind the current entry and plays the first of them, the playlist goes on after them */
 async function playNow(tracks: Track[]) {
   const entries = unref(playlist)
-  const current = unref(currentEntry)
-  const index = current ? entries.findIndex(({ id }) => id === current.id) : -1
+  const wasIdle = !unref(currentTrack)
+  const index = entries.findIndex(({ id }) => id === unref(currentId))
   const added = await insert(tracks, index === -1 ? undefined : entries[index + 1]?.id)
-  if (current && added.length) {
+  if (!wasIdle && added.length) {
     await playEntry(added[0])
   }
 }
@@ -301,6 +332,7 @@ async function replace(tracks: Track[]) {
     return
   }
   await clear()
+  await stop()
   await insert(tracks)
 }
 
@@ -412,7 +444,9 @@ async function clear() {
   queue.value = []
   stopAfterId.value = undefined
   sorting.value = undefined
-  await engine.load(undefined)
+  if (!unref(isStation)) {
+    await stop()
+  }
 }
 
 function cycleRepeat() {
@@ -438,7 +472,7 @@ function toggleMute() {
 }
 
 async function togglePlay() {
-  if (unref(currentEntry)) {
+  if (unref(currentTrack)) {
     await (unref(isPlaying) ? engine.pause() : engine.play())
     return
   }
@@ -450,7 +484,7 @@ async function togglePlay() {
 
 async function step(offset: number) {
   const entries = unref(playOrder)
-  if (!entries.length) {
+  if (!entries.length || unref(isStation)) {
     return
   }
   const index = entries.findIndex(({ id }) => id === unref(currentId))
@@ -468,7 +502,9 @@ export function usePlayer() {
     sorting,
     currentEntry,
     currentTrack,
+    isStation,
     isPlaying,
+    isSounding,
     isShuffled,
     repeatMode,
     progress,
@@ -479,6 +515,8 @@ export function usePlayer() {
     append,
     replace,
     playNow,
+    tuneIn,
+    updateStation,
     enqueue,
     insert,
     move,

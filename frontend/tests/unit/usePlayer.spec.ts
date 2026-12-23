@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { unref } from 'vue'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import { createFakeEngine } from './fixtures/fakeEngine'
-import { getAlbumTracks } from './fixtures/library'
+import { bob, getAlbumTracks, wacken } from './fixtures/library'
 
 connectEngine(createFakeEngine)
 
@@ -12,8 +12,10 @@ const {
   playlist,
   queue,
   stopAfterId,
+  currentEntry,
   currentTrack,
   isPlaying,
+  isSounding,
   isShuffled,
   repeatMode,
   position,
@@ -23,6 +25,8 @@ const {
   append,
   replace,
   playNow,
+  tuneIn,
+  updateStation,
   enqueue,
   insert,
   move,
@@ -50,6 +54,7 @@ describe('usePlayer', () => {
   beforeEach(async () => {
     vi.useFakeTimers()
     repeatMode.value = 'off'
+    await stop()
     await clear()
     await append([first, second, third])
   })
@@ -70,6 +75,43 @@ describe('usePlayer', () => {
 
     await togglePlay()
     expect(unref(progress)).toBeCloseTo((30 / first.duration) * 100)
+  })
+
+  it('plays a station outside of the playlist', async () => {
+    const titles = getTitles()
+    await tuneIn(bob)
+    expect(getTitles()).toEqual(titles)
+    expect(unref(currentTrack)?.title).toBe('Radio BOB')
+    expect(unref(currentEntry)).toBeUndefined()
+    expect(unref(progress)).toBe(100)
+
+    await next()
+    await append([first])
+    await clear()
+    expect(unref(currentTrack)?.title).toBe('Radio BOB')
+
+    expect(unref(isSounding)).toBe(true)
+    await togglePlay()
+    expect(unref(isPlaying)).toBe(false)
+    expect(unref(isSounding)).toBe(false)
+    await tuneIn(bob)
+    expect(unref(isPlaying)).toBe(true)
+  })
+
+  it.each([
+    ['playing tracks', playNow],
+    ['replacing the playlist', replace]
+  ])('ends a station by %s', async (_, play) => {
+    await tuneIn(wacken)
+    await play([second])
+    expect(unref(currentTrack)?.title).toBe(second.title)
+    expect(unref(isPlaying)).toBe(true)
+  })
+
+  it('takes over what changed about a station', async () => {
+    await tuneIn(bob)
+    updateStation({ ...bob, title: 'BOB' })
+    expect(unref(currentTrack)?.title).toBe('BOB')
   })
 
   it('keeps the position while paused', async () => {

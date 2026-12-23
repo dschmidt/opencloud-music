@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, unref } from 'vue'
 import { createLibrary } from '../../src/library/library'
 import { createFakeEngine } from './fixtures/fakeEngine'
-import { createFakeService, getAlbumTracks } from './fixtures/library'
+import { bob, createFakeService, getAlbumTracks } from './fixtures/library'
 import { createFakeWindow } from './fixtures/playerWindow'
 import { ContextActionMenu, OcDrop } from './fixtures/table'
 
@@ -288,7 +288,7 @@ describe('PlayerBar', () => {
     const wrapper = await mountPlayerBar('al-overkill')
     const { usePlaylistSelection } = await import('../../src/components/playlist/playlistSelection')
     const { usePlayer } = await import('../../src/player/usePlayer')
-    const { select, isCurrentSelected } = usePlaylistSelection()
+    const { select, isCurrentDetailed } = usePlaylistSelection()
     const { append, playlist } = usePlayer()
     await append((await getAlbumTracks('al-overkill')).slice(0, 1))
     select(unref(playlist)[1].id)
@@ -299,7 +299,24 @@ describe('PlayerBar', () => {
 
     await button.trigger('click')
     expect(sideBar.isSideBarOpen).toBe(true)
-    expect(unref(isCurrentSelected)).toBe(true)
+    expect(unref(isCurrentDetailed)).toBe(true)
+    expect(button.attributes('aria-pressed')).toBe('true')
+  })
+
+  it('shows the details of a station while a track is selected', async () => {
+    const wrapper = await mountPlayerBar()
+    const { usePlaylistSelection } = await import('../../src/components/playlist/playlistSelection')
+    const { usePlayer } = await import('../../src/player/usePlayer')
+    const { select, detailedTracks } = usePlaylistSelection()
+    const { tuneIn, playlist } = usePlayer()
+    select(unref(playlist)[0].id)
+    await tuneIn(bob)
+    const button = wrapper.find('[data-testid="music-player-details"]')
+    expect(button.attributes('aria-label')).toBe('Station details')
+
+    await button.trigger('click')
+    expect(sideBar.isSideBarOpen).toBe(true)
+    expect(unref(detailedTracks)).toEqual([bob])
     expect(button.attributes('aria-pressed')).toBe('true')
   })
 })

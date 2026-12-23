@@ -3,6 +3,7 @@
     appearance="raw"
     class="ext:p-2"
     :aria-label="$gettext('Previous track')"
+    :disabled="isStation"
     @click="previous"
   >
     <oc-icon name="skip-back" />
@@ -38,7 +39,13 @@
       <context-action-menu :menu-sections="menuSections" :action-options="{}" />
     </div>
   </oc-drop>
-  <oc-button appearance="raw" class="ext:p-2" :aria-label="$gettext('Next track')" @click="next">
+  <oc-button
+    appearance="raw"
+    class="ext:p-2"
+    :aria-label="$gettext('Next track')"
+    :disabled="isStation"
+    @click="next"
+  >
     <oc-icon name="skip-forward" />
   </oc-button>
 </template>
@@ -57,6 +64,8 @@ const { stopMenu = true } = defineProps<{
 
 const {
   currentEntry,
+  currentTrack,
+  isStation,
   isPlaying,
   queue,
   stopAfterId,
@@ -71,7 +80,7 @@ const {
 
 const { $gettext } = useGettext()
 
-const hasStopMenu = computed(() => stopMenu && !!unref(currentEntry))
+const hasStopMenu = computed(() => stopMenu && !!unref(currentTrack))
 const toggleLabel = computed(() => (unref(isPlaying) ? $gettext('Pause') : $gettext('Play')))
 const toggleHint = computed(() => {
   if (!unref(hasStopMenu)) {
@@ -98,7 +107,7 @@ const menuSections = computed<MenuSection[]>(() => {
         stopsAfterTrack
           ? $gettext('Keep playing after this track')
           : $gettext('Stop after this track'),
-      isVisible: () => true,
+      isVisible: () => !!current,
       handler: () => current && toggleStopAfter(current.id)
     },
     {
@@ -108,7 +117,7 @@ const menuSections = computed<MenuSection[]>(() => {
         unref(stopsAfterQueue)
           ? $gettext('Keep playing after the queue')
           : $gettext('Stop after the queue'),
-      isVisible: () => unref(stopsAfterQueue) || unref(queue).length > 0,
+      isVisible: () => !!current && (unref(stopsAfterQueue) || unref(queue).length > 0),
       handler: toggleStopAfterQueue
     }
   ]

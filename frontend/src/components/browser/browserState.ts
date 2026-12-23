@@ -1,7 +1,7 @@
 import { ref, shallowRef } from 'vue'
-import type { ArtistIndex, Track } from '../../library/types'
+import type { ArtistIndex, Station, Track } from '../../library/types'
 
-export type BrowserId = 'collection'
+export type TabId = 'collection' | 'radio'
 
 export interface BrowserNode {
   id: string
@@ -14,8 +14,12 @@ export interface BrowserNode {
   divider?: string
   /** the disc that begins with the node, its number is shown above it */
   disc?: number
-  /** what the node adds to the playlist */
-  getTracks: () => Track[] | Promise<Track[]>
+  /** what the node adds to the playlist, without it the node cannot join it */
+  getTracks?: () => Track[] | Promise<Track[]>
+  /** plays the node, in place of adding it to the playlist on a double click */
+  play?: () => Promise<unknown>
+  /** whether the node is what the player holds */
+  isCurrent?: boolean
   children?: BrowserNode[]
   /** fetches the nodes below a node that has no `children`, `isFresh` asks the server again */
   loadChildren?: (isFresh: boolean) => Promise<BrowserNode[]>
@@ -39,8 +43,10 @@ export const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-export const activeBrowser = ref<BrowserId>('collection')
+export const activeTab = ref<TabId>('collection')
 export const collectionFilter = ref('')
 export const expandedCollection = ref<string[]>([])
 /** the artists as loaded last, shown until they are loaded again */
 export const collectionIndexes = shallowRef<ArtistIndex[]>()
+/** the stations as loaded last, shown until they are loaded again */
+export const stations = shallowRef<Station[]>()

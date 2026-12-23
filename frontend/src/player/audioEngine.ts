@@ -16,6 +16,9 @@ export const MAX_FAILURES_IN_A_ROW = 3
 export const RESYNC_INTERVAL = 15_000
 
 const capabilities: EngineCapabilities = { seek: true, gapless: false, volume: 'slider' }
+const liveCapabilities: EngineCapabilities = { ...capabilities, seek: false }
+
+const isLive = (item?: EngineItem) => !!item?.track.station
 
 /** a failed request for the URL: refused (`auth`), unanswered (`network`) or anything else */
 function toEngineError(error: unknown): EngineError {
@@ -60,7 +63,9 @@ export type AudioElement = Pick<
 >
 
 interface Deck {
+  /** what the item plays in: the element of the deck, or the one for stations */
   audio: AudioElement
+  readonly ownAudio: AudioElement
   item?: EngineItem
   /** where the item starts, in seconds: the element knows it once it has the URL */
   startsAt: number
@@ -73,14 +78,18 @@ interface Deck {
 
 /**
  * Plays in the browser. It has two audio elements: one plays, the other one loads the next item
- * shortly before the end, so that it starts without waiting for the network.
+ * shortly before the end, so that it starts without waiting for the network. A station plays in
+ * an element of its own. It is live: it never loads ahead, and playing it after a pause tunes in
+ * again.
  */
 export function createAudioEngine({
   getUrl,
-  createAudio = () => new Audio()
+  createAudio = () => new Audio(),
+  createStationAudio = () => Promise.resolve(createAudio())
 }: {
   getUrl: (track: Track) => Promise<string>
   createAudio?: () => AudioElement
+  createStationAudio?: () => Promise<AudioElement>
 }): PlaybackEngine {
   const listeners = new Set<(state: EngineState) => void>()
   const errorListeners = new Set<(item: EngineItem, error: EngineError) => void>()
@@ -104,7 +113,7 @@ export function createAudioEngine({
       rate: isPlaying && isFlowing ? 1 : 0
     },
     volume,
-    capabilities
+    capabilities: isLive(active.item) ? liveCapabilities : capabilities
   })
 
   let emittedAt = 0
@@ -115,8 +124,8 @@ export function createAudioEngine({
     listeners.forEach((listener) => listener(state))
   }
 
-  function setFlowing(deck: Deck, value: boolean) {
-    if (deck === active && isFlowing !== value) {
+  function setFlowing(value: boolean) {
+    if (isFlowing !== value) {
       isFlowing = value
       emit()
     }
@@ -129,12 +138,22 @@ export function createAudioEngine({
     return loadedAt === undefined ? startsAt : audio.currentTime
   }
 
-  function createDeck() {
-    const audio = createAudio()
+  function createDeck(): Deck {
+    const audio = listen(createAudio())
+    return { audio, ownAudio: audio, startsAt: 0, hasFailed: false, generation: 0 }
+  }
+
+  let stationAudio: AudioElement | undefined
+  async function getStationAudio() {
+    stationAudio ??= listen(await createStationAudio())
+    return stationAudio
+  }
+
+  function listen(audio: AudioElement) {
     audio.preload = 'auto'
-    const deck: Deck = { audio, startsAt: 0, hasFailed: false, generation: 0 }
+    const isActive = () => audio === active.audio
     audio.addEventListener('timeupdate', () => {
-      if (deck !== active) {
+      if (!isActive()) {
         return
       }
       preloadNext()
@@ -143,55 +162,87 @@ export function createAudioEngine({
       }
     })
     audio.addEventListener('playing', () => {
-      if (deck === active) {
+      if (isActive()) {
         failures = 0
+        setFlowing(true)
       }
-      setFlowing(deck, true)
     })
-    audio.addEventListener('waiting', () => setFlowing(deck, false))
+    audio.addEventListener('waiting', () => {
+      if (isActive()) {
+        setFlowing(false)
+      }
+    })
     audio.addEventListener('seeked', () => {
-      if (deck === active) {
+      if (isActive()) {
         emit()
       }
     })
     audio.addEventListener('ended', () => {
-      if (deck === active) {
+      if (isActive() && !tuneInAgain()) {
         advance()
       }
     })
-    audio.addEventListener('error', () => onElementError(deck))
-    audio.addEventListener('play', () => followElement(deck))
-    audio.addEventListener('pause', () => followElement(deck))
-    return deck
+    audio.addEventListener('error', () => {
+      const deck = [active, standby].find((candidate) => candidate.audio === audio)
+      if (deck) {
+        onElementError(deck)
+      }
+    })
+    audio.addEventListener('play', () => followElement(audio))
+    audio.addEventListener('pause', () => followElement(audio))
+    return audio
   }
 
   const isReady = (deck: Deck) => deck.loadedAt !== undefined && !deck.hasFailed
 
   // an element also gets paused and resumed from outside, e.g. with the media keys
-  function followElement({ audio, loadedAt }: Deck) {
-    if (audio !== active.audio || loadedAt === undefined || audio.ended) {
+  function followElement(audio: AudioElement) {
+    if (audio !== active.audio || active.loadedAt === undefined || audio.ended) {
       return
     }
     if (audio.paused === isPlaying) {
       isPlaying = !audio.paused
       if (!isPlaying) {
         isFlowing = false
+        tuneOut()
       }
       emit()
     }
   }
 
-  function empty(deck: Deck) {
+  function unload(deck: Deck) {
     if (deck === active) {
       isFlowing = false
     }
     deck.generation += 1
-    deck.item = undefined
     deck.startsAt = 0
     deck.loadedAt = undefined
     deck.hasFailed = false
     deck.audio.removeAttribute('src')
     deck.audio.load()
+  }
+
+  function empty(deck: Deck) {
+    unload(deck)
+    deck.item = undefined
+    deck.audio = deck.ownAudio
+  }
+
+  /** a station that rests keeps no connection, it would go on where it was instead of live */
+  function tuneOut() {
+    if (isLive(active.item)) {
+      unload(active)
+    }
+  }
+
+  /** a station has no end, so a connection that broke off after a while gets a new one */
+  function tuneInAgain() {
+    const { item, loadedAt } = active
+    if (!item || !isLive(item) || loadedAt === undefined || Date.now() - loadedAt <= URL_MAX_AGE) {
+      return false
+    }
+    put(active, item)
+    return true
   }
 
   function start(deck: Deck) {
@@ -212,10 +263,13 @@ export function createAudioEngine({
     const { generation } = deck
     try {
       const url = await getUrl(item.track)
+      const audio = isLive(item) ? await getStationAudio() : deck.ownAudio
       if (deck.generation !== generation) {
         return
       }
-      deck.audio.src = url
+      deck.audio = audio
+      audio.volume = volume
+      audio.src = url
       if (position) {
         deck.audio.currentTime = position
       }
@@ -236,7 +290,7 @@ export function createAudioEngine({
       return
     }
     if (Date.now() - loadedAt > URL_MAX_AGE) {
-      put(deck, item, audio.currentTime)
+      put(deck, item, isLive(item) ? 0 : audio.currentTime)
       return
     }
     fail(
@@ -295,6 +349,7 @@ export function createAudioEngine({
       isPlaying = false
       active.audio.pause()
       active.audio.currentTime = 0
+      tuneOut()
       emit()
     }
     if (ended) {
@@ -341,7 +396,7 @@ export function createAudioEngine({
       const { item } = active
       if (item) {
         isPlaying = true
-        if (active.hasFailed) {
+        if (active.hasFailed || (isLive(item) && !isReady(active))) {
           put(active, item)
         } else if (isReady(active)) {
           start(active)
@@ -353,11 +408,12 @@ export function createAudioEngine({
     pause() {
       isPlaying = false
       active.audio.pause()
+      tuneOut()
       emit()
       return done
     },
     seek(position) {
-      if (active.item) {
+      if (active.item && !isLive(active.item)) {
         active.audio.currentTime = position
       }
       emit()

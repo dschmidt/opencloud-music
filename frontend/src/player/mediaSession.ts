@@ -25,6 +25,9 @@ export function connectMediaSession({
         session.metadata = null
         return
       }
+      if (!track.duration) {
+        session.setPositionState()
+      }
       const { title, artist, album, coverArt } = track
       session.metadata = new MediaMetadata({ title, artist, album })
       const src = coverArt && (await getCoverUrl(coverArt))

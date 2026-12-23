@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -26,5 +27,26 @@ func TestSecurityHeaders(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestRadioPageAllowsStationsAndNeedsNoCredentials(t *testing.T) {
+	router := handlerFor(t, func(_ http.ResponseWriter, r *http.Request) {
+		t.Errorf("asked OpenCloud for %s", r.URL.Path)
+	})
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/music/radio", nil))
+
+	if got := rec.Header().Get("Content-Type"); rec.Code != http.StatusOK || !strings.HasPrefix(got, "text/html") {
+		t.Errorf("got %d %s", rec.Code, got)
+	}
+	for header, want := range map[string]string{
+		"Content-Security-Policy": "default-src 'none'; media-src https:; frame-ancestors 'self'",
+		"Referrer-Policy":         "no-referrer",
+		"X-Content-Type-Options":  "nosniff",
+	} {
+		if got := rec.Header().Get(header); got != want {
+			t.Errorf("%s: got %q, want %q", header, got, want)
+		}
 	}
 }

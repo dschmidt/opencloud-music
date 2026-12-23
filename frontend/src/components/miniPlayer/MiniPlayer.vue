@@ -25,7 +25,11 @@
       data-testid="music-mini-player-expand"
       @click="isCollapsed = false"
     >
-      <cover-image :cover-art="currentTrack.coverArt" class="ext:size-11 ext:rounded-md" />
+      <cover-image
+        :cover-art="currentTrack.coverArt"
+        :is-station="!!currentTrack.station"
+        class="ext:size-11 ext:rounded-md"
+      />
     </oc-button>
     <section
       v-else
