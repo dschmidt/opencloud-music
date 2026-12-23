@@ -25,7 +25,7 @@ export const quantumCast: NowPlayingProvider = {
   follow: pollTrack(async ({ headers, request }, { signal }) => {
     const channel = encodeURIComponent(headers.get(channelHeader) ?? '')
     const url = `https://api.streamabc.net/metadata/channel/${channel}.json`
-    const answer = await getJson(request, url, SongSchema, { signal })
+    const answer = await getJson(request, { url, schema: SongSchema, signal })
     if (!answer?.song) {
       return undefined
     }

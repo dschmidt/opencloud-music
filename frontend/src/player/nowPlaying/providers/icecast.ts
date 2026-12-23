@@ -19,7 +19,11 @@ export const icecast: NowPlayingProvider = {
   matches: () => true,
   follow: pollTrack(async ({ url, request }, { signal }) => {
     const { origin, pathname } = new URL(url)
-    const status = await getJson(request, `${origin}/status-json.xsl`, StatusSchema, { signal })
+    const status = await getJson(request, {
+      url: `${origin}/status-json.xsl`,
+      schema: StatusSchema,
+      signal
+    })
     const mount = status?.icestats.source.find(({ listenurl }) => getPath(listenurl) === pathname)
     if (!mount) {
       throw new Error(`${origin} does not list ${pathname}`)
