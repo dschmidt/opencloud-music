@@ -9,7 +9,7 @@ import { bob, wacken } from './fixtures/library'
 
 connectEngine(createFakeEngine)
 const { tuneIn, stop, togglePlay } = usePlayer()
-const { song, songPosition } = useCurrentSong()
+const { song, songPosition, playedSongs, listeningSince, listenedFor } = useCurrentSong()
 
 const start = Date.parse('2026-12-23T03:32:28Z')
 const helloween = { artist: 'Helloween', song: 'Eagle Fly Free', startedAt: start, duration: 303 }
@@ -75,17 +75,29 @@ describe('the current song of a station', () => {
     await pass(260)
     expect(unref(song)).toBeUndefined()
     current = { ...fairWarning, startedAt: Date.now() }
-    await pass(6)
+    await pass(15)
     expect(unref(song)).toMatchObject({ title: 'One Step Closer' })
   })
 
-  it('asks no more once the station rests', async () => {
+  it('keeps the song during a pause without asking for it', async () => {
     await togglePlay()
     await pass(1)
-    expect(unref(song)).toBeUndefined()
     request.mockClear()
-    await pass(120)
+    const played = unref(playedSongs)
+    const [since, listened, seconds] = [listeningSince, listenedFor, songPosition].map(unref)
+    await pass(400)
     expect(request).not.toHaveBeenCalled()
+    expect(unref(song)).toMatchObject({ title: 'Eagle Fly Free' })
+    expect(unref(songPosition)).toBe(seconds)
+    expect(unref(playedSongs)).toEqual(played)
+
+    current = { ...fairWarning, startedAt: Date.now() }
+    await togglePlay()
+    await pass(5)
+    expect(unref(song)).toMatchObject({ title: 'One Step Closer' })
+    expect(unref(listeningSince)).toBe(since)
+    expect(unref(listenedFor)).toBeGreaterThan((listened as number) + 4)
+    expect(unref(listenedFor)).toBeLessThan((listened as number) + 7)
   })
 
   it('leaves a station alone that tells nothing', async () => {
@@ -96,5 +108,32 @@ describe('the current song of a station', () => {
     request.mockClear()
     await pass(120)
     expect(request).not.toHaveBeenCalled()
+  })
+
+  it('remembers what each station played, without the current song', async () => {
+    const getTitles = () => unref(playedSongs).map(({ song: { title } }) => title)
+    await tuneIn({
+      ...wacken,
+      id: 'st-history',
+      station: { ...wacken.station!, streamUrl: 'https://history.test' }
+    })
+    const since = Date.now()
+    await pass(1)
+    expect(unref(listeningSince)).toBe(since)
+    expect(getTitles()).toEqual([])
+
+    await pass(245)
+    current = fairWarning
+    await pass(16)
+    expect(unref(song)).toMatchObject({ title: 'One Step Closer' })
+    expect(getTitles()).toEqual(['Eagle Fly Free'])
+    expect(unref(playedSongs)[0].at).toBe(start)
+
+    await pass(240)
+    expect(unref(song)).toBeUndefined()
+    expect(getTitles()).toEqual(['One Step Closer', 'Eagle Fly Free'])
+
+    await tuneIn(bob)
+    expect(getTitles()).toEqual([])
   })
 })

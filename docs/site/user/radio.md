@@ -22,6 +22,9 @@ While a station plays, the Music app shows its song with the cover and how far i
 is, if the station tells. During the news or between two songs it shows the
 station itself.
 
+The station details list the songs that played before, as long as you listened. The
+list is gone once you close or reload the page.
+
 - **Many stations don't tell,** or not to a player in the browser. RADIO BOB! and
   FluxFM do.
 - **The song can change before you hear it.** A stream arrives with a delay, up to

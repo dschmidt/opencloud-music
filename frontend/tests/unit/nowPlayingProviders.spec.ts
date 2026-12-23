@@ -1,21 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { findSources } from '../../src/player/nowPlaying/sources'
+import { icecast } from '../../src/player/nowPlaying/providers/icecast'
+import { icy } from '../../src/player/nowPlaying/providers/icy'
+import { quantumCast } from '../../src/player/nowPlaying/providers/quantumCast'
+import type { NowPlayingProvider } from '../../src/player/nowPlaying/providers/nowPlayingProvider'
 
 const streamUrl = 'https://radio.test/live'
 const { signal } = new AbortController()
 
-const getSongs = async (request: (url: string, init?: RequestInit) => Response) => {
-  const fetchFake = ((url: string, init?: RequestInit) =>
-    Promise.resolve(request(url, init))) as typeof fetch
-  const sources = await findSources(streamUrl, fetchFake, signal)
-  return Promise.all(
-    sources.map((source) => source(signal).catch((error: Error) => error.constructor.name))
-  )
+const getTrack = (
+  provider: NowPlayingProvider,
+  answer: (url: string, init?: RequestInit) => Response,
+  headers: HeadersInit = {}
+) => {
+  const request = ((url: string, init?: RequestInit) =>
+    Promise.resolve(answer(url, init))) as typeof fetch
+  const stream = { url: streamUrl, headers: new Headers(headers), request }
+  expect(provider.matches(stream)).toBe(true)
+  return provider.getTrack(stream, { signal })
 }
+const sammet = { 'x-audalaxy-channelkey': 'sammet' }
 
 const nothing = () => new Response('', { status: 404 })
 
-describe('the sources of a song', () => {
+describe('the providers of a song', () => {
   it('asks QuantumCast for the channel the stream names', async () => {
     const answer = {
       artist: 'Helloween',
@@ -24,14 +31,14 @@ describe('the sources of a song', () => {
       duration: 303,
       cover: 'https://covers.test/keeper.jpg'
     }
-    const [song] = await getSongs((url) => {
-      if (url === streamUrl) {
-        return new Response('', { headers: { 'x-audalaxy-channelkey': 'sammet' } })
-      }
-      return url === 'https://api.streamabc.net/metadata/channel/sammet.json'
-        ? Response.json(answer)
-        : nothing()
-    })
+    const song = await getTrack(
+      quantumCast,
+      (url) =>
+        url === 'https://api.streamabc.net/metadata/channel/sammet.json'
+          ? Response.json(answer)
+          : nothing(),
+      sammet
+    )
     expect(song).toEqual({
       title: 'Eagle Fly Free',
       artist: 'Helloween',
@@ -42,16 +49,12 @@ describe('the sources of a song', () => {
   })
 
   it('knows no song while QuantumCast answers without one', async () => {
-    const [song] = await getSongs((url) =>
-      url === streamUrl
-        ? new Response('', { headers: { 'x-audalaxy-channelkey': 'sammet' } })
-        : new Response(null, { status: 204 })
-    )
+    const song = await getTrack(quantumCast, () => new Response(null, { status: 204 }), sammet)
     expect(song).toBeUndefined()
   })
 
   it('finds the stream on the status page of Icecast', async () => {
-    const [song] = await getSongs((url) =>
+    const song = await getTrack(icecast, (url) =>
       url === 'https://radio.test/status-json.xsl'
         ? Response.json({
             icestats: {
@@ -77,7 +80,7 @@ describe('the sources of a song', () => {
     const bytes = new Uint8Array(interval + 1 + blocks * 16 + interval)
     bytes[interval] = blocks
     bytes.set(text, interval + 1)
-    const [, song] = await getSongs((url, init) => {
+    const song = await getTrack(icy, (url, init) => {
       if (url !== streamUrl) {
         return nothing()
       }
@@ -87,5 +90,15 @@ describe('the sources of a song', () => {
       })
     })
     expect(song).toEqual(expected)
+  })
+
+  it('asks QuantumCast only for its own stations', () => {
+    const stream = { url: streamUrl, headers: new Headers(), request: fetch }
+    expect(quantumCast.matches(stream)).toBe(false)
+  })
+
+  it('fails for a station that Icecast does not list', async () => {
+    const answer = () => Response.json({ icestats: { source: [] } })
+    await expect(getTrack(icecast, answer)).rejects.toThrow('does not list /live')
   })
 })

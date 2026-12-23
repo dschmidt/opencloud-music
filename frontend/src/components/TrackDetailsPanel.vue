@@ -29,6 +29,7 @@
           </dd>
         </template>
       </dl>
+      <played-songs v-if="track.station" />
     </template>
     <p
       v-else
@@ -42,14 +43,17 @@
 <script setup lang="ts">
 import { computed, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
+import { formatTime } from '../player/nowPlaying/formatTime'
 import { formatDuration } from '../player/usePlayer'
 import { usePlaylistSelection } from './playlist/playlistSelection'
 import { useCurrentSong } from '../player/nowPlaying/useCurrentSong'
 import CoverImage from './CoverImage.vue'
 import CurrentCover from './CurrentCover.vue'
+import PlayedSongs from './PlayedSongs.vue'
 
-const { $gettext, $ngettext } = useGettext()
-const { song } = useCurrentSong()
+const language = useGettext()
+const { $gettext, $ngettext } = language
+const { song, listeningSince, listenedFor } = useCurrentSong()
 const { detailedTracks } = usePlaylistSelection()
 
 const track = computed(() => {
@@ -63,11 +67,18 @@ const details = computed(() => {
     return []
   }
   const { station } = selected
+  const since = unref(listeningSince)
   if (station) {
     return [
       ...(unref(song) ? [[$gettext('Title'), unref(song)?.title]] : []),
       ...(unref(song)?.artist ? [[$gettext('Artist'), unref(song)?.artist]] : []),
       [$gettext('Station'), station.name],
+      ...(since
+        ? [
+            [$gettext('Tuned in at'), formatTime(since, language.current)],
+            [$gettext('Listening time'), formatDuration(unref(listenedFor))]
+          ]
+        : []),
       [$gettext('Stream'), station.streamUrl],
       ...(station.homePageUrl ? [[$gettext('Homepage'), station.homePageUrl]] : [])
     ]

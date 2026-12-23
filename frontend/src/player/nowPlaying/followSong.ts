@@ -1,19 +1,42 @@
-import { findSources, type Song, type SongSource } from './sources'
+import { nowPlayingProviders } from './providers'
+import type { RadioTrack, Stream } from './providers/nowPlayingProvider'
 
 /** how often a station gets asked, in ms */
 const INTERVAL = 30_000
 /** the next song is known shortly after the last one ended */
 const AFTER_END = 2_000
-const SOONEST = 5_000
+/** how often while no song follows, e.g. during the news */
+const WITHOUT_SONG = 15_000
 const TIMEOUT = 10_000
 
-export const getEnd = ({ startedAt, duration }: Song) =>
+export const getEnd = ({ startedAt, duration }: RadioTrack) =>
   startedAt !== undefined && duration !== undefined ? startedAt + duration * 1000 : undefined
 
-function getDelay(song?: Song) {
+function getDelay(song?: RadioTrack) {
   const end = song && getEnd(song)
-  const untilNext = end === undefined ? INTERVAL : end + AFTER_END - Date.now()
-  return Math.min(Math.max(untilNext, SOONEST), INTERVAL)
+  if (end === undefined) {
+    return INTERVAL
+  }
+  const untilNext = end + AFTER_END - Date.now()
+  return untilNext > 0 ? Math.min(untilNext, INTERVAL) : WITHOUT_SONG
+}
+
+/** the answer of the stream, which only a station that allows it to other websites gives */
+async function openStream(
+  streamUrl: string,
+  request: typeof fetch,
+  { signal }: { signal: AbortSignal }
+): Promise<Stream> {
+  const connection = new AbortController()
+  const close = () => connection.abort()
+  signal.addEventListener('abort', close)
+  try {
+    const { url, headers } = await request(streamUrl, { signal: connection.signal })
+    return { url: url || streamUrl, headers, request }
+  } finally {
+    signal.removeEventListener('abort', close)
+    close()
+  }
 }
 
 /**
@@ -23,12 +46,13 @@ function getDelay(song?: Song) {
 export function followSong(
   streamUrl: string,
   getFetch: () => Promise<typeof fetch>,
-  onSong: (song?: Song) => void
+  onSong: (song?: RadioTrack) => void
 ) {
   const following = new AbortController()
   const { signal } = following
   let timer: ReturnType<typeof setTimeout> | undefined
-  let sources: SongSource[] | undefined
+  let stream: Stream | undefined
+  let providers = nowPlayingProviders
   let hasAnswered = false
 
   const ask = async <T>(request: (signal: AbortSignal) => Promise<T>) => {
@@ -46,23 +70,24 @@ export function followSong(
 
   async function update() {
     const request = await getFetch()
-    sources ??= await ask((signal) => findSources(streamUrl, request, signal))
-    while (sources.length && !signal.aborted) {
+    const opened = (stream ??= await ask((signal) => openStream(streamUrl, request, { signal })))
+    providers = providers.filter((provider) => provider.matches(opened))
+    while (providers.length && !signal.aborted) {
       try {
-        const song = await ask(sources[0])
+        const song = await ask((signal) => providers[0].getTrack(opened, { signal }))
         hasAnswered = true
         return song
       } catch (error) {
         if (hasAnswered) {
           throw error
         }
-        sources = sources.slice(1)
+        providers = providers.slice(1)
       }
     }
   }
 
   async function poll() {
-    let song: Song | undefined
+    let song: RadioTrack | undefined
     try {
       song = await update()
     } catch {
