@@ -43,16 +43,9 @@
       </oc-button>
     </template>
   </oc-tree>
-  <oc-drop
-    ref="menu"
-    drop-id="music-browser-menu"
-    :title="menuTitle"
-    mode="manual"
-    padding-size="small"
-    close-on-click
-  >
+  <pointer-menu ref="menu" menu-id="music-browser-menu" :title="menuTitle">
     <context-action-menu :menu-sections="menuSections" :action-options="{}" />
-  </oc-drop>
+  </pointer-menu>
 </template>
 
 <script setup lang="ts">
@@ -64,8 +57,7 @@ import {
   type Action,
   type MenuSection
 } from '@opencloud-eu/web-pkg'
-import type { OcDrop } from '@opencloud-eu/design-system/components'
-import { OcTree, showAtPointer } from '../../compat'
+import { OcTree, PointerMenu } from '../../compat'
 import type { Track } from '../../library/types'
 import { startDrag } from '../../player/dragging'
 import { usePlayer } from '../../player/usePlayer'
@@ -122,7 +114,7 @@ async function addTracks(node: BrowserNode, add: (tracks: Track[]) => Promise<un
 
 const appendTracks = (node: BrowserNode) => addTracks(node, append)
 
-const menu = useTemplateRef<InstanceType<typeof OcDrop>>('menu')
+const menu = useTemplateRef<InstanceType<typeof PointerMenu>>('menu')
 const menuNode = shallowRef<BrowserNode>()
 
 const getAction = (
@@ -166,7 +158,7 @@ function showMenu(node: BrowserNode, event: MouseEvent) {
     selectedIds.value = [node.id]
   }
   menuNode.value = node
-  showAtPointer(unref(menu), event)
+  unref(menu)?.show(event)
 }
 
 const isOnControl = (event: Event) => !!(event.target as HTMLElement).closest('button')

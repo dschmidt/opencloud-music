@@ -120,16 +120,9 @@
       "
     />
 
-    <oc-drop
-      ref="pointerMenu"
-      drop-id="music-playlist-menu"
-      :title="menuTitle"
-      mode="manual"
-      padding-size="small"
-      close-on-click
-    >
+    <pointer-menu ref="menuAtPointer" menu-id="music-playlist-menu" :title="menuTitle">
       <context-action-menu :menu-sections="menuSections" :action-options="{}" />
-    </oc-drop>
+    </pointer-menu>
 
     <div
       v-if="dropTarget && playlist.length"
@@ -163,9 +156,8 @@ import {
   type Action,
   type MenuSection
 } from '@opencloud-eu/web-pkg'
-import type { OcDrop } from '@opencloud-eu/design-system/components'
 import type { FieldType } from '@opencloud-eu/design-system/helpers'
-import { showAtPointer } from '../../compat'
+import { PointerMenu } from '../../compat'
 import { getDragged, startDrag } from '../../player/dragging'
 import {
   formatDuration,
@@ -376,7 +368,7 @@ const menuTitle = computed(() => {
 type QuickAction = InstanceType<typeof ContextMenuQuickAction>
 // the menu of a row opens next to its button, towards the table. At the pointer it opens like any other menu.
 const menus = new Map<number, QuickAction['drop']>()
-const pointerMenu = useTemplateRef<InstanceType<typeof OcDrop>>('pointerMenu')
+const menuAtPointer = useTemplateRef<InstanceType<typeof PointerMenu>>('menuAtPointer')
 
 function setMenu(id: number, quickAction: QuickAction | null) {
   const menu = quickAction?.drop
@@ -392,7 +384,7 @@ function showMenu(entry: PlaylistEntry, event?: MouseEvent) {
     select(entry.id)
   }
   if (event) {
-    showAtPointer(unref(pointerMenu), event)
+    unref(menuAtPointer)?.show(event)
     return
   }
   menus.get(entry.id)?.show()

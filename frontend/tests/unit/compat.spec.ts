@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
@@ -21,7 +21,7 @@ vi.mock('../../src/compat/tree/OcTree.vue', () => ({
   default: { props: ['data'], template: '<div data-testid="own-tree">{{ data }}</div>' }
 }))
 
-import { findNavScroller, OcTree, ProgressBar, showAtPointer } from '../../src/compat'
+import { findNavScroller, OcTree, PointerMenu, ProgressBar } from '../../src/compat'
 
 const mountTree = async (components = {}) => {
   const wrapper = mount(OcTree, { attrs: { data: ['node'] }, global: { components } })
@@ -72,34 +72,27 @@ describe('compat', () => {
     })
   })
 
-  describe('showAtPointer', () => {
+  it('opens a menu at the pointer with one drop after the other', () => {
     const show = vi.fn()
-    const menu = { $props: { dropId: 'menu' }, show } as any
-    const showAt = (clientX: number) => {
-      showAtPointer(menu, new MouseEvent('contextmenu', { clientX }))
-      vi.runAllTimers()
+    const OcDrop = defineComponent({
+      props: ['dropId'],
+      setup: (props, { expose }) => {
+        expose({ show: ({ anchorElement }: any) => show(props.dropId, anchorElement.clientX) })
+        return () => h('div')
+      }
+    })
+    const { vm } = mount(PointerMenu, {
+      props: { menuId: 'menu', title: 'Menu' },
+      global: { components: { OcDrop } }
+    })
+    for (const clientX of [1, 2, 3]) {
+      vm.show(new MouseEvent('contextmenu', { clientX }))
     }
-    const getShown = () => show.mock.calls.map(([{ anchorElement }]) => anchorElement.clientX)
-
-    beforeEach(() => {
-      vi.useFakeTimers()
-      show.mockClear()
-    })
-    afterEach(() => {
-      document.body.innerHTML = ''
-      vi.useRealTimers()
-    })
-
-    it('shows a closed menu once', () => {
-      showAt(1)
-      expect(getShown()).toEqual([1])
-    })
-
-    it('shows an open menu again after a Web that closes it had the time to', () => {
-      document.body.innerHTML = '<div id="menu" />'
-      showAt(2)
-      expect(getShown()).toEqual([2, 2])
-    })
+    expect(show.mock.calls).toEqual([
+      ['menu-1', 1],
+      ['menu-2', 2],
+      ['menu-1', 3]
+    ])
   })
 
   it.each([

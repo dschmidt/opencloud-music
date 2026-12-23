@@ -209,7 +209,6 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@opencloud-eu/design-system@9.0.0': ba07edbe7b91c320fb2c1f1b32cabf84c3825aca14b08670581d79cd3819d2e0
   '@opencloud-eu/web-pkg@9.0.0': 5ad303969fde15974caa9517ce0657f8760b39b8f9722bbb04f2dc0c2fcf2f8a
 
 importers:
@@ -218,7 +217,7 @@ importers:
     devDependencies:
       '@opencloud-eu/design-system':
         specifier: 9.0.0
-        version: 9.0.0(patch_hash=ba07edbe7b91c320fb2c1f1b32cabf84c3825aca14b08670581d79cd3819d2e0)(@vue/compiler-sfc@3.5.47)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
+        version: 9.0.0(@vue/compiler-sfc@3.5.47)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
       '@opencloud-eu/eslint-config':
         specifier: 9.0.0
         version: 9.0.0(@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.7.0)))
@@ -3059,7 +3058,7 @@ snapshots:
 
   '@one-ini/wasm@0.2.1': {}
 
-  '@opencloud-eu/design-system@9.0.0(patch_hash=ba07edbe7b91c320fb2c1f1b32cabf84c3825aca14b08670581d79cd3819d2e0)(@vue/compiler-sfc@3.5.47)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))':
+  '@opencloud-eu/design-system@9.0.0(@vue/compiler-sfc@3.5.47)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       '@emoji-mart/data': 1.2.1
       '@floating-ui/dom': 1.8.0
@@ -3152,7 +3151,7 @@ snapshots:
       '@casl/vue': 3.1.1(@casl/ability@7.1.4)(vue@3.5.48(typescript@6.0.3))
       '@hocuspocus/provider': 4.11.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@microsoft/fetch-event-source': 2.0.1
-      '@opencloud-eu/design-system': 9.0.0(patch_hash=ba07edbe7b91c320fb2c1f1b32cabf84c3825aca14b08670581d79cd3819d2e0)(@vue/compiler-sfc@3.5.47)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
+      '@opencloud-eu/design-system': 9.0.0(@vue/compiler-sfc@3.5.47)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
       '@opencloud-eu/web-client': 9.0.0(debug@4.4.3)
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/extension-bubble-menu': 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)

@@ -319,7 +319,7 @@ describe('LibraryBrowser', () => {
 
       await wrapper.findAll('[data-testid="music-browser-menu-button"]')[1].trigger('click')
 
-      expect(wrapper.find('#music-browser-menu').attributes('data-at-pointer')).toBe('true')
+      expect(wrapper.find('[id^="music-browser-menu"]').attributes('data-at-pointer')).toBe('true')
       expect(getTree(wrapper).props('selected')).toEqual([artist.id])
       await pick(wrapper, 'append')
       expect(getPlaylistTitles().length).toBeGreaterThan(0)
@@ -330,22 +330,22 @@ describe('LibraryBrowser', () => {
       const [, artist, other] = getNodes(wrapper)
 
       await rightClick(wrapper, artist)
-      expect(wrapper.find('#music-browser-menu').attributes('data-title')).toBe(artist.label)
+      expect(wrapper.find('[id^="music-browser-menu"]').attributes('data-title')).toBe(artist.label)
 
       getItemProps(wrapper, other)
       getTree(wrapper).vm.$emit('update:selected', [artist.id, other.id])
       await rightClick(wrapper, artist)
-      expect(wrapper.find('#music-browser-menu').attributes('data-title')).toBe('2 items')
+      expect(wrapper.find('[id^="music-browser-menu"]').attributes('data-title')).toBe('2 items')
     })
 
     it('opens at the pointer for the node that gets right-clicked and selects it', async () => {
       const wrapper = await mountBrowser()
       const [, stayClean] = await getTracksOfOverkill(wrapper)
-      expect(wrapper.find('#music-browser-menu').exists()).toBe(false)
+      expect(wrapper.find('[id^="music-browser-menu"]').exists()).toBe(false)
 
       const event = await rightClick(wrapper, stayClean)
       expect(event.preventDefault).toHaveBeenCalled()
-      expect(wrapper.find('#music-browser-menu').attributes('data-at-pointer')).toBe('true')
+      expect(wrapper.find('[id^="music-browser-menu"]').attributes('data-at-pointer')).toBe('true')
       expect(wrapper.findAll('[data-action]').map((action) => action.text())).toEqual([
         'Replace playlist',
         'Add to playlist',

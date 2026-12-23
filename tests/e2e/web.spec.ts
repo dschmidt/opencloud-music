@@ -40,10 +40,10 @@ test("a second right click opens the menu at another row", async ({
   await rows.nth(2).getByRole("cell", { name: "0:20" }).click({
     button: "right",
   });
-  await expect
-    .poll(async () => (await remove.boundingBox())?.y)
-    .toBeGreaterThan(before.y);
-  await expect(remove).toBeVisible();
+  await expect(async () => {
+    const after = (await remove.boundingBox({ timeout: 1_000 }))!;
+    expect(after.y).toBeGreaterThan(before.y);
+  }).toPass({ timeout: 15_000 });
 });
 
 test("the collection tree adds several selected albums", async ({ page }) => {

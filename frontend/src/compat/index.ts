@@ -1,10 +1,5 @@
 import './navigation.css'
-import {
-  createVirtualCursorElement,
-  CustomComponentTarget,
-  progressBarExtensionPoint
-} from '@opencloud-eu/web-pkg'
-import type { OcDrop } from '@opencloud-eu/design-system/components'
+import { CustomComponentTarget, progressBarExtensionPoint } from '@opencloud-eu/web-pkg'
 import {
   defineAsyncComponent,
   getCurrentInstance,
@@ -12,6 +7,8 @@ import {
   resolveComponent,
   type FunctionalComponent
 } from 'vue'
+
+export { default as PointerMenu } from './PointerMenu.vue'
 
 const OwnTree = defineAsyncComponent(() => import('./tree/OcTree.vue'))
 
@@ -44,22 +41,6 @@ export const ProgressBar: FunctionalComponent<ProgressBarProps> = (props) => {
     : null
 }
 ProgressBar.props = ['progress', 'active', 'updateInterval']
-
-export function showAtPointer(
-  menu: InstanceType<typeof OcDrop> | null | undefined,
-  event: MouseEvent
-) {
-  if (!menu) {
-    return
-  }
-  const isOpen = !!document.getElementById(menu.$props.dropId ?? '')
-  const show = () => menu.show({ anchorElement: createVirtualCursorElement(event), move: true })
-  show()
-  if (isOpen) {
-    // instead of moving the menu, an older Web closes it in the next frame
-    requestAnimationFrame(show)
-  }
-}
 
 // an older Web scrolls the whole navigation
 export const findNavScroller = (element: Element) =>
