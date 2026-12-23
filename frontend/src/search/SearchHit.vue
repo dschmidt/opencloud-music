@@ -47,7 +47,7 @@ import { computed } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useMessages, useRouter } from '@opencloud-eu/web-pkg'
 import CoverImage from '../components/CoverImage.vue'
-import { activeTab, collectionFilter } from '../components/browser/browserState'
+import { activeTab, collectionFilter, isCollapsed } from '../components/browser/browserState'
 import type { Track } from '../library/types'
 import { usePlayer } from '../player/usePlayer'
 import type { Hit } from './searchProvider'
@@ -109,6 +109,7 @@ async function add({ add: addTracks, done }: HitAction) {
 function show() {
   collectionFilter.value = hit.value.name
   activeTab.value = 'collection'
+  isCollapsed.value = false
   return router.push({ name: 'music-index' })
 }
 </script>

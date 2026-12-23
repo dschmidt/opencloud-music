@@ -17,7 +17,7 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
 let library: Library
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
 
-import { activeTab, collectionFilter } from '../../src/components/browser/browserState'
+import { activeTab, collectionFilter, isCollapsed } from '../../src/components/browser/browserState'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import SearchHit from '../../src/search/SearchHit.vue'
 import {
@@ -167,10 +167,12 @@ describe('search provider', () => {
   })
 
   it('shows a hit in the collection of the Music app', async () => {
+    isCollapsed.value = true
     const hit = await mountHit('Overkill', 'album:al-overkill')
     await hit.get('[data-testid="music-search-hit-show"]').trigger('click')
     expect(collectionFilter.value).toBe('Overkill')
     expect(activeTab.value).toBe('collection')
+    expect(isCollapsed.value).toBe(false)
     expect(push).toHaveBeenCalledWith({ name: 'music-index' })
   })
 })
