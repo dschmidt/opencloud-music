@@ -3,7 +3,7 @@
     class="ext:flex ext:h-full ext:items-start ext:justify-center ext:overflow-auto ext:p-8 ext:pt-24"
   >
     <div
-      class="ext:w-full ext:max-w-xl ext:overflow-hidden ext:rounded-xl ext:border ext:border-role-outline-variant"
+      class="ext:w-full ext:max-w-xl ext:overflow-hidden ext:rounded-xl ext:border ext:border-role-outline-variant ext:bg-role-surface"
     >
       <h1 class="ext:m-0" data-testid="music-title">
         <img :src="bannerUrl" alt="OpenCloud Music" class="ext:block ext:w-full" />
