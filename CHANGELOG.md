@@ -8,6 +8,7 @@
 
 ### 📈 Enhancement
 
+- feat: update the radio stations live [[#149](https://github.com/dschmidt/opencloud-music/pull/149)]
 - feat(web): play a removed track to its end [[#147](https://github.com/dschmidt/opencloud-music/pull/147)]
 - feat(web): show the song a station plays [[#146](https://github.com/dschmidt/opencloud-music/pull/146)]
 - feat: set covers for radio stations [[#145](https://github.com/dschmidt/opencloud-music/pull/145)]
