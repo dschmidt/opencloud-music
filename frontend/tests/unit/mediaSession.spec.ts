@@ -63,6 +63,7 @@ describe('media session', () => {
   })
 
   it('tells about a track whose cover cannot be loaded', async () => {
+    await stop()
     await clear()
     getCoverUrl.mockResolvedValueOnce(undefined)
     await append([aceOfSpades])
@@ -72,6 +73,7 @@ describe('media session', () => {
   })
 
   it('tells nothing once the playlist is empty', async () => {
+    await stop()
     await clear()
     await flushPromises()
     expect(session.metadata).toBeNull()
