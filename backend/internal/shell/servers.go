@@ -2,8 +2,10 @@ package shell
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"net/url"
@@ -34,29 +36,37 @@ type Detected struct {
 // servers asks music servers on behalf of the player, a page may not read a foreign OpenCloud,
 // and serves the Subsonic API for every OpenCloud it found.
 type servers struct {
+	insecure bool
 	http     *http.Client
 	logger   log.Logger
 	mu       sync.Mutex
 	adapters map[string]http.Handler
 }
 
-func newServers() *servers {
+func newServers(insecure bool) *servers {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DialContext = dialLocalhost
+	if insecure {
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // opt-in for dev
+	}
 	return &servers{
+		insecure: insecure,
 		http:     &http.Client{Timeout: 10 * time.Second, Transport: transport},
 		logger:   log.NopLogger(),
 		adapters: map[string]http.Handler{},
 	}
 }
 
-// dialLocalhost reaches a name under localhost on the loopback interface, as browsers do: the
-// player could reach it otherwise, but the shell could not tell what runs there.
+// dialLocalhost reaches a name under localhost that resolves nowhere on the loopback interface,
+// as browsers do: the player could reach it otherwise, but the shell could not tell what runs there.
 func dialLocalhost(ctx context.Context, network, address string) (net.Conn, error) {
-	if host, port, err := net.SplitHostPort(address); err == nil && strings.HasSuffix(host, ".localhost") {
-		address = net.JoinHostPort("127.0.0.1", port)
+	dialer := &net.Dialer{Timeout: 10 * time.Second}
+	conn, err := dialer.DialContext(ctx, network, address)
+	var dnsError *net.DNSError
+	if host, port, splitErr := net.SplitHostPort(address); errors.As(err, &dnsError) && splitErr == nil && strings.HasSuffix(host, ".localhost") {
+		return dialer.DialContext(ctx, network, net.JoinHostPort("127.0.0.1", port))
 	}
-	return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, network, address)
+	return conn, err
 }
 
 func (s *servers) detect(w http.ResponseWriter, r *http.Request) {
@@ -99,7 +109,7 @@ func (s *servers) openCloud(ctx context.Context, base string) (Detected, bool) {
 	id := base64.RawURLEncoding.EncodeToString([]byte(base))
 	s.mu.Lock()
 	if s.adapters[id] == nil {
-		s.adapters[id] = http.StripPrefix(adapterPath+id, server.NewHandler(opencloud.New(base, false, s.logger), s.logger, server.Options{}))
+		s.adapters[id] = http.StripPrefix(adapterPath+id, server.NewHandler(opencloud.New(base, s.insecure, s.logger), s.logger, server.Options{}))
 	}
 	s.mu.Unlock()
 	return Detected{Protocol: "opencloud", Name: status.Product, Version: status.ProductVersion, API: adapterPath + id, AppToken: true}, true

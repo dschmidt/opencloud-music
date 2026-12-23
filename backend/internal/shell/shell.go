@@ -38,6 +38,8 @@ type Options struct {
 	ServerURL string
 	// URL is where the shell is reached, when a proxy sits in front of it.
 	URL string
+	// Insecure skips the verification of the certificates of music servers, for self-signed ones in dev.
+	Insecure bool
 }
 
 const (
@@ -69,7 +71,7 @@ func Handler(origin string, options Options) (http.Handler, error) {
 		return nil, err
 	}
 	s := &shell{origin: origin, entry: entry, options: options}
-	servers := newServers()
+	servers := newServers(options.Insecure)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/standalone/detect", servers.detect)
 	mux.HandleFunc(adapterPath+"{server}/{path...}", servers.adapter)

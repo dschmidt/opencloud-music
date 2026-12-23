@@ -12,6 +12,7 @@ services:
       opencloud-net:
         aliases:
           - ${OC_DOMAIN}
+          - ${NAVIDROME_DOMAIN:-navidrome.localhost}
     ports:
       - "${TRAEFIK_PORT_HTTPS}:${TRAEFIK_PORT_HTTPS}"
     volumes:

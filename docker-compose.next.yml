@@ -19,6 +19,7 @@ services:
       - --music=/web/apps/music
       - --url=https://${MUSIC_SHELL_DOMAIN:-music-shell.localhost}:${TRAEFIK_PORT_HTTPS:-9500}
       - --server-url=https://${NAVIDROME_DOMAIN:-navidrome.localhost}:${TRAEFIK_PORT_HTTPS:-9500}
+      - --insecure
     healthcheck:
       disable: true
     volumes:
