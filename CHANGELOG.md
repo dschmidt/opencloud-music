@@ -8,6 +8,7 @@
 
 ### 📈 Enhancement
 
+- feat(web): show spinners while the browser loads [[#159](https://github.com/dschmidt/opencloud-music/pull/159)]
 - feat(web): collapse the browser to its tabs [[#158](https://github.com/dschmidt/opencloud-music/pull/158)]
 - feat: update the radio stations live [[#149](https://github.com/dschmidt/opencloud-music/pull/149)]
 - feat(web): play a removed track to its end [[#147](https://github.com/dschmidt/opencloud-music/pull/147)]
