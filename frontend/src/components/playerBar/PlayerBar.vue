@@ -12,7 +12,6 @@
       <now-playing>
         <template v-if="currentTrack" #cover>
           <oc-button
-            v-oc-tooltip="detailsLabel"
             appearance="raw"
             no-hover
             class="music-player-details ext:shrink-0 ext:rounded-md"
