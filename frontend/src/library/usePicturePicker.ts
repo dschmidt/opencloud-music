@@ -9,7 +9,7 @@ import {
 } from '@opencloud-eu/web-pkg'
 import type { Resource } from '@opencloud-eu/web-client'
 
-const pictureTypes = [
+export const pictureTypes = [
   'image/jpeg',
   'image/png',
   'image/gif',

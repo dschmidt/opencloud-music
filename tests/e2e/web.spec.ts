@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./opencloud";
 import { subsonic } from "./subsonic";
@@ -339,7 +340,7 @@ test("a radio station gets added, plays, changes and goes", async ({ page }) => 
   await page.getByRole("menuitem", { name: "Edit" }).click();
   const editor = page.getByRole("dialog", { name: "Edit station" });
   await editor.getByLabel("Name").fill("Web Radio 2");
-  await editor.getByRole("button", { name: "Choose a picture" }).click();
+  await editor.getByRole("button", { name: "Choose from OpenCloud" }).click();
   const picker = page.frameLocator(".file-picker-modal iframe");
   await picker.getByText("station-cover").click();
   await expect(editor.locator("img")).toBeVisible();
@@ -350,6 +351,20 @@ test("a radio station gets added, plays, changes and goes", async ({ page }) => 
   await expect(page.getByTestId("music-player-title")).toHaveText(
     "Web Radio 2",
   );
+
+  const picked = await browser.locator("img").getAttribute("src");
+  await browser.getByText("Web Radio 2").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await editor
+    .getByTestId("music-station-cover-file")
+    .setInputFiles(
+      fileURLToPath(new URL("./fixtures/station-cover.png", import.meta.url)),
+    );
+  await expect(editor.locator("img")).toBeVisible();
+  await editor.getByRole("button", { name: "Save" }).click();
+  await expect(editor).toBeHidden();
+  await expect(browser.locator("img")).toBeVisible();
+  await expect(browser.locator("img")).not.toHaveAttribute("src", picked!);
 
   await browser.getByText("Web Radio 2").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Delete" }).click();

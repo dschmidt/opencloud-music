@@ -13,6 +13,8 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
   useMessages: () => ({ showErrorMessage }),
   createVirtualCursorElement: ({ clientX, clientY }: MouseEvent) => ({ clientX, clientY }),
   useModals: () => ({ dispatchModal: vi.fn() }),
+  useClientService: () => ({}),
+  useSpacesStore: () => ({}),
   ContextActionMenu
 }))
 

@@ -32,6 +32,7 @@ import { useMessages, useModals, type Action, type MenuSection } from '@openclou
 import type { Station } from '../../library/types'
 import { toStationTrack } from '../../library/subsonic'
 import { useLibrary } from '../../library/useLibrary'
+import { usePictureUpload } from '../../library/usePictureUpload'
 import { usePlayer } from '../../player/usePlayer'
 import BrowserTree from './BrowserTree.vue'
 import StationForm from './StationForm.vue'
@@ -42,6 +43,7 @@ const { dispatchModal } = useModals()
 const { showErrorMessage } = useMessages()
 const { currentTrack, tuneIn, updateStation } = usePlayer()
 const library = useLibrary()
+const uploadPicture = usePictureUpload()
 const loadError = ref<string>()
 
 async function load() {
@@ -91,10 +93,11 @@ async function change(title: string, request: () => Promise<void>) {
 }
 
 function editStation(station?: Station) {
-  const save = async (edited: Omit<Station, 'id'>) => {
-    await change($gettext('The station could not be saved'), () =>
-      library.saveStation({ id: station?.id, ...edited })
-    )
+  const save = async (edited: Omit<Station, 'id'>, picture?: File) => {
+    await change($gettext('The station could not be saved'), async () => {
+      const coverArt = picture ? await uploadPicture(picture) : edited.coverArt
+      await library.saveStation({ id: station?.id, ...edited, coverArt })
+    })
     const saved = unref(stations)?.find(({ id }) => id === station?.id)
     if (saved) {
       updateStation(toStationTrack(saved))

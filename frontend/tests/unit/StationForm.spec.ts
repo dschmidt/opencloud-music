@@ -9,8 +9,12 @@ let service = createFakeService()
 let library: Library = createLibrary(service.http)
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
 const pickPicture = vi.fn<(onPick: (coverArt: string) => void) => void>()
-vi.mock('../../src/library/usePicturePicker', () => ({ usePicturePicker: () => pickPicture }))
+vi.mock('../../src/library/usePicturePicker', () => ({
+  pictureTypes: ['image/png'],
+  usePicturePicker: () => pickPicture
+}))
 URL.createObjectURL = () => 'blob:cover'
+URL.revokeObjectURL = () => {}
 
 import StationForm from '../../src/components/browser/StationForm.vue'
 
@@ -24,7 +28,7 @@ const OcTextInput = {
 }
 
 const mountForm = (props: { station?: Station } = { station: bob.station }) => {
-  const save = vi.fn((_: Omit<Station, 'id'>) => Promise.resolve())
+  const save = vi.fn((_: Omit<Station, 'id'>, _picture?: File) => Promise.resolve())
   const wrapper = mount(StationForm, {
     props: { modal: {} as Modal, ...props, save },
     global: {
@@ -50,12 +54,15 @@ describe('StationForm', () => {
     await stream.setValue(' https://wacken.test/live ')
     expect(isDisabled()).toBe(false)
     await wrapper.vm.onConfirm()
-    expect(save).toHaveBeenCalledWith({
-      name: 'Wacken',
-      streamUrl: 'https://wacken.test/live',
-      homePageUrl: undefined,
-      coverArt: undefined
-    })
+    expect(save).toHaveBeenCalledWith(
+      {
+        name: 'Wacken',
+        streamUrl: 'https://wacken.test/live',
+        homePageUrl: undefined,
+        coverArt: undefined
+      },
+      undefined
+    )
   })
 
   it('starts with the station to edit and tells about an address without https', () => {
@@ -90,6 +97,32 @@ describe('StationForm', () => {
 
     await wrapper.find('[data-testid="music-station-cover-remove"]').trigger('click')
     expect(getCover()).toBe('')
+  })
+
+  it('uploads a picture only when the station gets saved', async () => {
+    const { wrapper, save } = mountForm()
+    await flushPromises()
+    const input = wrapper.find<HTMLInputElement>('[data-testid="music-station-cover-file"]')
+    const pick = async (file: File) => {
+      Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+      await input.trigger('change')
+    }
+    await pick(new File(['x'], 'notes.txt', { type: 'text/plain' }))
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    await wrapper.vm.onConfirm()
+    expect(save.mock.lastCall?.[1]).toBeUndefined()
+
+    const logo = new File(['x'], 'logo.png', { type: 'image/png' })
+    await pick(logo)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('img').attributes('src')).toBe('blob:cover')
+    await wrapper.vm.onConfirm()
+    expect(save.mock.lastCall?.[1]).toBe(logo)
+
+    await wrapper.find('[data-testid="music-station-cover-remove"]').trigger('click')
+    expect(wrapper.find('img').exists()).toBe(false)
+    await wrapper.vm.onConfirm()
+    expect(save.mock.lastCall?.[1]).toBeUndefined()
   })
 
   it('offers no cover on a server that does not take one', async () => {

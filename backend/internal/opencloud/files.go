@@ -30,18 +30,24 @@ func davPath(id string, names ...string) string {
 	return path
 }
 
-// ReadFile returns the content of a file and its ETag. Names lead to one
-// below the folder with the ID. It waits for a file that OpenCloud still processes.
-func (c *Client) ReadFile(ctx context.Context, id string, names ...string) (content []byte, etag string, err error) {
-	resp, err := c.do(ctx, http.MethodGet, davPath(id, names...), http.Header{}, nil)
+// read waits for a file that OpenCloud still processes.
+func (c *Client) read(ctx context.Context, path string, header http.Header) (*http.Response, error) {
+	resp, err := c.do(ctx, http.MethodGet, path, header, nil)
 	for start := time.Now(); errors.Is(err, ErrProcessing) && time.Since(start) < processingTimeout; {
 		select {
 		case <-ctx.Done():
-			return nil, "", ctx.Err()
+			return nil, ctx.Err()
 		case <-time.After(processingRetry):
 		}
-		resp, err = c.do(ctx, http.MethodGet, davPath(id, names...), http.Header{}, nil)
+		resp, err = c.do(ctx, http.MethodGet, path, header, nil)
 	}
+	return resp, err
+}
+
+// ReadFile returns the content of a file and its ETag. Names lead to one
+// below the folder with the ID.
+func (c *Client) ReadFile(ctx context.Context, id string, names ...string) (content []byte, etag string, err error) {
+	resp, err := c.read(ctx, davPath(id, names...), http.Header{})
 	if err != nil {
 		return nil, "", err
 	}
