@@ -21,7 +21,7 @@ import type { OcDrop } from '@opencloud-eu/design-system/components'
 defineProps<{ menuId: string; title: string }>()
 
 // An open drop closes on a right click elsewhere and cannot open there at the same time, so the
-// other one does.
+// other one does. TODO: use a single one with `move` where Web has it, see #118.
 const drops = useTemplateRef<InstanceType<typeof OcDrop>[]>('drops')
 let next = 0
 function show(event: MouseEvent) {

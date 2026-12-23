@@ -61,10 +61,10 @@ The packages the frontend builds against are patched (see Frontend dev workflow)
 
 - `OcTree`: the one of Web if it can select several nodes, else the copy in `compat/tree/`, which loads only then. The copy comes from `music/web-player-base` of opencloud-eu/web, with the `ext:` prefix on its classes and without the drop targets. Fix a bug in Web first and copy it over.
 - `ProgressBar`: the extension point of Web, or a plain `oc-progress` where there is none.
-- `PointerMenu`: the menu of a right click. An older Web closes an open `oc-drop` on a second right click instead of moving it ([opencloud-eu/web#4895](https://github.com/opencloud-eu/web/pull/4895)), so there are two of them that open in turns. That works on every Web and needs no check.
+- `PointerMenu`: the menu of a right click. An older Web closes an open `oc-drop` on a second right click instead of moving it ([opencloud-eu/web#4895](https://github.com/opencloud-eu/web/pull/4895)), so there are two of them that open in turns. This is a detour: once a release of Web can move an open drop, use that there.
 - `findNavScroller` and `navigation.css`: an older Web scrolls the whole navigation, which is 230 px wide. It gets the width here.
 
-Once OpenCloud 9.3 is no longer supported, delete the folder and use the components of Web.
+These are workarounds, [#118](https://github.com/dschmidt/opencloud-music/issues/118) lists when each of them goes. Once OpenCloud 9.3 is no longer supported, delete the folder and use the components of Web.
 
 ## opencloud-compose module
 
