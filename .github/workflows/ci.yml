@@ -401,8 +401,6 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$SYSTEM_IMAGE" >/dev/null
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name music --package "$SYSTEM_IMAGE" --device pixel_7
-          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list avd
-          find "$HOME" "$ANDROID_AVD_HOME" -name 'music.ini' 2>/dev/null
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
