@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { unref } from 'vue'
+import type { Track } from '../../src/library/types'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { bob, getAlbumTracks, wacken } from './fixtures/library'
@@ -49,6 +50,7 @@ const {
 
 const pass = (seconds: number) => vi.advanceTimersByTime(seconds * 1000)
 const getTitles = () => unref(playlist).map(({ track }) => track.title)
+const getIds = () => unref(playlist).map(({ id }) => id)
 
 describe('usePlayer', () => {
   beforeEach(async () => {
@@ -60,6 +62,7 @@ describe('usePlayer', () => {
   })
 
   afterEach(async () => {
+    await stop()
     await clear()
     vi.useRealTimers()
   })
@@ -168,6 +171,7 @@ describe('usePlayer', () => {
   })
 
   it('repeats a single track again and again', async () => {
+    await stop()
     await clear()
     await append([first])
     repeatMode.value = 'playlist'
@@ -228,8 +232,6 @@ describe('usePlayer', () => {
   })
 
   describe('order', () => {
-    const getIds = () => unref(playlist).map(({ id }) => id)
-
     it('puts tracks in front of an entry', async () => {
       await insert([rapidFire], getIds()[1])
       expect(getTitles()).toEqual([first.title, rapidFire.title, second.title, third.title])
@@ -308,20 +310,107 @@ describe('usePlayer', () => {
       await append([rapidFire])
       expect(unref(sorting)).toBeUndefined()
     })
+  })
 
-    it('goes on after the removed entries when the current one is among them', async () => {
-      const [overkill, stayClean] = getIds()
-      await remove([overkill, stayClean])
-      expect(getTitles()).toEqual([third.title])
-      expect(unref(currentTrack)?.title).toBe(third.title)
+  describe('removing what plays', () => {
+    const expectPlaying = ({ title }: Track) => {
+      expect(unref(currentTrack)?.title).toBe(title)
       expect(unref(isPlaying)).toBe(true)
+    }
+
+    it('plays it to its end and goes on with the first one left after it', async () => {
+      pass(10)
+      const [overkill, stayClean] = getIds()
+      await remove([overkill])
+      expect(getTitles()).toEqual([second.title, third.title])
+      expectPlaying(first)
+      expect(unref(position)).toBeCloseTo(10, 0)
+
+      await remove([stayClean])
+      pass(first.duration - 10 + 1)
+      expectPlaying(third)
     })
 
-    it('goes back to the entry before the removed ones when nothing follows them', async () => {
-      await next()
-      const [, stayClean, payYourPrice] = getIds()
-      await remove([stayClean, payYourPrice])
+    it('goes on with what gets added in its place', async () => {
+      const [overkill, stayClean] = getIds()
+      await playEntry(unref(playlist)[1])
+      await remove([stayClean])
+      await enqueue([rapidFire])
+      expect(getTitles()).toEqual([first.title, rapidFire.title, third.title])
+      await remove([overkill])
+      pass(second.duration + 1)
+      expectPlaying(rapidFire)
+      pass(rapidFire.duration)
+      expectPlaying(third)
+    })
+
+    it('ends when nothing follows, unless the playlist repeats', async () => {
+      await playEntry(unref(playlist)[2])
+      await remove([getIds()[2]])
+      pass(third.duration + 1)
+      expect(unref(currentTrack)).toBeUndefined()
+
+      await playEntry(unref(playlist)[1])
+      repeatMode.value = 'playlist'
+      await remove([getIds()[1]])
+      pass(second.duration + 1)
+      expectPlaying(first)
+    })
+
+    it('repeats it no more', async () => {
+      repeatMode.value = 'track'
+      await remove([getIds()[0]])
+      pass(first.duration + 1)
+      expectPlaying(second)
+    })
+
+    it('still stops after it', async () => {
+      const [overkill] = getIds()
+      toggleStopAfter(overkill)
+      await remove([overkill])
+      pass(first.duration + 1)
+      expect(unref(currentTrack)).toBeUndefined()
+      expect(unref(stopAfterId)).toBeUndefined()
+    })
+
+    it('steps to the first entry when nothing plays', async () => {
+      await stop()
+      await previous()
       expect(unref(currentTrack)?.title).toBe(first.title)
+    })
+
+    it('steps to the entries around its place', async () => {
+      await next()
+      await remove([getIds()[1]])
+      await previous()
+      expectPlaying(first)
+
+      await next()
+      expectPlaying(third)
+    })
+
+    it('keeps it during a pause, but not at its start', async () => {
+      pass(10)
+      await togglePlay()
+      await remove([getIds()[0]])
+      expect(unref(currentTrack)?.title).toBe(first.title)
+      await togglePlay()
+      expectPlaying(first)
+
+      await next()
+      await togglePlay()
+      await seek(0)
+      await remove([getIds()[0]])
+      expect(unref(currentTrack)).toBeUndefined()
+    })
+
+    it('plays it to its end when the playlist gets cleared, then what was added since', async () => {
+      await clear()
+      expectPlaying(first)
+      await append([rapidFire])
+      expectPlaying(first)
+      pass(first.duration + 1)
+      expectPlaying(rapidFire)
     })
   })
 
@@ -400,6 +489,7 @@ describe('usePlayer', () => {
     })
 
     it('plays the first of them at once when nothing plays', async () => {
+      await stop()
       await clear()
       await enqueue([rapidFire, metalGods])
       expect(unref(currentTrack)?.title).toBe(rapidFire.title)
@@ -408,8 +498,6 @@ describe('usePlayer', () => {
   })
 
   describe('stop after a track', () => {
-    const getIds = () => unref(playlist).map(({ id }) => id)
-
     it('stops when the track ends: nothing is current then', () => {
       toggleStopAfter(getIds()[0])
       pass(first.duration + 1)
@@ -493,8 +581,6 @@ describe('usePlayer', () => {
   })
 
   describe('stop after the queue', () => {
-    const getIds = () => unref(playlist).map(({ id }) => id)
-
     it('stops after the last one that waits', () => {
       const [, stayClean, payYourPrice] = getIds()
       toggleQueued([payYourPrice])
@@ -544,8 +630,6 @@ describe('usePlayer', () => {
   })
 
   describe('queue', () => {
-    const getIds = () => unref(playlist).map(({ id }) => id)
-
     beforeEach(async () => {
       await append([rapidFire])
     })
@@ -617,6 +701,7 @@ describe('usePlayer', () => {
       await remove([stayClean])
       expect(unref(queue)).toEqual([payYourPrice])
 
+      await stop()
       await clear()
       expect(unref(queue)).toEqual([])
     })
@@ -681,7 +766,13 @@ describe('usePlayer', () => {
 
     it('goes on in its order when the current track gets removed', async () => {
       await remove([unref(playlist)[0].id])
-      expect(playToTheEnd()).toEqual([third.title, rapidFire.title, metalGods.title, second.title])
+      expect(playToTheEnd()).toEqual([
+        first.title,
+        third.title,
+        rapidFire.title,
+        metalGods.title,
+        second.title
+      ])
     })
 
     it('starts over with its order when it repeats the playlist', () => {

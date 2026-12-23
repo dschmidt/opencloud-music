@@ -65,6 +65,7 @@ describe('search provider', () => {
   beforeEach(async () => {
     service = createFakeService()
     library = createLibrary(service.http)
+    await usePlayer().stop()
     await usePlayer().clear()
     collectionFilter.value = ''
     vi.clearAllMocks()

@@ -64,6 +64,28 @@ test("a click beside the entries clears the selection", async ({ page }) => {
   await expect(details).toContainText("Current track details");
 });
 
+test("a track that leaves the playlist plays to its end", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  await page
+    .getByTestId("music-collection-browser")
+    .getByText("Test Artist", { exact: true })
+    .dblclick();
+  const rows = page.getByTestId("music-playlist").locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  const second = await rows.nth(1).getByRole("cell").nth(1).innerText();
+  const time = page.getByTestId("music-player-time");
+  await expect(time).toHaveText(/^0:0[2-9]/, { timeout: 15_000 });
+
+  await rows.first().getByRole("cell").nth(1).click();
+  await page.keyboard.press("Delete");
+  await expect(rows).toHaveCount(2);
+  const title = page.getByTestId("music-player-title");
+  await expect(title).toHaveText("First Tone");
+  await expect(time).toHaveText(/^0:(0[5-9]|1)/, { timeout: 15_000 });
+  await expect(title).toHaveText(second, { timeout: 25_000 });
+});
+
 test("a second right click opens the menu at another row", async ({
   page,
 }) => {

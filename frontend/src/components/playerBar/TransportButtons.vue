@@ -63,7 +63,7 @@ const { stopMenu = true } = defineProps<{
 }>()
 
 const {
-  currentEntry,
+  playingEntry,
   currentTrack,
   isStation,
   isPlaying,
@@ -90,7 +90,7 @@ const toggleHint = computed(() => {
 })
 
 const menuSections = computed<MenuSection[]>(() => {
-  const current = unref(currentEntry)
+  const current = unref(playingEntry)
   const stopsAfterTrack = !!current && current.id === unref(stopAfterId) && !unref(stopsAfterQueue)
   const items: Action[] = [
     {

@@ -64,8 +64,11 @@ export function connectEngine(create: () => PlaybackEngine) {
     }
   })
   engine.onEnded(({ id }) => {
+    const isLast = id === unref(currentId) && id === unref(removedCurrent)?.entry.id
     if (id === unref(stopAfterId)) {
       stopAfterId.value = undefined
+      engine.load(undefined)
+    } else if (isLast) {
       engine.load(undefined)
     }
   })
@@ -94,9 +97,16 @@ const currentId = computed(() => unref(engineState).itemId)
 const currentEntry = computed(() => unref(playlist).find(({ id }) => id === unref(currentId)))
 /** the station tuned in last. it plays by itself, outside of the playlist. */
 const tunedIn = ref<PlaylistEntry>()
+/** the current entry once it left the playlist, and the ids it had in front of it: it plays to its end */
+const removedCurrent = shallowRef<{ entry: PlaylistEntry; precedingIds: number[] }>()
+/** the entry that plays, whether it is still in the playlist or not */
+const playingEntry = computed(() => {
+  const removed = unref(removedCurrent)?.entry
+  return unref(currentEntry) ?? (removed?.id === unref(currentId) ? removed : undefined)
+})
 const currentTrack = computed<Track | undefined>(() => {
   const station = unref(tunedIn)
-  return station && station.id === unref(currentId) ? station.track : unref(currentEntry)?.track
+  return station && station.id === unref(currentId) ? station.track : unref(playingEntry)?.track
 })
 const isStation = computed(() => !!unref(currentTrack)?.station)
 const isPlaying = computed(() => unref(engineState).isPlaying)
@@ -150,17 +160,35 @@ const stopsAfterCurrent = computed(
   () => unref(currentId) !== undefined && unref(currentId) === unref(stopAfterId)
 )
 
-const nextEntry = computed(() => {
-  const entries = unref(playOrder)
-  const index = entries.findIndex(({ id }) => id === unref(currentId))
-  if (index === -1 || unref(stopsAfterCurrent)) {
+const getIds = (entries: PlaylistEntry[]) => entries.map(({ id }) => id)
+
+/** the id that takes the place of a removed current entry among others: the last one in front of it */
+const getRemainingId = (ids: number[]) =>
+  unref(removedCurrent)?.precedingIds.findLast((id) => ids.includes(id))
+
+/** where the list goes on after an entry that plays, `undefined` when that is not from the list */
+function getNextIndex(ids: number[], id = unref(currentId)) {
+  if (id !== undefined && ids.includes(id)) {
+    return ids.indexOf(id) + 1
+  }
+  if (id === undefined || unref(removedCurrent)?.entry.id !== id) {
     return undefined
   }
-  if (unref(repeatMode) === 'track') {
-    return entries[index]
+  const remainingId = getRemainingId(ids)
+  return remainingId === undefined ? 0 : ids.indexOf(remainingId) + 1
+}
+
+const nextEntry = computed(() => {
+  const entries = unref(playOrder)
+  const index = getNextIndex(getIds(entries))
+  if (index === undefined || unref(stopsAfterCurrent)) {
+    return undefined
+  }
+  if (unref(repeatMode) === 'track' && unref(currentEntry)) {
+    return unref(currentEntry)
   }
   const first = unref(repeatMode) === 'playlist' ? entries[0] : undefined
-  return unref(queuedEntry) ?? entries[index + 1] ?? first
+  return unref(queuedEntry) ?? entries[index] ?? first
 })
 
 watch(
@@ -192,8 +220,9 @@ function toggleShuffle() {
     shuffleOrder.value = []
     return
   }
-  const ids = unref(playlist).map(({ id }) => id)
-  const isCurrent = (id: number) => id === unref(currentId)
+  const ids = getIds(unref(playlist))
+  const currentOne = unref(currentEntry)?.id ?? getRemainingId(ids)
+  const isCurrent = (id: number) => id === currentOne
   shuffleOrder.value = [...ids.filter(isCurrent), ...shuffle(ids.filter((id) => !isCurrent(id)))]
 }
 
@@ -212,7 +241,7 @@ watch(
       shuffleOrder.value = kept
       return
     }
-    const waitingFrom = kept.indexOf(unref(currentId) as number) + 1
+    const waitingFrom = getNextIndex(kept) ?? 0
     shuffleOrder.value = [
       ...kept.slice(0, waitingFrom),
       ...shuffle([...kept.slice(waitingFrom), ...added])
@@ -226,13 +255,12 @@ watch(
   currentId,
   (id, previousId) => {
     const order = unref(shuffleOrder)
-    const from = order.indexOf(previousId as number)
-    const isPreviousGone = previousId !== undefined && from === -1
-    if (id === undefined || isPreviousGone || order.indexOf(id) <= from + 1) {
+    const turn = previousId === undefined ? 0 : getNextIndex(order, previousId)
+    if (id === undefined || turn === undefined || order.indexOf(id) <= turn) {
       return
     }
     const others = order.filter((other) => other !== id)
-    shuffleOrder.value = [...others.slice(0, from + 1), id, ...others.slice(from + 1)]
+    shuffleOrder.value = [...others.slice(0, turn), id, ...others.slice(turn)]
   },
   { flush: 'sync' }
 )
@@ -258,6 +286,14 @@ watch(
     if (id === undefined) {
       stopsAfterQueue.value = false
     }
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  currentId,
+  () => {
+    removedCurrent.value = undefined
   },
   { flush: 'sync' }
 )
@@ -319,8 +355,8 @@ function updateStation(track: Track) {
 async function playNow(tracks: Track[]) {
   const entries = unref(playlist)
   const wasIdle = !unref(currentTrack)
-  const index = entries.findIndex(({ id }) => id === unref(currentId))
-  const added = await insert(tracks, index === -1 ? undefined : entries[index + 1]?.id)
+  const index = getNextIndex(getIds(entries)) ?? entries.length
+  const added = await insert(tracks, entries[index]?.id)
   if (!wasIdle && added.length) {
     await playEntry(added[0])
   }
@@ -331,17 +367,16 @@ async function replace(tracks: Track[]) {
   if (!tracks.length) {
     return
   }
-  await clear()
   await stop()
+  await clear()
   await insert(tracks)
 }
 
 /** puts tracks behind what plays next so far, and at the end of the queue */
 async function enqueue(tracks: Track[]) {
   const entries = unref(playlist)
-  const lastId = unref(queue).at(-1) ?? unref(currentId)
-  const index = entries.findIndex(({ id }) => id === lastId)
-  const added = await insert(tracks, index === -1 ? undefined : entries[index + 1]?.id)
+  const index = getNextIndex(getIds(entries), unref(queue).at(-1)) ?? entries.length
+  const added = await insert(tracks, entries[index]?.id)
   const ids = added.map(({ id }) => id).filter((id) => id !== unref(currentId))
   queue.value = [...unref(queue), ...ids]
 }
@@ -422,31 +457,34 @@ function toggleStopAfterQueue() {
 /** ends playback: nothing is current then */
 const stop = () => engine.load(undefined)
 
+/**
+ * Takes entries out of the playlist. What plays goes on to its end, and the playlist after it. An
+ * entry that rests at its start is not worth to be kept.
+ */
 async function remove(ids: number[]) {
   const removed = new Set(ids)
-  const isKept = ({ id }: PlaylistEntry) => !removed.has(id)
-  const entries = unref(playOrder)
-  const index = entries.findIndex(({ id }) => id === unref(currentId))
-  playlist.value = unref(playlist).filter(isKept)
-  queue.value = unref(queue).filter((id) => !removed.has(id))
-  if (removed.has(unref(stopAfterId) as number)) {
+  const current = unref(currentEntry)
+  const isResting = !unref(isPlaying) && !unref(position)
+  if (current && removed.has(current.id) && isResting) {
+    await stop()
+  } else if (current && removed.has(current.id)) {
+    const order = getIds(unref(playOrder))
+    removedCurrent.value = {
+      entry: current,
+      precedingIds: order.slice(0, order.indexOf(current.id))
+    }
+  }
+  const stopsAt = unref(stopAfterId)
+  if (stopsAt !== undefined && removed.has(stopsAt) && !unref(stopsAfterCurrent)) {
     stopAfterId.value = undefined
   }
-  if (index !== -1 && removed.has(entries[index].id)) {
-    const next =
-      entries.slice(index + 1).find(isKept) ?? entries.slice(0, index).reverse().find(isKept)
-    await engine.load(next, { autoplay: unref(isPlaying) })
-  }
+  queue.value = unref(queue).filter((id) => !removed.has(id))
+  playlist.value = unref(playlist).filter(({ id }) => !removed.has(id))
 }
 
 async function clear() {
-  playlist.value = []
-  queue.value = []
-  stopAfterId.value = undefined
+  await remove(getIds(unref(playlist)))
   sorting.value = undefined
-  if (!unref(isStation)) {
-    await stop()
-  }
 }
 
 function cycleRepeat() {
@@ -487,8 +525,11 @@ async function step(offset: number) {
   if (!entries.length || unref(isStation)) {
     return
   }
-  const index = entries.findIndex(({ id }) => id === unref(currentId))
-  const target = index === -1 ? 0 : (index + offset + entries.length) % entries.length
+  const nextIndex = getNextIndex(getIds(entries)) ?? 0
+  // a removed entry is none to step over on the way back
+  const previousIndex = nextIndex - (unref(currentEntry) ? 2 : 1)
+  const index = offset > 0 || !unref(playingEntry) ? nextIndex : previousIndex
+  const target = (index + entries.length) % entries.length
   const entry = (offset > 0 && unref(queuedEntry)) || entries[target]
   await engine.load(entry, { autoplay: unref(isPlaying) })
 }
@@ -502,6 +543,7 @@ export function usePlayer() {
     stopsAfterQueue,
     sorting,
     currentEntry,
+    playingEntry,
     currentTrack,
     isStation,
     isPlaying,

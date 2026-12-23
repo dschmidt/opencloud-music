@@ -145,6 +145,7 @@ describe('MiniPlayer', () => {
     const opened = createFakeWindow()
     playerWindow.value = opened
 
+    await usePlayer().stop()
     await usePlayer().clear()
     await nextTick()
     expect(opened.close).toHaveBeenCalled()
