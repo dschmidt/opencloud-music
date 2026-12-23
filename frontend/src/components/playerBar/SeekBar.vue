@@ -24,7 +24,7 @@
         :component-props="{
           progress: shownProgress,
           active: !!currentTrack,
-          updateInterval: isPlaying && scrubPosition === null ? CLOCK_MS : undefined
+          updateInterval
         }"
       />
     </div>
@@ -47,6 +47,13 @@ const shownProgress = computed(() => {
   const track = unref(currentTrack)
   const scrubbed = unref(scrubPosition)
   return track && scrubbed !== null ? (scrubbed / track.duration) * 100 : unref(progress)
+})
+// without an interval the bar takes its time to a new value, and would move on after a pause
+const updateInterval = computed(() => {
+  if (unref(scrubPosition) !== null) {
+    return undefined
+  }
+  return unref(isPlaying) ? CLOCK_MS : 0
 })
 const time = computed(() => {
   const track = unref(currentTrack)
