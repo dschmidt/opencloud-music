@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/dschmidt/opencloud-music/internal/jspf"
 	"github.com/dschmidt/opencloud-music/internal/opencloud"
@@ -52,26 +53,26 @@ func (s *Server) stations(ctx context.Context, space string) (list *jspf.Playlis
 
 // changeStations applies a change to the radio stations. If the file changed in
 // the meantime, it starts over with the new content.
-func (s *Server) changeStations(ctx context.Context, change func(stations []jspf.Track) ([]jspf.Track, error)) error {
+func (s *Server) changeStations(ctx context.Context, change func(space opencloud.Space, stations []jspf.Track) ([]jspf.Track, error)) error {
 	space, err := s.personalSpace(ctx)
 	if err != nil {
 		return err
 	}
 	for attempt := 1; ; attempt++ {
-		list, etag, err := s.stations(ctx, space)
+		list, etag, err := s.stations(ctx, space.ID)
 		if err != nil {
 			return err
 		}
-		if list.Tracks, err = change(list.Tracks); err != nil {
+		if list.Tracks, err = change(space, list.Tracks); err != nil {
 			return err
 		}
 		if len(list.Tracks) > jspf.MaxTracks {
 			return jspf.ErrTooLong
 		}
 		if etag == "" {
-			err = s.createStations(ctx, space, list.Bytes())
+			err = s.createStations(ctx, space.ID, list.Bytes())
 		} else {
-			err = s.opencloud.ReplaceFile(ctx, etag, list.Bytes(), space, append(radioFolder, radioFile)...)
+			err = s.opencloud.ReplaceFile(ctx, etag, list.Bytes(), space.ID, append(radioFolder, radioFile)...)
 		}
 		if !errors.Is(err, opencloud.ErrConflict) || attempt == writeAttempts {
 			return err
@@ -91,14 +92,41 @@ func (s *Server) createStations(ctx context.Context, space string, content []byt
 	return err
 }
 
-func (s *Server) personalSpace(ctx context.Context) (string, error) {
+func (s *Server) personalSpace(ctx context.Context) (opencloud.Space, error) {
 	spaces, err := s.opencloud.Spaces(ctx)
 	if err != nil {
-		return "", err
+		return opencloud.Space{}, err
 	}
 	i := slices.IndexFunc(spaces, func(space opencloud.Space) bool { return space.DriveType == "personal" })
 	if i < 0 {
-		return "", opencloud.ErrNotFound
+		return opencloud.Space{}, opencloud.ErrNotFound
 	}
-	return spaces[i].ID, nil
+	return spaces[i], nil
+}
+
+const davSpaces = "/dav/spaces/"
+
+func isFileID(id string) bool {
+	return strings.Contains(id, "!") && !strings.Contains(id, "/")
+}
+
+// fileLink returns the WebDAV link of a file. The space tells the public address
+// of OpenCloud.
+func fileLink(space opencloud.Space, id string) string {
+	address, _, _ := strings.Cut(space.Root.WebDavURL, davSpaces)
+	return address + davSpaces + url.PathEscape(id)
+}
+
+// linkedID returns the file ID in a WebDAV link, whatever the host is, so that it
+// survives a new address of OpenCloud.
+func linkedID(location string) string {
+	link, err := url.Parse(location)
+	if err != nil || link.Host == "" {
+		return ""
+	}
+	_, id, _ := strings.Cut(link.Path, davSpaces)
+	if !isFileID(id) {
+		return ""
+	}
+	return id
 }

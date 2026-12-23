@@ -23,6 +23,7 @@ export interface Station {
   name: string
   streamUrl: string
   homePageUrl?: string
+  coverArt?: string
 }
 
 export interface Track {

@@ -18,9 +18,13 @@ of your players show the same one. It is in your personal space, in the file
 
 ## Change or delete a station
 
-In the Music app, right-click the station. Feishin shows the buttons for this only to admins of OpenCloud. Without them, use
-the Music app or another player, for example Aonsoku. Changing a station in Feishin also removes
-its homepage.
+In the Music app, right-click the station. There you can also give it a cover:
+upload a picture, or choose one from your files. Uploaded pictures are next to
+your stations, in `/.apps/music/radio/covers`.
+
+Feishin shows the buttons for this only to admins of OpenCloud. Without them, use
+the Music app or another player, for example Aonsoku. Changing a station in
+Feishin also removes its homepage.
 
 ## A station doesn't play
 

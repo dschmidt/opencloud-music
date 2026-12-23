@@ -17,6 +17,8 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
 let service: ReturnType<typeof createFakeService>
 let library: Library
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
+const uploadPicture = vi.fn(async (_: File) => 's!logo')
+vi.mock('../../src/library/usePictureUpload', () => ({ usePictureUpload: () => uploadPicture }))
 vi.mock('../../src/components/browser/BrowserTree.vue', () => ({
   default: defineComponent({
     name: 'BrowserTree',
@@ -56,10 +58,13 @@ const mountBrowser = async () => {
 
 const getNames = (nodes: BrowserNode[]) => nodes.map(({ label }) => label)
 const getModal = () => dispatchModal.mock.lastCall?.[0]
-const save = (station: Omit<Station, 'id'>) =>
-  (getModal()?.customComponentAttrs?.().save as (station: Omit<Station, 'id'>) => Promise<void>)(
-    station
-  )
+const save = (station: Omit<Station, 'id'>, picture?: File) =>
+  (
+    getModal()?.customComponentAttrs?.().save as (
+      station: Omit<Station, 'id'>,
+      picture?: File
+    ) => Promise<void>
+  )(station, picture)
 
 describe('RadioBrowser', () => {
   beforeEach(async () => {
@@ -96,7 +101,10 @@ describe('RadioBrowser', () => {
     await wrapper.find('[data-testid="music-radio-add"]').trigger('click')
     expect(getModal()?.title).toBe('Add station')
 
-    await save({ name: 'Metal Only', streamUrl: 'https://metal.test' })
+    const logo = new File(['x'], 'logo.png', { type: 'image/png' })
+    await save({ name: 'Metal Only', streamUrl: 'https://metal.test' }, logo)
+    expect(uploadPicture).toHaveBeenCalledWith(logo)
+    expect(unref(stations)?.find(({ name }) => name === 'Metal Only')?.coverArt).toBe('s!logo')
     await flushPromises()
     expect(getNames(getNodes())).toEqual(['Metal Only', 'Radio BOB', 'Wacken Radio'])
   })

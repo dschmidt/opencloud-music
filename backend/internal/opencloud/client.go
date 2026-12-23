@@ -132,7 +132,10 @@ type Space struct {
 	ID        string
 	Name      string
 	DriveType string
-	Root      struct{ Deleted *struct{} }
+	Root      struct {
+		WebDavURL string
+		Deleted   *struct{}
+	}
 }
 
 // Spaces returns the personal space and the project spaces of the user, without
@@ -157,7 +160,7 @@ func (c *Client) ServeFile(w http.ResponseWriter, r *http.Request, id string, qu
 	}
 	header := http.Header{}
 	copyHeaders(header, r.Header, "Range", "If-Range", "If-Modified-Since", "If-None-Match")
-	resp, err := c.do(r.Context(), http.MethodGet, davPath(id)+"?"+query.Encode(), header, nil)
+	resp, err := c.read(r.Context(), davPath(id)+"?"+query.Encode(), header)
 	if err != nil {
 		return err
 	}

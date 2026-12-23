@@ -51,6 +51,23 @@ func TestBrowsersDoNotRenderFiles(t *testing.T) {
 	}
 }
 
+func TestCoverWaitsForOpenCloudToProcessTheFile(t *testing.T) {
+	refuse := 2
+	router := handlerFor(t, func(w http.ResponseWriter, _ *http.Request) {
+		if refuse > 0 {
+			refuse--
+			w.WriteHeader(http.StatusTooEarly)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+	})
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/rest/getCoverArt?u=alan&p=right&id=storage$space!cover", nil))
+	if got := rec.Header().Get("Content-Type"); got != "image/png" {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestServeFiles(t *testing.T) {
 	const song = "storage$space!song"
 	router := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {

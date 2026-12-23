@@ -52,6 +52,10 @@ export default async function setup(config: FullConfig) {
     const upload = await api.put(`${drive.root.webDavUrl}/Music/${name}`, { data: readFileSync(new URL(name, fixtures)) })
     expect(upload.ok(), `upload of ${name}`).toBe(true)
   }
+  const cover = await api.put(`${drive.root.webDavUrl}/station-cover.png`, {
+    data: readFileSync(new URL('station-cover.png', fixtures))
+  })
+  expect(cover.ok(), 'upload of the station cover').toBe(true)
   await expect
     .poll(
       async () => {
