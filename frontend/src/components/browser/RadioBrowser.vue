@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, markRaw, onMounted, ref, unref } from 'vue'
+import { computed, markRaw, onMounted, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useMessages, useModals, type Action, type MenuSection } from '@opencloud-eu/web-pkg'
 import type { Station } from '../../library/types'
@@ -36,24 +36,16 @@ import { usePictureUpload } from '../../library/usePictureUpload'
 import { usePlayer } from '../../player/usePlayer'
 import BrowserTree from './BrowserTree.vue'
 import StationForm from './StationForm.vue'
-import { stations, type BrowserNode } from './browserState'
+import type { BrowserNode } from './browserState'
+import { useStations } from './useStations'
 
 const { $gettext, $ngettext } = useGettext()
 const { dispatchModal } = useModals()
 const { showErrorMessage } = useMessages()
-const { currentTrack, tuneIn, updateStation } = usePlayer()
+const { currentTrack, tuneIn } = usePlayer()
 const library = useLibrary()
 const uploadPicture = usePictureUpload()
-const loadError = ref<string>()
-
-async function load() {
-  try {
-    stations.value = await library.getStations()
-    loadError.value = undefined
-  } catch (reason) {
-    loadError.value = reason instanceof Error ? reason.message : String(reason)
-  }
-}
+const { stations, loadError, load } = useStations()
 onMounted(load)
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
@@ -93,16 +85,11 @@ async function change(title: string, request: () => Promise<void>) {
 }
 
 function editStation(station?: Station) {
-  const save = async (edited: Omit<Station, 'id'>, picture?: File) => {
-    await change($gettext('The station could not be saved'), async () => {
+  const save = (edited: Omit<Station, 'id'>, picture?: File) =>
+    change($gettext('The station could not be saved'), async () => {
       const coverArt = picture ? await uploadPicture(picture) : edited.coverArt
       await library.saveStation({ id: station?.id, ...edited, coverArt })
     })
-    const saved = unref(stations)?.find(({ id }) => id === station?.id)
-    if (saved) {
-      updateStation(toStationTrack(saved))
-    }
-  }
   dispatchModal({
     title: station ? $gettext('Edit station') : $gettext('Add station'),
     confirmText: station ? $gettext('Save') : $gettext('Add'),

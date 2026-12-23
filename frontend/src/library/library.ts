@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { createSubsonic, type Http } from './subsonic'
 import type { Album, Track } from './types'
 
@@ -25,6 +26,7 @@ export function createLibrary(http: Http, { searchPageSize = 500, searchLimit = 
   const albums = new Map<string, Promise<Album[]>>()
   const tracks = new Map<string, Promise<Track[]>>()
   const covers = new Map<string, Promise<string | undefined>>()
+  const coverVersions = reactive(new Map<string, number>())
 
   const getAlbums = (artistId: string, isFresh = false) =>
     remember(albums, artistId, () => subsonic.getAlbums(artistId), isFresh)
@@ -82,7 +84,17 @@ export function createLibrary(http: Http, { searchPageSize = 500, searchLimit = 
       remember(covers, `${coverArt}/${size}`, async () => {
         const picture = await subsonic.getCover(coverArt, size).catch((): undefined => undefined)
         return picture && URL.createObjectURL(picture)
-      })
+      }),
+    /** another one than before tells that the picture changed */
+    getCoverVersion: (coverArt: string) => coverVersions.get(coverArt) ?? 0,
+    forgetCover(coverArt: string) {
+      for (const key of covers.keys()) {
+        if (key.startsWith(`${coverArt}/`)) {
+          covers.delete(key)
+        }
+      }
+      coverVersions.set(coverArt, (coverVersions.get(coverArt) ?? 0) + 1)
+    }
   }
 }
 

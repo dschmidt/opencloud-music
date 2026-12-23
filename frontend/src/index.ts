@@ -17,7 +17,9 @@ import playingIconUrl from './assets/icon-playing.svg'
 import App from './App.vue'
 import { appId } from './appId'
 import LibraryBrowser from './components/browser/LibraryBrowser.vue'
+import { useStations } from './components/browser/useStations'
 import MiniPlayer from './components/miniPlayer/MiniPlayer.vue'
+import { connectRadioUpdates } from './library/radioUpdates'
 import type { Track } from './library/types'
 import { useLibrary } from './library/useLibrary'
 import { createSearchProvider } from './search/searchProvider'
@@ -60,6 +62,12 @@ function setup(): ClassicApplicationScript {
         }),
       openEvents: (url) => new page.EventSource(url)
     }
+  })
+  const { stations, load, reloadCover } = useStations()
+  connectRadioUpdates({
+    hasStations: () => !!unref(stations),
+    onStations: load,
+    onFile: reloadCover
   })
   const getFailure = ({ station }: Track) => {
     if (!station) {

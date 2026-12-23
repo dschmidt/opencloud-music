@@ -29,6 +29,7 @@ vi.mock('../../src/components/browser/BrowserTree.vue', () => ({
 
 import RadioBrowser from '../../src/components/browser/RadioBrowser.vue'
 import { stations, type BrowserNode } from '../../src/components/browser/browserState'
+import { useStations } from '../../src/components/browser/useStations'
 import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 
 connectEngine(createFakeEngine)
@@ -120,6 +121,36 @@ describe('RadioBrowser', () => {
       name: 'BOB',
       streamUrl: 'https://bob.test/new'
     })
+  })
+
+  it('follows what others change, also about the station that plays', async () => {
+    const { getNodes } = await mountBrowser()
+    await getNodes()[0].play?.()
+    const { currentTrack } = usePlayer()
+    const before = unref(currentTrack)
+
+    await createLibrary(service.http).saveStation({ name: 'New', streamUrl: 'https://new.test' })
+    await useStations().load()
+    await flushPromises()
+    expect(getNames(getNodes())).toEqual(['New', 'Radio BOB', 'Wacken Radio'])
+    expect(unref(currentTrack)).toBe(before)
+
+    await createLibrary(service.http).saveStation({
+      id: 'st-bob',
+      name: 'BOB',
+      streamUrl: 'http://bob.test/live'
+    })
+    await useStations().load()
+    expect(unref(currentTrack)?.title).toBe('BOB')
+  })
+
+  it('loads the picture of a station again when its file changes', async () => {
+    await mountBrowser()
+    const { reloadCover } = useStations()
+    reloadCover('al-painkiller')
+    expect(library.getCoverVersion('al-painkiller')).toBe(0)
+    reloadCover('al-overkill')
+    expect(library.getCoverVersion('al-overkill')).toBe(1)
   })
 
   it('keeps the form open when saving fails', async () => {
