@@ -1,0 +1,5 @@
+/* the bar of an older Web always takes 500 ms, too long to keep up with the updates */
+.music-progress-linear > div {
+  transition-duration: var(--music-progress-interval);
+  transition-timing-function: linear;
+}

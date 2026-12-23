@@ -108,6 +108,15 @@ describe('compat', () => {
       expect(mountBar(undefined).findComponent(OcProgress).props()).toEqual({ value: 40, max: 100 })
       expect(mountBar(undefined, false).findComponent(OcProgress).exists()).toBe(false)
     })
+
+    it('moves the plain one as fast as it gets updates, unless there are none', async () => {
+      const wrapper = mountBar(undefined)
+      const bar = wrapper.findComponent(OcProgress)
+      expect(bar.classes()).toContain('music-progress-linear')
+      expect(bar.attributes('style')).toContain('--music-progress-interval: 250ms')
+      await wrapper.setProps({ componentProps: { progress: 40, active: true } })
+      expect(bar.classes()).not.toContain('music-progress-linear')
+    })
   })
 
   it.each([

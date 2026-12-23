@@ -19,6 +19,23 @@ test("the player plays an artist of the collection", async ({ page }) => {
   );
 });
 
+test("the progress bar follows the track", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  await page
+    .getByTestId("music-collection-browser")
+    .getByText("Test Artist", { exact: true })
+    .dblclick();
+  const bar = page
+    .getByTestId("music-progress-bar")
+    .locator("[role=progressbar]");
+  for (const progress of [5, 15]) {
+    await expect
+      .poll(async () => Number(await bar.getAttribute("aria-valuenow")))
+      .toBeGreaterThan(progress);
+  }
+});
+
 test("a second right click opens the menu at another row", async ({
   page,
 }) => {

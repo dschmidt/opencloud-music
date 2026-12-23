@@ -1,5 +1,6 @@
 // TODO: delete this folder once OpenCloud 9.3 is no longer supported, see https://github.com/dschmidt/opencloud-music/issues/118
 import './navigation.css'
+import './progressBar.css'
 import { CustomComponentTarget as WebComponentTarget } from '@opencloud-eu/web-pkg'
 import type { OcDrop as WebDrop } from '@opencloud-eu/design-system/components'
 import {
@@ -29,15 +30,19 @@ interface ProgressBarTargetProps {
 
 const ProgressBarTarget: FunctionalComponent<ProgressBarTargetProps> = (props) => {
   if (props.extensionPoint) {
-    return h(WebComponentTarget as any, props)
+    return h(WebComponentTarget as any, { ...props })
   }
-  const { active, progress } = props.componentProps
+  const { active, progress, updateInterval } = props.componentProps
   return active
     ? h(resolveComponent('OcProgress') as any, {
         value: progress ?? 0,
         max: 100,
         size: 'xsmall',
-        'aria-hidden': 'true'
+        'aria-hidden': 'true',
+        ...(updateInterval !== undefined && {
+          class: 'music-progress-linear',
+          style: { '--music-progress-interval': `${updateInterval}ms` }
+        })
       })
     : null
 }
