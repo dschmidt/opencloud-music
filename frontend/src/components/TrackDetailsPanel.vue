@@ -3,6 +3,7 @@
     <template v-if="track">
       <cover-image
         :cover-art="track.coverArt"
+        :is-station="!!track.station"
         :size="400"
         icon-size="xxlarge"
         class="ext:mx-auto ext:mb-4 ext:aspect-square ext:w-48 ext:rounded-xl"
@@ -10,7 +11,16 @@
       <dl class="ext:m-0 ext:grid ext:grid-cols-[auto_1fr] ext:gap-x-4 ext:gap-y-2">
         <template v-for="[label, value] in details" :key="label">
           <dt class="ext:text-role-on-surface-variant" v-text="label" />
-          <dd class="ext:m-0 ext:truncate" v-text="value" />
+          <dd class="ext:m-0 ext:truncate" :title="value">
+            <a
+              v-if="value === track.station?.homePageUrl"
+              :href="value"
+              target="_blank"
+              rel="noopener noreferrer"
+              v-text="value"
+            />
+            <template v-else>{{ value }}</template>
+          </dd>
         </template>
       </dl>
     </template>
@@ -31,17 +41,25 @@ import { usePlaylistSelection } from './playlist/playlistSelection'
 import CoverImage from './CoverImage.vue'
 
 const { $gettext, $ngettext } = useGettext()
-const { selectedEntries } = usePlaylistSelection()
+const { detailedTracks } = usePlaylistSelection()
 
 const track = computed(() => {
-  const [entry, ...others] = unref(selectedEntries)
-  return others.length ? undefined : entry?.track
+  const [first, ...others] = unref(detailedTracks)
+  return others.length ? undefined : first
 })
 
 const details = computed(() => {
   const selected = unref(track)
   if (!selected) {
     return []
+  }
+  const { station } = selected
+  if (station) {
+    return [
+      [$gettext('Station'), station.name],
+      [$gettext('Stream'), station.streamUrl],
+      ...(station.homePageUrl ? [[$gettext('Homepage'), station.homePageUrl]] : [])
+    ]
   }
   return [
     [$gettext('Title'), selected.title],
@@ -53,12 +71,12 @@ const details = computed(() => {
 })
 
 const summary = computed(() => {
-  const entries = unref(selectedEntries)
-  if (!entries.length) {
+  const tracks = unref(detailedTracks)
+  if (!tracks.length) {
     return $gettext('Select a track in the playlist to see its details.')
   }
-  const duration = entries.reduce((sum, { track }) => sum + track.duration, 0)
-  const count = entries.length
+  const duration = tracks.reduce((sum, { duration }) => sum + duration, 0)
+  const count = tracks.length
   return `${$ngettext('%{count} track', '%{count} tracks', count, { count })}, ${formatDuration(duration)}`
 })
 </script>

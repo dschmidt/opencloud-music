@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { getAlbumTracks } from './fixtures/library'
+import { bob, getAlbumTracks, wacken } from './fixtures/library'
 
 const signUrl = vi.fn((url: string, user: string) => Promise.resolve(`${url}#signed-for-${user}`))
 
@@ -21,5 +21,10 @@ describe('stream URL', () => {
     expect(await useStreamUrl()(overkill)).toBe(
       'https://cloud.test/dav/spaces/al-overkill-1#signed-for-lemmy'
     )
+  })
+
+  it('goes to a station itself, always over https', async () => {
+    expect(await useStreamUrl()(wacken)).toBe('https://wacken.test/live')
+    expect(await useStreamUrl()(bob)).toBe('https://bob.test/live')
   })
 })

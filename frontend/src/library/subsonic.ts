@@ -1,4 +1,4 @@
-import type { Album, Artist, ArtistIndex, Track } from './types'
+import type { Album, Artist, ArtistIndex, Station, Track } from './types'
 
 export interface Http {
   get<T>(
@@ -27,10 +27,17 @@ interface Song {
   contentType?: string
 }
 
+/** nothing but the status */
+type Empty = object
+
 interface Answers {
   getArtists: { artists?: { index?: { name: string; artist?: { id: string; name: string }[] }[] } }
   getArtist: { artist?: { album?: Album[] } }
   getAlbum: { album?: { song?: Song[] } }
+  getInternetRadioStations: { internetRadioStations?: { internetRadioStation?: Station[] } }
+  createInternetRadioStation: Empty
+  updateInternetRadioStation: Empty
+  deleteInternetRadioStation: Empty
   search3: { searchResult3?: { artist?: Artist[]; album?: Album[]; song?: Song[] } }
 }
 
@@ -47,6 +54,15 @@ const toTrack = (song: Song): Track => ({
   duration: song.duration ?? 0,
   coverArt: song.coverArt,
   contentType: song.contentType
+})
+
+export const toStationTrack = (station: Station): Track => ({
+  id: station.id,
+  title: station.name,
+  artist: '',
+  album: '',
+  duration: 0,
+  station
 })
 
 const REST = '/api/music/rest'
@@ -127,6 +143,30 @@ export function createSubsonic(http: Http) {
         })),
         tracks: (searchResult3?.song ?? []).map(toTrack)
       }
+    },
+
+    async getStations(): Promise<Station[]> {
+      const { internetRadioStations } = await call('getInternetRadioStations')
+      return (internetRadioStations?.internetRadioStation ?? []).map(
+        ({ id, name, streamUrl, homePageUrl }) => ({ id, name, streamUrl, homePageUrl })
+      )
+    },
+
+    /** changes the station with that ID, or adds one when there is none */
+    async saveStation({
+      id,
+      name,
+      streamUrl,
+      homePageUrl = ''
+    }: Omit<Station, 'id'> & { id?: string }) {
+      const params = { name, streamUrl, homepageUrl: homePageUrl }
+      await (id === undefined
+        ? call('createInternetRadioStation', params)
+        : call('updateInternetRadioStation', { id, ...params }))
+    },
+
+    async deleteStation(id: string) {
+      await call('deleteInternetRadioStation', { id })
     },
 
     /** a missing picture comes as an error envelope, not as a picture */

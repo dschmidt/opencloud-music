@@ -10,8 +10,9 @@
     @load-error="onLoadError"
   >
     <template #item="{ node }">
+      <playback-icon v-if="node.isCurrent" class="ext:shrink-0" />
       <oc-icon
-        v-if="node.icon"
+        v-else-if="node.icon"
         :name="node.icon"
         fill-type="line"
         size="small"
@@ -70,9 +71,15 @@ import type { Track } from '../../library/types'
 import { startDrag } from '../../player/dragging'
 import { usePlayer } from '../../player/usePlayer'
 import CoverImage from '../CoverImage.vue'
+import PlaybackIcon from '../PlaybackIcon.vue'
 import type { BrowserNode } from './browserState'
 
-defineProps<{ nodes: BrowserNode[]; label: string }>()
+const { getSections = () => [] } = defineProps<{
+  nodes: BrowserNode[]
+  label: string
+  /** what the menu offers for nodes on top of what every tree does */
+  getSections?: (nodes: BrowserNode[]) => MenuSection[]
+}>()
 const expanded = defineModel<string[]>('expanded', { default: (): string[] => [] })
 
 const { $gettext, $ngettext } = useGettext()
@@ -105,7 +112,9 @@ function getConcerned(node: BrowserNode) {
 }
 
 async function getTracks(node: BrowserNode) {
-  const tracks = await Promise.all(getConcerned(node).map((concerned) => concerned.getTracks()))
+  const tracks = await Promise.all(
+    getConcerned(node).map((concerned) => concerned.getTracks?.() ?? [])
+  )
   return tracks.flat()
 }
 
@@ -120,11 +129,20 @@ async function addTracks(node: BrowserNode, add: (tracks: Track[]) => Promise<un
   }
 }
 
-const appendTracks = (node: BrowserNode) => addTracks(node, append)
+const open = (node: BrowserNode) => (node.play ? node.play() : addTracks(node, append))
 
 const menu = useTemplateRef<InstanceType<typeof OcDrop>>('menu')
 const menuNode = shallowRef<BrowserNode>()
 
+const playAction: Action = {
+  name: 'play',
+  icon: 'play',
+  label: () => $gettext('Play'),
+  isVisible: () => true,
+  handler: async () => {
+    await unref(menuNode)?.play?.()
+  }
+}
 const getAction = (
   name: string,
   icon: string,
@@ -140,24 +158,31 @@ const getAction = (
     return node && addTracks(node, add)
   }
 })
-const menuSections: MenuSection[] = [
-  {
-    name: 'playlist',
-    items: [
-      getAction('replace', 'play-list-2', () => $gettext('Replace playlist'), replace),
-      getAction('append', 'add', () => $gettext('Add to playlist'), append),
-      getAction('queue', 'play-list-add', () => $gettext('Add to queue'), enqueue)
-    ]
-  }
-]
+const playlistSection: MenuSection = {
+  name: 'playlist',
+  items: [
+    getAction('replace', 'play-list-2', () => $gettext('Replace playlist'), replace),
+    getAction('append', 'add', () => $gettext('Add to playlist'), append),
+    getAction('queue', 'play-list-add', () => $gettext('Add to queue'), enqueue)
+  ]
+}
+const menuNodes = computed(() => {
+  const node = unref(menuNode)
+  return node ? getConcerned(node) : []
+})
+const menuSections = computed((): MenuSection[] => [
+  ...(unref(menuNodes).length === 1 && unref(menuNodes)[0].play
+    ? [{ name: 'playback', items: [playAction] }]
+    : []),
+  ...(unref(menuNodes).some((node) => node.getTracks) ? [playlistSection] : []),
+  ...getSections(unref(menuNodes))
+])
 
 const menuTitle = computed(() => {
-  const node = unref(menuNode)
-  const concerned = node ? getConcerned(node) : []
-  const count = concerned.length
+  const count = unref(menuNodes).length
   return count > 1
     ? $ngettext('%{count} item', '%{count} items', count, { count })
-    : (node?.label ?? '')
+    : (unref(menuNode)?.label ?? '')
 })
 
 function showMenu(node: BrowserNode, event: MouseEvent) {
@@ -177,15 +202,16 @@ const dividerClass =
   'ext:relative ext:mt-8 ext:before:pointer-events-none ext:before:absolute ext:before:start-[var(--oc-tree-item-indent,0px)] ext:before:bottom-full ext:before:mb-1 ext:before:border-b ext:before:border-role-outline-variant ext:before:px-2 ext:before:pb-0.5 ext:before:text-xs ext:before:font-semibold ext:before:text-role-on-surface-variant ext:before:content-[attr(data-divider)]'
 
 function getItemProps(node: BrowserNode) {
-  const { children, divider, disc } = node
+  const { children, divider, disc, isCurrent } = node
   const subdivider =
     disc === undefined ? undefined : $gettext('Disc %{number}', { number: String(disc) })
   shownNodes.set(node.id, node)
   return {
     isExpandable: !!(children || node.loadChildren),
     class: [rowClass, divider && `${dividerClass} ext:before:end-0`, subdivider && dividerClass],
+    'aria-current': isCurrent ? 'true' : undefined,
     'data-divider': divider ?? subdivider,
-    draggable: 'true',
+    draggable: node.getTracks ? 'true' : undefined,
     onDragstart: (event: DragEvent) =>
       startDrag(
         event,
@@ -195,7 +221,7 @@ function getItemProps(node: BrowserNode) {
     onContextmenu: (event: MouseEvent) => showMenu(node, event),
     onDblclick: (event: MouseEvent) => {
       if (!isOnControl(event)) {
-        appendTracks(node)
+        open(node)
         selectedIds.value = []
       }
     },
@@ -203,7 +229,7 @@ function getItemProps(node: BrowserNode) {
       if (event.key === 'Enter' && !isOnControl(event)) {
         event.preventDefault()
         event.stopPropagation()
-        appendTracks(node)
+        open(node)
       }
     }
   }
@@ -211,6 +237,11 @@ function getItemProps(node: BrowserNode) {
 </script>
 
 <style>
+.music-browser-row[aria-current] {
+  font-weight: 600;
+  background-color: color-mix(in srgb, var(--oc-role-tertiary) 20%, transparent);
+}
+
 /* plain CSS: utilities of an extension that loads later win over a variant of ours */
 @media (pointer: fine) {
   .music-browser-row:not(:hover) .music-browser-menu-button {

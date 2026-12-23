@@ -12,7 +12,7 @@ import {
   type EngineState,
   type PlaybackEngine
 } from '../../src/player/engine'
-import { getAlbumTracks } from './fixtures/library'
+import { bob, getAlbumTracks } from './fixtures/library'
 
 /** the URLs of files the browser cannot play */
 let brokenUrls: Set<string>
@@ -86,6 +86,8 @@ class FakeAudio extends EventTarget {
 const [first, second, third] = (await getAlbumTracks('al-overkill')).map(
   (track, id): EngineItem => ({ id, track })
 )
+
+const station: EngineItem = { id: 9, track: bob }
 
 describe('audio engine', () => {
   let audios: FakeAudio[]
@@ -411,6 +413,84 @@ describe('audio engine', () => {
       expect(errors).toHaveLength(MAX_FAILURES_IN_A_ROW)
       expect(state.itemId).toBe(2)
       expect(state.isPlaying).toBe(false)
+    })
+  })
+
+  describe('with a station', () => {
+    const getSources = () => audios.map(({ src }) => src).filter(Boolean)
+
+    const tuneIn = async () => {
+      await engine.load(station, { autoplay: true })
+      await settle()
+      return getPlaying()[0]
+    }
+
+    it('plays it live: nothing to seek', async () => {
+      const audio = await tuneIn()
+      audio.duration = Infinity
+      audio.reach(100)
+      await settle()
+      expect(state).toMatchObject({ itemId: 9, isPlaying: true, capabilities: { seek: false } })
+      expect(getSources()).toEqual([`https://cloud.test/${bob.id}`])
+
+      await engine.seek(10)
+      expect(audio.currentTime).toBe(100)
+    })
+
+    it('drops the connection with a pause and tunes in again after it', async () => {
+      const audio = await tuneIn()
+      audio.reach(100)
+      await engine.pause()
+      expect(getSources()).toEqual([])
+      expect(state).toMatchObject({ itemId: 9, isPlaying: false })
+
+      await engine.play()
+      await settle()
+      expect(getPlaying()).toEqual([audio])
+      expect(seconds()).toBe(0)
+      expect(getUrl).toHaveBeenCalledTimes(2)
+    })
+
+    it('drops the connection when the browser pauses it', async () => {
+      const audio = await tuneIn()
+      audio.pause()
+      expect(getSources()).toEqual([])
+      expect(state.isPlaying).toBe(false)
+    })
+
+    it.each(['end', 'fail'] as const)(
+      'tunes in again when the connection breaks off after a while (%s)',
+      async (breakOff) => {
+        const audio = await tuneIn()
+        vi.advanceTimersByTime(URL_MAX_AGE + 1)
+        audio[breakOff]()
+        await settle()
+        expect(state).toMatchObject({ itemId: 9, isPlaying: true })
+        expect(getPlaying()).toEqual([audio])
+        expect(errors).toEqual([])
+      }
+    )
+
+    it('makes way for a song', async () => {
+      await tuneIn()
+      await engine.load(first, { autoplay: true })
+      await settle()
+      expect(getSources()).toEqual(['https://cloud.test/' + first.track.id])
+      expect(state).toMatchObject({ itemId: 0, isPlaying: true, capabilities: { seek: true } })
+    })
+
+    it('stops when it cannot be reached', async () => {
+      brokenUrls.add(`https://cloud.test/${bob.id}`)
+      await tuneIn()
+      expect(errors).toHaveLength(1)
+      expect(state.isPlaying).toBe(false)
+    })
+
+    it('plays it with the volume of the player', async () => {
+      await engine.setVolume(0.3)
+      expect((await tuneIn()).volume).toBe(0.3)
+      await engine.setVolume(0.6)
+      expect(getPlaying()[0].volume).toBe(0.6)
     })
   })
 })

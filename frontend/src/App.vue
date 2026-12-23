@@ -34,13 +34,18 @@ import LogoWatermark from './components/playlist/LogoWatermark.vue'
 import PlayerBar from './components/playerBar/PlayerBar.vue'
 import TrackDetailsPanel from './components/TrackDetailsPanel.vue'
 import { usePlaylistSelection } from './components/playlist/playlistSelection'
+import { usePlayer } from './player/usePlayer'
 
 const { $gettext } = useGettext()
 const sideBarStore = useSideBar()
-const { isCurrentSelected } = usePlaylistSelection()
-const detailsTitle = computed(() =>
-  unref(isCurrentSelected) ? $gettext('Current track details') : $gettext('Track details')
-)
+const { isCurrentDetailed } = usePlaylistSelection()
+const { isStation } = usePlayer()
+const detailsTitle = computed(() => {
+  if (!unref(isCurrentDetailed)) {
+    return $gettext('Track details')
+  }
+  return unref(isStation) ? $gettext('Station details') : $gettext('Current track details')
+})
 
 const panels: SideBarPanel<unknown, unknown, unknown>[] = [
   {

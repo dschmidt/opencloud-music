@@ -18,11 +18,13 @@ import App from './App.vue'
 import { appId } from './appId'
 import LibraryBrowser from './components/browser/LibraryBrowser.vue'
 import MiniPlayer from './components/miniPlayer/MiniPlayer.vue'
+import type { Track } from './library/types'
 import { useLibrary } from './library/useLibrary'
 import { createSearchProvider } from './search/searchProvider'
 import { createAudioEngine } from './player/audioEngine'
 import type { EngineItem } from './player/engine'
 import { connectMediaSession } from './player/mediaSession'
+import { useStationAudio } from './player/stationAudio'
 import { useStreamUrl } from './player/streamUrl'
 import { connectEngine, usePlayer } from './player/usePlayer'
 import ConnectPlayer from './views/ConnectPlayer.vue'
@@ -33,20 +35,35 @@ function setup(): ClassicApplicationScript {
   const { $gettext } = gettext
   const getUrl = useStreamUrl()
   const { showErrorMessage } = useMessages()
+  const library = useLibrary()
+  const getCoverUrl = (coverArt: string) => library.getCoverUrl(coverArt, 512)
+  connectMediaSession({ getCoverUrl })
+  // the browser asks the page that plays about the media, for a station that is the one in the frame
+  const createStationAudio = useStationAudio(({ navigator: { mediaSession } }) =>
+    connectMediaSession({ session: mediaSession, getCoverUrl })
+  )
+  const getFailure = ({ station }: Track) => {
+    if (!station) {
+      return $gettext('The browser cannot play this file.')
+    }
+    return station.streamUrl.startsWith('https:')
+      ? $gettext('The station cannot be reached, or the browser cannot play it.')
+      : $gettext(
+          'Browsers only play stations over https, and this one does not seem to offer that.'
+        )
+  }
   connectEngine(() => {
-    const engine = createAudioEngine({ getUrl })
+    const engine = createAudioEngine({ getUrl, createStationAudio })
     engine.onError(({ track }: EngineItem, error: Error) => {
       console.error(error)
       showErrorMessage({
         title: $gettext('"%{title}" could not be played', { title: track.title }),
-        desc: error.message || $gettext('The browser cannot play this file.'),
+        desc: track.station ? getFailure(track) : error.message || getFailure(track),
         errors: [error]
       })
     })
     return engine
   })
-  const library = useLibrary()
-  connectMediaSession({ getCoverUrl: (coverArt) => library.getCoverUrl(coverArt, 512) })
 
   const routes = [
     {
