@@ -1,8 +1,12 @@
 import { computed, ref, unref } from 'vue'
 import { isStandalone } from './config'
+import type { Protocol } from './detectServer'
 
 export interface Session {
   serverUrl: string
+  protocol: Protocol
+  /** where the player talks Subsonic: the server itself, or the shell for an OpenCloud */
+  apiUrl: string
   username: string
   password: string
 }

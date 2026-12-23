@@ -1,27 +1,34 @@
 import { vi } from 'vitest'
+import { detectUrl } from '../../../src/standalone/detectServer'
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
 
-/** what a server answers before anyone signs in, by the start of the URL */
+/** what the shell finds at an address before anyone signs in */
 export const answersBeforeSignIn: Record<string, () => Response> = {
-  'https://navidrome.test/rest/ping': () =>
+  [detectUrl('https://navidrome.test')]: () =>
     json({
-      'subsonic-response': {
-        status: 'failed',
-        type: 'navidrome',
-        serverVersion: '0.65.0',
-        error: { code: 10, message: "missing parameter: 'u'" }
-      }
+      protocol: 'subsonic',
+      name: 'navidrome',
+      version: '0.65.0',
+      api: 'https://navidrome.test'
     }),
-  'https://cloud.test/status.php': () =>
-    json({ productname: 'OpenCloud', productversion: '9.4.0' }),
-  'https://cloud.test/rest/ping': () =>
+  [detectUrl('https://music-cloud.test')]: () =>
     json({
-      'subsonic-response': { status: 'failed', type: 'opencloud-music', serverVersion: '1.2.0' }
+      protocol: 'subsonic',
+      name: 'OpenCloud Music',
+      version: '1.2.0',
+      api: 'https://music-cloud.test',
+      appToken: true
     }),
-  'https://bare-cloud.test/status.php': () =>
-    json({ productname: 'OpenCloud', productversion: '9.4.0' }),
-  'https://website.test/': () => new Response('<!doctype html>', { status: 200 })
+  [detectUrl('https://cloud.test')]: () =>
+    json({
+      protocol: 'opencloud',
+      name: 'OpenCloud',
+      version: '9.4.0',
+      api: '/opencloud/Y2xvdWQ',
+      appToken: true
+    }),
+  [detectUrl('https://website.test')]: () => json({})
 }
 
 /** answers by the start of the URL, and fails like an unreachable server otherwise */

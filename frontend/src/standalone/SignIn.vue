@@ -120,7 +120,7 @@ const found = computed(() => {
   return server?.kind === 'found' ? server : undefined
 })
 
-const protocolNames: Record<Protocol, string> = { subsonic: 'Subsonic' }
+const protocolNames: Record<Protocol, string> = { subsonic: 'Subsonic', opencloud: 'OpenCloud' }
 
 const detectedText = computed(() => {
   const server = unref(found)
@@ -133,14 +133,20 @@ const detectedText = computed(() => {
 })
 
 const passwordLabel = computed(() =>
-  unref(found)?.isOpenCloud ? $gettext('App token') : $gettext('Password')
+  unref(found)?.asksForAppToken ? $gettext('App token') : $gettext('Password')
 )
 
 const canSignIn = computed(() => !!unref(found))
 
 async function signIn() {
+  const server = unref(found)
+  if (!server) {
+    return
+  }
   const candidate: Session = {
     serverUrl: unref(serverUrl),
+    protocol: server.protocol,
+    apiUrl: server.apiUrl,
     username: unref(username),
     password: unref(password)
   }

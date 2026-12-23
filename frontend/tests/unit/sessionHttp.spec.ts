@@ -3,7 +3,13 @@ import { vi } from 'vitest'
 import { createSessionHttp, restUrl, sessionUrl } from '../../src/standalone/sessionHttp'
 import { stubFetch } from './fixtures/servers'
 
-const session = { serverUrl: 'https://navidrome.test/', username: 'lemmy', password: 'ace of ♠' }
+const session = {
+  serverUrl: 'https://navidrome.test/',
+  protocol: 'subsonic' as const,
+  apiUrl: 'https://navidrome.test/',
+  username: 'lemmy',
+  password: 'ace of ♠'
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()

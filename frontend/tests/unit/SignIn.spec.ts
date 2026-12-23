@@ -100,14 +100,18 @@ describe('SignIn', () => {
     expect(wrapper.text()).toContain('Password')
   })
 
-  it('asks for an app token on OpenCloud', async () => {
+  it('asks for an app token on OpenCloud, with OpenCloud Music in front of it or without', async () => {
     const wrapper = await mountSignIn('https://cloud.test')
-    expect(detected(wrapper)).toBe('OpenCloud Music 1.2.0 Subsonic')
+    expect(detected(wrapper)).toBe('OpenCloud 9.4.0 OpenCloud')
     expect(wrapper.text()).toContain('App token')
+
+    const withMusic = await mountSignIn('https://music-cloud.test')
+    expect(detected(withMusic)).toBe('OpenCloud Music 1.2.0 Subsonic')
+    expect(withMusic.text()).toContain('App token')
   })
 
   it('keeps the sign-in closed where no music server answers', async () => {
-    const wrapper = await mountSignIn('https://bare-cloud.test')
+    const wrapper = await mountSignIn('https://website.test')
     expect(detected(wrapper)).toBe('No music server found at this address.')
     expect(wrapper.find('[data-testid="music-sign-in-found"]').exists()).toBe(false)
     expect(
@@ -133,6 +137,8 @@ describe('SignIn', () => {
     expect(wrapper.find('[data-testid="music-sign-in-failure"]').exists()).toBe(false)
     expect(unref(session)).toEqual({
       serverUrl: 'https://navidrome.test',
+      protocol: 'subsonic',
+      apiUrl: 'https://navidrome.test/',
       username: 'lemmy',
       password: 'ace!'
     })

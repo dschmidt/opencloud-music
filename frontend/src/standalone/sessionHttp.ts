@@ -22,10 +22,10 @@ export function restUrl(serverUrl: string, endpoint: string, params: Record<stri
 
 /** the credentials go along in the query, as the specification wants it for media URLs too */
 export const sessionUrl = (
-  { serverUrl, username, password }: Session,
+  { apiUrl, username, password }: Session,
   endpoint: string,
   params: Record<string, unknown> = {}
-) => restUrl(serverUrl, endpoint, { ...params, u: username, p: `enc:${toHex(password)}` })
+) => restUrl(apiUrl, endpoint, { ...params, u: username, p: `enc:${toHex(password)}` })
 
 export function createSessionHttp(getSession: () => Session | undefined): Http {
   return {

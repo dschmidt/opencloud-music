@@ -32,7 +32,13 @@ describe('stream URL', () => {
 
   it('streams from the server it signed in to, when standalone', async () => {
     setStandaloneConfig({})
-    session.value = { serverUrl: 'https://navidrome.test', username: 'lemmy', password: 'ace' }
+    session.value = {
+      serverUrl: 'https://navidrome.test',
+      protocol: 'subsonic',
+      apiUrl: 'https://navidrome.test',
+      username: 'lemmy',
+      password: 'ace'
+    }
     const url = new URL(await useStreamUrl()(overkill))
     expect(url.origin + url.pathname).toBe('https://navidrome.test/rest/stream')
     expect(url.searchParams.get('id')).toBe('al-overkill-1')

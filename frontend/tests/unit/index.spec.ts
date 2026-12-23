@@ -57,7 +57,13 @@ describe('the app', () => {
 
     expect(ids()).not.toContain('app.music.sidebar-nav.library-browser')
     expect(JSON.stringify(routes)).not.toContain('connect')
-    session.value = { serverUrl: 'https://navidrome.test', username: 'lemmy', password: 'ace' }
+    session.value = {
+      serverUrl: 'https://navidrome.test',
+      protocol: 'subsonic',
+      apiUrl: 'https://navidrome.test',
+      username: 'lemmy',
+      password: 'ace'
+    }
     expect(ids()).toContain('app.music.sidebar-nav.library-browser')
     session.value = undefined
     await setup()

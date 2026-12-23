@@ -69,7 +69,10 @@ func Handler(origin string, options Options) (http.Handler, error) {
 		return nil, err
 	}
 	s := &shell{origin: origin, entry: entry, options: options}
+	servers := newServers()
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/standalone/detect", servers.detect)
+	mux.HandleFunc(adapterPath+"{server}/{path...}", servers.adapter)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/music", http.StatusFound)
 	})
