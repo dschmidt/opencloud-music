@@ -380,6 +380,7 @@ jobs:
       SYSTEM_IMAGE: system-images;android-36.1;google_apis;x86_64
       APK: ${{ github.workspace }}/app-universal-debug.apk
       EMULATOR_LOG: ${{ github.workspace }}/emulator.log
+      ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

@@ -4,14 +4,19 @@ set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 apk=${APK:-$root/app/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk}
 
+log=${EMULATOR_LOG:-/tmp/emulator.log}
+
+# waits for the boot to complete, and gives up at once when the emulator with the PID $1 is gone
 booted() {
-  timeout 300 adb wait-for-device
-  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 1; done'
+  timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do
+    [ -z "$1" ] || kill -0 "$1" 2>/dev/null || exit 1
+    sleep 1
+  done' booted "${1:-}" || { tail -20 "$log" >&2; exit 1; }
 }
 
 boot() {
-  emulator -avd music -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"${EMULATOR_LOG:-/tmp/emulator.log}" 2>&1 &
-  booted
+  emulator -avd music -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$log" 2>&1 &
+  booted $!
   for animation in window_animation_scale transition_animation_scale animator_duration_scale; do
     adb shell settings put global "$animation" 0
   done
