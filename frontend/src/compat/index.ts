@@ -1,3 +1,4 @@
+// TODO: delete this folder once OpenCloud 9.3 is no longer supported, see #118
 import './navigation.css'
 import { CustomComponentTarget as WebComponentTarget } from '@opencloud-eu/web-pkg'
 import type { OcDrop as WebDrop } from '@opencloud-eu/design-system/components'

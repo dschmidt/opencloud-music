@@ -82,6 +82,7 @@ const route = useRoute()
 const overlap = ref(0)
 let bottomObserver: ResizeObserver | undefined
 onMounted(() => {
+  // TODO: remove with compat/, see #118
   provideNavScrollArea()
   const bottom = document.querySelector<HTMLElement>('.oc-sidebar-nav-scroll-area > :last-child')
   if (!bottom) {
