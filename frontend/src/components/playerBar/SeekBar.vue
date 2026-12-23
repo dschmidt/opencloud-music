@@ -35,8 +35,10 @@
 import { computed, unref } from 'vue'
 import { progressBarExtensionPoint } from '@opencloud-eu/web-pkg'
 import { CustomComponentTarget } from '../../compat'
+import { useRadioTrack } from '../../player/nowPlaying/useRadioTrack'
 import { formatDuration, usePlayer } from '../../player/usePlayer'
 
+const { radioTrack, radioTrackPosition } = useRadioTrack()
 const { currentTrack, progress, progressInterval, position, capabilities, seek } = usePlayer()
 
 // the bar only shows a progress, so the slider lies on top of it and the bar follows it. while
@@ -46,6 +48,10 @@ const shownPosition = computed(() => unref(scrubPosition) ?? unref(position))
 const shownProgress = computed(() => {
   const track = unref(currentTrack)
   const scrubbed = unref(scrubPosition)
+  const { duration } = unref(radioTrack) ?? {}
+  if (duration && unref(radioTrackPosition) !== undefined) {
+    return ((unref(radioTrackPosition) as number) / duration) * 100
+  }
   return track && scrubbed !== null ? (scrubbed / track.duration) * 100 : unref(progress)
 })
 const time = computed(() => {

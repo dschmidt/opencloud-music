@@ -495,6 +495,7 @@ async function step(offset: number) {
 
 export function usePlayer() {
   return {
+    now,
     playlist,
     queue,
     stopAfterId,
@@ -541,5 +542,8 @@ export function usePlayer() {
 
 export function formatDuration(seconds: number) {
   const rounded = Math.round(seconds)
-  return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`
+  const hours = Math.floor(rounded / 3600)
+  const minutes = Math.floor((rounded % 3600) / 60)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return hours ? `${hours}:${pad(minutes)}:${pad(rounded % 60)}` : `${minutes}:${pad(rounded % 60)}`
 }

@@ -56,7 +56,7 @@ export function createFakeEngine({
 
   function tick() {
     position = getPlayedSeconds()
-    const ended = item && position >= item.track.duration ? item : undefined
+    const ended = item && !item.track.station && position >= item.track.duration ? item : undefined
     if (!ended) {
       return
     }

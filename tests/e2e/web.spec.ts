@@ -38,6 +38,32 @@ test("the progress bar follows the track", async ({ page }) => {
   }
 });
 
+test("a click beside the entries clears the selection", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  await page
+    .getByTestId("music-collection-browser")
+    .getByText("Test Artist", { exact: true })
+    .dblclick();
+  const playlist = page.getByTestId("music-playlist");
+  const rows = playlist.locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  await page.getByRole("button", { name: "Current track details" }).click();
+  const details = page.locator("#app-sidebar");
+  const title = rows.nth(2).getByRole("cell").nth(1);
+
+  await title.click();
+  await expect(details).toContainText("Track details");
+  const { height } = (await playlist.boundingBox())!;
+  await playlist.click({ position: { x: 100, y: height - 10 } });
+  await expect(details).toContainText("Current track details");
+
+  await title.click();
+  await expect(details).not.toContainText("Current track details");
+  await page.getByTestId("music-playlist-summary").click();
+  await expect(details).toContainText("Current track details");
+});
+
 test("a second right click opens the menu at another row", async ({
   page,
 }) => {
@@ -416,6 +442,70 @@ test("a station plays once the service answers again", async ({
   await station.dblclick();
   await stream;
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("a radio station shows the song it plays", async ({ page }) => {
+  const allowAll = { "Access-Control-Allow-Origin": "*" };
+  let song: object = {};
+  await page.route("https://radio.example.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/mpeg",
+      headers: {
+        ...allowAll,
+        "Access-Control-Expose-Headers": "X-Audalaxy-Channelkey",
+        "X-Audalaxy-Channelkey": "web-radio",
+      },
+      body: Buffer.concat(
+        Array(20).fill(
+          readFileSync(new URL("./fixtures/01-first.mp3", import.meta.url)),
+        ),
+      ),
+    }),
+  );
+  await page.route(
+    "https://api.streamabc.net/metadata/channel/web-radio.json",
+    (route) => route.fulfill({ headers: allowAll, json: song }),
+  );
+  await page.route("https://covers.example.com/**", (route) =>
+    route.fulfill({
+      contentType: "image/png",
+      body: readFileSync(
+        new URL("./fixtures/station-cover.png", import.meta.url),
+      ),
+    }),
+  );
+  song = {
+    artist: "Radio Artist",
+    song: "Radio Song",
+    start_timestamp: Math.floor(Date.now() / 1000) - 60,
+    duration: 300,
+    cover: "https://covers.example.com/song.png",
+  };
+  await signIn(page);
+  await page.goto("/music");
+  await page.getByRole("tab", { name: "Radio" }).click();
+  await page.getByTestId("music-radio-add").click();
+  const dialog = page.getByRole("dialog", { name: "Add station" });
+  await dialog.getByLabel("Name").fill("Web Radio");
+  await dialog
+    .getByLabel("Address of the stream")
+    .fill("https://radio.example.com/live");
+  await dialog.getByRole("button", { name: "Add" }).click();
+  await page
+    .getByTestId("music-radio-browser")
+    .getByText("Web Radio", { exact: true })
+    .dblclick();
+
+  await expect(page.getByTestId("music-player-title")).toHaveText("Radio Song");
+  await expect(page.getByTestId("music-player-subtitle")).toHaveText(
+    "Radio Artist · Web Radio",
+  );
+  await expect(page.getByTestId("music-player-time")).toHaveText(
+    /^Live · 1:\d\d \/ 5:00$/,
+  );
+  await expect(
+    page.getByTestId("music-player-cover").locator("canvas"),
+  ).toBeVisible();
 });
 
 test("OpenCloud Web itself does not let a station play", async ({ page }) => {

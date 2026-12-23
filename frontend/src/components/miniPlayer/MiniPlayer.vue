@@ -25,11 +25,7 @@
       data-testid="music-mini-player-expand"
       @click="isCollapsed = false"
     >
-      <cover-image
-        :cover-art="currentTrack.coverArt"
-        :is-station="!!currentTrack.station"
-        class="ext:size-11 ext:rounded-md"
-      />
+      <current-cover class="ext:size-11 ext:rounded-md" />
     </oc-button>
     <section
       v-else
@@ -82,7 +78,7 @@ import { useActiveApp } from '@opencloud-eu/web-pkg'
 import { appId } from '../../appId'
 import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { usePlayer } from '../../player/usePlayer'
-import CoverImage from '../CoverImage.vue'
+import CurrentCover from '../CurrentCover.vue'
 import NowPlaying from '../playerBar/NowPlaying.vue'
 import SeekBar from '../playerBar/SeekBar.vue'
 import TransportButtons from '../playerBar/TransportButtons.vue'
