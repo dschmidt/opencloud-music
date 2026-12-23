@@ -423,6 +423,47 @@ test("a radio station gets added, plays, changes and goes", async ({ page }) => 
   await expect(browser.getByText("Web Radio 2")).toBeHidden();
 });
 
+test("the dialogs of the radio stations open on top of the navigation of a small screen", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/music");
+  await page.getByRole("button", { name: "Show navigation menu" }).click();
+  await page.getByRole("tab", { name: "Radio" }).click();
+  const stations = page.getByTestId("music-radio-browser");
+  const station = stations.getByText("Small Radio", { exact: true });
+  const choose = async (action: string) => {
+    await station.click({ button: "right" });
+    await page
+      .getByRole("dialog", { name: "Small Radio" })
+      .getByRole("button", { name: action, exact: true })
+      .click();
+  };
+
+  await page.getByTestId("music-radio-add").click();
+  const dialog = page.getByRole("dialog", { name: "Add station" });
+  await dialog.getByLabel("Name").click();
+  await page.keyboard.type("Small Radio");
+  await dialog.getByLabel("Address of the stream").click();
+  await page.keyboard.type("https://radio.example.com/small");
+  await dialog.getByRole("button", { name: "Add" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(station).toBeVisible();
+
+  await choose("Edit");
+  const editor = page.getByRole("dialog", { name: "Edit station" });
+  await editor.getByRole("button", { name: "Cancel" }).click();
+  await expect(editor).toBeHidden();
+  await expect(station).toBeVisible();
+
+  await choose("Delete");
+  const question = page.getByRole("dialog", { name: "Delete station" });
+  await question.getByRole("button", { name: "Delete" }).click();
+  await expect(station).toBeHidden();
+  await expect(stations).toBeVisible();
+});
+
 test("a station plays once the service answers again", async ({
   page,
   request,
