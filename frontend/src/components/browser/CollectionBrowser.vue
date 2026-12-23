@@ -1,6 +1,6 @@
 <template>
   <div class="ext:flex ext:min-h-0 ext:grow ext:flex-col" data-testid="music-collection-browser">
-    <div class="ext:px-2 ext:pb-2">
+    <div class="ext:relative ext:px-2 ext:pb-2">
       <input
         v-model="collectionFilter"
         type="search"
@@ -9,13 +9,26 @@
         class="ext:w-full ext:rounded-lg ext:border ext:border-role-outline-variant ext:bg-role-surface ext:px-2.5 ext:py-1.5 ext:text-sm ext:text-role-on-surface"
         data-testid="music-collection-filter"
       />
+      <oc-spinner
+        v-if="isSearching"
+        size="small"
+        :aria-label="$gettext('Searching…')"
+        class="ext:absolute! ext:end-10 ext:top-2"
+        data-testid="music-collection-searching"
+      />
     </div>
     <!-- positioned, so it takes the clicks where it runs beneath the boxes of the navigation -->
     <div
       class="music-browser-list ext:relative ext:min-h-0 ext:grow ext:overflow-y-auto ext:px-1 ext:pb-(--music-browser-overlap)"
     >
+      <div v-if="isLoading" class="ext:flex ext:justify-center ext:pt-4">
+        <oc-spinner
+          :aria-label="$gettext('Loading the collection…')"
+          data-testid="music-collection-loading"
+        />
+      </div>
       <p
-        v-if="message"
+        v-else-if="message"
         class="ext:m-0 ext:px-2 ext:text-sm ext:text-role-on-surface-variant"
         data-testid="music-collection-message"
         v-text="message"
@@ -128,12 +141,14 @@ const listArtists = (toNode: (artist: Artist) => BrowserNode | undefined) =>
 const artistNodes = computed(() => listArtists(toArtistNode))
 
 const term = computed(() => unref(collectionFilter).trim())
+const isSearching = ref(false)
 const search = shallowRef<{ term: string; tracks: Track[]; isCut: boolean }>()
 
 watch(
   [term, searchCount],
   ([text], _previous, onCleanup) => {
     searchError.value = undefined
+    isSearching.value = !!text
     if (!text) {
       search.value = undefined
       return
@@ -150,6 +165,9 @@ watch(
         if (!signal.aborted) {
           searchError.value = getMessage(reason)
         }
+      }
+      if (!signal.aborted) {
+        isSearching.value = false
       }
     }, 250)
     onCleanup(() => {
@@ -247,6 +265,13 @@ const expanded = computed({
   }
 })
 
+const isLoading = computed(
+  () =>
+    !unref(collectionIndexes) &&
+    unref(loadError) === undefined &&
+    unref(searchError) === undefined &&
+    !unref(found)
+)
 const message = computed(() => {
   const result = unref(found)
   const loadReason = unref(loadError)
@@ -259,9 +284,6 @@ const message = computed(() => {
   }
   if (result) {
     return result.nodes.length ? undefined : $gettext('Nothing matches the filter.')
-  }
-  if (!unref(collectionIndexes)) {
-    return $gettext('Loading the collection…')
   }
   return unref(artistNodes).length
     ? undefined

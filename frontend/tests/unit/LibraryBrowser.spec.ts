@@ -268,6 +268,17 @@ describe('LibraryBrowser', () => {
       expect(getMessage(wrapper)).toContain('No music yet')
     })
 
+    it('shows a spinner until the collection is there', async () => {
+      vi.spyOn(library, 'getArtistIndexes').mockReturnValue(new Promise(() => {}))
+      const wrapper = await mountBrowser()
+      expect(wrapper.find('[data-testid="music-collection-loading"]').exists()).toBe(true)
+      expect(getTree(wrapper).exists()).toBe(false)
+
+      collectionIndexes.value = []
+      await nextTick()
+      expect(wrapper.find('[data-testid="music-collection-loading"]').exists()).toBe(false)
+    })
+
     it('tells when the collection cannot be loaded', async () => {
       service.failing.add('getArtists')
       const wrapper = await mountBrowser()
@@ -617,10 +628,29 @@ describe('LibraryBrowser', () => {
       expect(getMessage(wrapper)).toBe('Nothing matches the filter.')
     })
 
+    it('shows a spinner while it searches', async () => {
+      const wrapper = await mountBrowser()
+      const isSearching = () => wrapper.find('[data-testid="music-collection-searching"]').exists()
+      const input = wrapper.find('[data-testid="music-collection-filter"]')
+      expect(isSearching()).toBe(false)
+
+      await input.setValue('ste')
+      expect(isSearching()).toBe(true)
+      await input.setValue('steel')
+      await settle()
+      expect(isSearching()).toBe(false)
+
+      await input.setValue('stee')
+      expect(isSearching()).toBe(true)
+      await input.setValue('')
+      expect(isSearching()).toBe(false)
+    })
+
     it('tells when the search fails', async () => {
       const wrapper = await mountBrowser()
       service.failing.add('search3')
       await filter(wrapper, 'steel')
+      expect(wrapper.find('[data-testid="music-collection-searching"]').exists()).toBe(false)
       expect(getMessage(wrapper)).toBe('The search failed: search3 is down')
     })
   })
