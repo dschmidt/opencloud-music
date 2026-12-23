@@ -3,6 +3,7 @@
     ref="view"
     class="ext:relative ext:min-h-full ext:p-6"
     data-testid="music-playlist"
+    @click="onClick"
     @dblclick="onDoubleClick"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
@@ -287,6 +288,15 @@ function onRowClick([entry, event]: [PlaylistEntry, MouseEvent]) {
     return
   }
   select(entry.id, event.ctrlKey || event.metaKey ? 'toggle' : 'only')
+}
+
+function onClick(event: MouseEvent) {
+  const isOnControl = event
+    .composedPath()
+    .some((node) => node instanceof Element && node.matches('tbody tr, thead, button, .oc-drop'))
+  if (!isOnControl) {
+    deselect()
+  }
 }
 
 function onDoubleClick(event: MouseEvent) {

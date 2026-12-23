@@ -38,6 +38,32 @@ test("the progress bar follows the track", async ({ page }) => {
   }
 });
 
+test("a click beside the entries clears the selection", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  await page
+    .getByTestId("music-collection-browser")
+    .getByText("Test Artist", { exact: true })
+    .dblclick();
+  const playlist = page.getByTestId("music-playlist");
+  const rows = playlist.locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  await page.getByRole("button", { name: "Current track details" }).click();
+  const details = page.locator("#app-sidebar");
+  const title = rows.nth(2).getByRole("cell").nth(1);
+
+  await title.click();
+  await expect(details).toContainText("Track details");
+  const { height } = (await playlist.boundingBox())!;
+  await playlist.click({ position: { x: 100, y: height - 10 } });
+  await expect(details).toContainText("Current track details");
+
+  await title.click();
+  await expect(details).not.toContainText("Current track details");
+  await page.getByTestId("music-playlist-summary").click();
+  await expect(details).toContainText("Current track details");
+});
+
 test("a second right click opens the menu at another row", async ({
   page,
 }) => {
