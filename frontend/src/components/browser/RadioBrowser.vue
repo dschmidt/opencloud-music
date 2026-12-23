@@ -14,8 +14,14 @@
     <div
       class="music-browser-list ext:relative ext:min-h-0 ext:grow ext:overflow-y-auto ext:px-1 ext:pb-(--music-browser-overlap)"
     >
+      <div v-if="isLoading" class="ext:flex ext:justify-center ext:pt-4">
+        <oc-spinner
+          :aria-label="$gettext('Loading the stations…')"
+          data-testid="music-radio-loading"
+        />
+      </div>
       <p
-        v-if="message"
+        v-else-if="message"
         class="ext:m-0 ext:px-2 ext:text-sm ext:text-role-on-surface-variant"
         data-testid="music-radio-message"
         v-text="message"
@@ -61,13 +67,11 @@ const nodes = computed(() =>
     }))
 )
 
+const isLoading = computed(() => !unref(stations) && unref(loadError) === undefined)
 const message = computed(() => {
   const reason = unref(loadError)
   if (reason !== undefined) {
     return $gettext('The stations could not be loaded: %{reason}', { reason })
-  }
-  if (!unref(stations)) {
-    return $gettext('Loading the stations…')
   }
   return unref(stations)?.length ? undefined : $gettext('No stations yet.')
 })
