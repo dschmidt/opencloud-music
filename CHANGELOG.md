@@ -8,6 +8,7 @@
 
 ### 📈 Enhancement
 
+- feat(web): show the song a station plays [[#146](https://github.com/dschmidt/opencloud-music/pull/146)]
 - feat: set covers for radio stations [[#145](https://github.com/dschmidt/opencloud-music/pull/145)]
 - feat(web): play internet radio [[#142](https://github.com/dschmidt/opencloud-music/pull/142)]
 - feat(backend): support internet radio [[#141](https://github.com/dschmidt/opencloud-music/pull/141)]
