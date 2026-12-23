@@ -493,7 +493,7 @@ jobs:
             | "| \($app.icon) | \($app.platform) | [\($app.file)](\($run)/artifacts/\($artifact.id)) | \($artifact.size_in_bytes / 1048576 | round) MB |"' "$RUNNER_TEMP/artifacts.json")
           commands=$(jq -r --argjson apps "$apps" --arg id "$GITHUB_RUN_ID" --arg repo "$GH_REPO" '
             [.artifacts[].name] as $names | $apps[] | select(.artifact | IN($names[]))
-            | "# \(.platform)\ncd \"$(mktemp -d)\" && gh run download \($id) -R \($repo) -n \(.artifact) && \(.start)"' artifacts.json)
+            | "# \(.platform)\ncd \"$(mktemp -d)\" && gh run download \($id) -R \($repo) -n \(.artifact) && \(.start)"' "$RUNNER_TEMP/artifacts.json")
           body="<!-- app-downloads -->
           ## 📦 Try this pull request
 
