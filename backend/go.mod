@@ -10,6 +10,7 @@ replace github.com/go-micro/plugins/v4/store/nats-js-kv => github.com/opencloud-
 
 require (
 	github.com/go-chi/chi/v5 v5.5.0
+	github.com/google/uuid v1.6.0
 	github.com/oapi-codegen/runtime v1.10.0
 	github.com/opencloud-eu/libre-graph-api-go v1.0.9-0.20261218130358-2edcb30df761
 	github.com/opencloud-eu/opencloud v1.1.1-0.20261208103011-c7e987da9836
@@ -100,7 +101,6 @@ require (
 	github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/google/renameio/v2 v2.0.2 // indirect
-	github.com/google/uuid v1.6.0 // indirect
 	github.com/gookit/config/v2 v2.2.11 // indirect
 	github.com/gookit/goutil v0.10.0 // indirect
 	github.com/gorilla/handlers v1.5.2 // indirect

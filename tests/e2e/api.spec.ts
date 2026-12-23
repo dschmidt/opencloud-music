@@ -232,6 +232,21 @@ test('tells players that the user is an admin', async ({ request }) => {
   expect((await subsonic(request, 'getUser', { username: 'admin' })).user.adminRole).toBe(true)
 })
 
+test('creates, changes and deletes a radio station', async ({ request }) => {
+  const stations = async () =>
+    (await subsonic(request, 'getInternetRadioStations')).internetRadioStations.internetRadioStation.filter(
+      ({ name }) => name.startsWith('API')
+    )
+  const station = { name: 'API', streamUrl: 'http://radio.example.com/', homepageUrl: 'https://example.com/' }
+  await subsonic(request, 'createInternetRadioStation', station)
+  const [{ id, ...created }] = await stations()
+  expect(created).toEqual({ name: 'API', streamUrl: station.streamUrl, homePageUrl: station.homepageUrl })
+  await subsonic(request, 'updateInternetRadioStation', { ...station, id, name: 'API 2' })
+  expect(await stations()).toMatchObject([{ id, name: 'API 2' }])
+  expect((await subsonic(request, 'deleteInternetRadioStation', { id })).status).toBe('ok')
+  expect(await stations()).toEqual([])
+})
+
 test('answers in XML that fits the Subsonic schema', async ({ request }) => {
   const schema = await request.get(
     'https://raw.githubusercontent.com/airsonic/airsonic/5ccca059d5cfe3dd19734c27861b434ea21b43d8/subsonic-rest-api/src/main/resources/subsonic-rest-api.xsd'

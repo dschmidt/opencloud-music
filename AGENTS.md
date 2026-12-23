@@ -13,6 +13,7 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 | `getIndexes`, `getMusicDirectory` | `GET /graph/v1.0/drives/<space>/items/<folder>/children` |
 | `tokenInfo`, `getUser` | `GET /graph/v1.0/me` |
 | `stream`, `download` | WebDAV GET on `/dav/spaces/<song ID>` |
+| Internet radio | JSPF file in the personal space, over WebDAV |
 | `getCoverArt` | Preview of the song, or of one representative track for `ar-…` / `al-…` IDs |
 
 - **Credentials**: HTTP Basic or `u`+`p` carry an app token (native clients), Bearer carries an OIDC token (web UI extension). Legacy `t`+`s` auth gets error 42, because verifying the hash needs the plaintext app token.
@@ -39,6 +40,8 @@ opencloud-music is an OpenSubsonic-compatible façade over OpenCloud. It is stat
 - Handlers implement the generated `ServerInterface`. Route wiring lives in `backend/internal/server/router.go`.
 - `backend/go.mod` pins `github.com/opencloud-eu/opencloud` to the commit of a release. Go cannot use the release tags, because the module path lacks the major version, and Renovate leaves the module alone. Raise it by hand: `go get github.com/opencloud-eu/opencloud@<commit of the release>`, then `go mod tidy`.
 - `internal/opencloud/` is the only code that talks to OpenCloud: search, `/me` and single files over the Graph API, file contents and covers over WebDAV.
+- `internal/jspf/` reads and writes [JSPF](https://www.xspf.org/jspf), the JSON version of XSPF, and keeps the fields it doesn't know. It knows nothing of OpenCloud.
+- `internal/server/radio.go` keeps the radio stations of a user in `/.apps/music/radio/stations.jspf`. A write goes out with `If-Match` and is applied again when the file changed in the meantime.
 - `internal/server/library.go` gets artists and albums with one nested aggregation (artist, album, `sum(duration)`), so that a library of any size needs one request.
 - `internal/debug/` starts the debug server of every OpenCloud service (`/healthz`, `/readyz`, `/metrics`, pprof) on `MUSIC_DEBUG_ADDR`. The `health` command asks it.
 
