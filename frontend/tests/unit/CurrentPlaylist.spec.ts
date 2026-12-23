@@ -291,7 +291,7 @@ describe('CurrentPlaylist', () => {
     it('names what it is about, which the drawer of a small screen covers', async () => {
       const wrapper = mountPlaylist()
       await getRows(wrapper)[1].trigger('contextmenu')
-      expect(wrapper.find('[id^="music-playlist-menu"]').attributes('data-title')).toBe(stayClean)
+      expect(wrapper.find('#music-playlist-menu').attributes('data-title')).toBe(stayClean)
 
       await getRows(wrapper)[2].trigger('click', { ctrlKey: true })
       await getRows(wrapper)[1].find('[data-testid="menu-button"]').trigger('click')
@@ -302,7 +302,7 @@ describe('CurrentPlaylist', () => {
       const wrapper = mountPlaylist()
       await getRows(wrapper)[1].trigger('contextmenu')
       expect(getSelected(wrapper)).toEqual([stayClean])
-      expect(wrapper.find('[id^="music-playlist-menu"]').attributes('data-at-pointer')).toBe('true')
+      expect(wrapper.find('#music-playlist-menu').attributes('data-at-pointer')).toBe('true')
       expect(getRows(wrapper)[1].find('.oc-drop').exists()).toBe(false)
       expect(getMenuActions(wrapper)).toEqual(['play', 'queue', 'stop-after', 'remove'])
     })
@@ -312,7 +312,7 @@ describe('CurrentPlaylist', () => {
       await getRows(wrapper)[1].find('[data-testid="menu-button"]').trigger('click')
       expect(getSelected(wrapper)).toEqual([stayClean])
       expect(getRows(wrapper)[1].find('.oc-drop').exists()).toBe(true)
-      expect(wrapper.find('[id^="music-playlist-menu"]').exists()).toBe(false)
+      expect(wrapper.find('#music-playlist-menu').exists()).toBe(false)
       expect(getMenuActions(wrapper)).toEqual(['play', 'queue', 'stop-after', 'remove'])
     })
 

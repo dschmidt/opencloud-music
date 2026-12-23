@@ -19,10 +19,13 @@
       :style="{ transformOrigin: `${shownProgress ?? 0}% 50%` }"
       data-testid="music-progress-bar"
     >
-      <progress-bar
-        :progress="shownProgress"
-        :active="!!currentTrack"
-        :update-interval="isPlaying && scrubPosition === null ? CLOCK_MS : undefined"
+      <custom-component-target
+        :extension-point="progressBarExtensionPoint"
+        :component-props="{
+          progress: shownProgress,
+          active: !!currentTrack,
+          updateInterval: isPlaying && scrubPosition === null ? CLOCK_MS : undefined
+        }"
       />
     </div>
   </div>
@@ -30,7 +33,8 @@
 
 <script setup lang="ts">
 import { computed, unref } from 'vue'
-import { ProgressBar } from '../../compat'
+import { progressBarExtensionPoint } from '@opencloud-eu/web-pkg'
+import { CustomComponentTarget } from '../../compat'
 import { CLOCK_MS, formatDuration, usePlayer } from '../../player/usePlayer'
 
 const { currentTrack, progress, position, isPlaying, capabilities, seek } = usePlayer()

@@ -1,5 +1,6 @@
 import './navigation.css'
-import { CustomComponentTarget, progressBarExtensionPoint } from '@opencloud-eu/web-pkg'
+import { CustomComponentTarget as WebComponentTarget } from '@opencloud-eu/web-pkg'
+import type { OcDrop as WebDrop } from '@opencloud-eu/design-system/components'
 import {
   defineAsyncComponent,
   getCurrentInstance,
@@ -7,8 +8,7 @@ import {
   resolveComponent,
   type FunctionalComponent
 } from 'vue'
-
-export { default as PointerMenu } from './PointerMenu.vue'
+import MovableDrop from './MovableDrop.vue'
 
 const OwnTree = defineAsyncComponent(() => import('./tree/OcTree.vue'))
 
@@ -18,30 +18,34 @@ export const OcTree: FunctionalComponent<any> = (_, { attrs, slots }) => {
 }
 OcTree.inheritAttrs = false
 
-interface ProgressBarProps {
-  progress: number | null
-  active: boolean
-  updateInterval?: number
+export const OcDrop = MovableDrop as unknown as typeof WebDrop
+
+interface ProgressBarTargetProps {
+  // an older Web has no extension point for the progress bar
+  extensionPoint: unknown
+  componentProps: { progress: number | null; active: boolean; updateInterval?: number }
 }
 
-export const ProgressBar: FunctionalComponent<ProgressBarProps> = (props) => {
-  if (progressBarExtensionPoint) {
-    return h(CustomComponentTarget as any, {
-      extensionPoint: progressBarExtensionPoint,
-      componentProps: { ...props }
-    })
+const ProgressBarTarget: FunctionalComponent<ProgressBarTargetProps> = (props) => {
+  if (props.extensionPoint) {
+    return h(WebComponentTarget as any, props)
   }
-  return props.active
+  const { active, progress } = props.componentProps
+  return active
     ? h(resolveComponent('OcProgress') as any, {
-        value: props.progress ?? 0,
+        value: progress ?? 0,
         max: 100,
         size: 'xsmall',
         'aria-hidden': 'true'
       })
     : null
 }
-ProgressBar.props = ['progress', 'active', 'updateInterval']
+ProgressBarTarget.props = ['extensionPoint', 'componentProps']
+export const CustomComponentTarget = ProgressBarTarget
 
-// an older Web scrolls the whole navigation
-export const findNavScroller = (element: Element) =>
-  element.closest('.oc-sidebar-nav-scroll-area, #web-nav-sidebar')
+export function provideNavScrollArea() {
+  const nav = document.querySelector('#web-nav-sidebar')
+  if (nav && !nav.querySelector('.oc-sidebar-nav-scroll-area')) {
+    nav.classList.add('oc-sidebar-nav-scroll-area')
+  }
+}

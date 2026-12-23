@@ -120,9 +120,16 @@
       "
     />
 
-    <pointer-menu ref="menuAtPointer" menu-id="music-playlist-menu" :title="menuTitle">
+    <oc-drop
+      ref="pointerMenu"
+      drop-id="music-playlist-menu"
+      :title="menuTitle"
+      mode="manual"
+      padding-size="small"
+      close-on-click
+    >
       <context-action-menu :menu-sections="menuSections" :action-options="{}" />
-    </pointer-menu>
+    </oc-drop>
 
     <div
       v-if="dropTarget && playlist.length"
@@ -149,6 +156,7 @@ import { useGettext } from 'vue3-gettext'
 import {
   ContextActionMenu,
   ContextMenuQuickAction,
+  createVirtualCursorElement,
   Key,
   Modifier,
   useKeyboardActions,
@@ -157,7 +165,7 @@ import {
   type MenuSection
 } from '@opencloud-eu/web-pkg'
 import type { FieldType } from '@opencloud-eu/design-system/helpers'
-import { PointerMenu } from '../../compat'
+import { OcDrop } from '../../compat'
 import { getDragged, startDrag } from '../../player/dragging'
 import {
   formatDuration,
@@ -368,7 +376,7 @@ const menuTitle = computed(() => {
 type QuickAction = InstanceType<typeof ContextMenuQuickAction>
 // the menu of a row opens next to its button, towards the table. At the pointer it opens like any other menu.
 const menus = new Map<number, QuickAction['drop']>()
-const menuAtPointer = useTemplateRef<InstanceType<typeof PointerMenu>>('menuAtPointer')
+const pointerMenu = useTemplateRef<InstanceType<typeof OcDrop>>('pointerMenu')
 
 function setMenu(id: number, quickAction: QuickAction | null) {
   const menu = quickAction?.drop
@@ -384,7 +392,7 @@ function showMenu(entry: PlaylistEntry, event?: MouseEvent) {
     select(entry.id)
   }
   if (event) {
-    unref(menuAtPointer)?.show(event)
+    unref(pointerMenu)?.show({ anchorElement: createVirtualCursorElement(event), move: true })
     return
   }
   menus.get(entry.id)?.show()

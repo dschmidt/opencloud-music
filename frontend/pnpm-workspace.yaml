@@ -1,3 +1,4 @@
 minimumReleaseAge: 4320
 patchedDependencies:
+  '@opencloud-eu/design-system@9.0.0': patches/@opencloud-eu__design-system@9.0.0.patch
   '@opencloud-eu/web-pkg@9.0.0': patches/@opencloud-eu__web-pkg@9.0.0.patch

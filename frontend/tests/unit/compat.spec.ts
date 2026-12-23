@@ -2,26 +2,21 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
-const web = vi.hoisted(() => ({ progressBarExtensionPoint: undefined as unknown }))
-const CustomComponentTarget = defineComponent({
+const WebTarget = defineComponent({
   props: { extensionPoint: Object, componentProps: Object },
   render: () => h('div')
 })
 vi.mock('@opencloud-eu/web-pkg', () => ({
-  get progressBarExtensionPoint() {
-    return web.progressBarExtensionPoint
-  },
   get CustomComponentTarget() {
-    return CustomComponentTarget
-  },
-  createVirtualCursorElement: ({ clientX, clientY }: MouseEvent) => ({ clientX, clientY })
+    return WebTarget
+  }
 }))
 vi.mock('../../src/compat/tree/OcTree.vue', () => ({
   __esModule: true,
   default: { props: ['data'], template: '<div data-testid="own-tree">{{ data }}</div>' }
 }))
 
-import { findNavScroller, OcTree, PointerMenu, ProgressBar } from '../../src/compat'
+import { CustomComponentTarget, OcDrop, OcTree, provideNavScrollArea } from '../../src/compat'
 
 const mountTree = async (components = {}) => {
   const wrapper = mount(OcTree, { attrs: { data: ['node'] }, global: { components } })
@@ -48,58 +43,80 @@ describe('compat', () => {
     )
   })
 
-  describe('ProgressBar', () => {
+  describe('OcDrop', () => {
+    const shown = vi.fn()
+    type Show = (options: { anchorElement: string; move?: boolean }) => void
+    const moveTo = (places: string[], getShow: (drop: number) => Show) => {
+      let count = 0
+      const WebDrop = defineComponent({
+        setup: (_, { expose }) => {
+          expose({ show: getShow(++count) })
+          return () => h('div')
+        }
+      })
+      const { vm } = mount(OcDrop as any, { global: { components: { OcDrop: WebDrop } } })
+      shown.mockClear()
+      places.forEach((anchorElement) => (vm as any).show({ anchorElement, move: true }))
+      return shown.mock.calls
+    }
+
+    it('moves the one of a Web that can', () => {
+      const calls = moveTo(
+        ['a', 'b'],
+        (drop) =>
+          ({ anchorElement, move }) =>
+            shown(drop, anchorElement, move)
+      )
+      expect(calls).toEqual([
+        [1, 'a', true],
+        [1, 'b', true]
+      ])
+    })
+
+    it('opens two in turns without that', () => {
+      const calls = moveTo(
+        ['a', 'b', 'c'],
+        (drop) =>
+          ({ anchorElement }) =>
+            shown(drop, anchorElement)
+      )
+      expect(calls).toEqual([
+        [2, 'a'],
+        [1, 'b'],
+        [2, 'c']
+      ])
+    })
+  })
+
+  describe('CustomComponentTarget', () => {
     const OcProgress = defineComponent({ props: ['value', 'max'], render: () => h('div') })
-    const mountBar = (active = true) =>
-      mount(ProgressBar, {
-        props: { progress: 40, active, updateInterval: 250 },
+    const extensionPoint = { id: 'progress-bar' }
+    const mountBar = (extensionPoint: unknown, active = true) =>
+      mount(CustomComponentTarget, {
+        props: { extensionPoint, componentProps: { progress: 40, active, updateInterval: 250 } },
         global: { components: { OcProgress } }
       })
 
-    it('is the one the user picked', () => {
-      web.progressBarExtensionPoint = { id: 'progress-bar' }
-      const target = mountBar().findComponent(CustomComponentTarget)
-      expect(target.props()).toEqual({
-        extensionPoint: { id: 'progress-bar' },
+    it('shows the progress bar the user picked', () => {
+      expect(mountBar(extensionPoint).findComponent(WebTarget).props()).toEqual({
+        extensionPoint,
         componentProps: { progress: 40, active: true, updateInterval: 250 }
       })
     })
 
-    it('is a plain one on a Web without the extension point', () => {
-      web.progressBarExtensionPoint = undefined
-      expect(mountBar().findComponent(OcProgress).props()).toEqual({ value: 40, max: 100 })
-      expect(mountBar(false).findComponent(OcProgress).exists()).toBe(false)
+    it('shows a plain one on a Web without the extension point', () => {
+      expect(mountBar(undefined).findComponent(OcProgress).props()).toEqual({ value: 40, max: 100 })
+      expect(mountBar(undefined, false).findComponent(OcProgress).exists()).toBe(false)
     })
-  })
-
-  it('opens a menu at the pointer with one drop after the other', () => {
-    const show = vi.fn()
-    const OcDrop = defineComponent({
-      props: ['dropId'],
-      setup: (props, { expose }) => {
-        expose({ show: ({ anchorElement }: any) => show(props.dropId, anchorElement.clientX) })
-        return () => h('div')
-      }
-    })
-    const { vm } = mount(PointerMenu, {
-      props: { menuId: 'menu', title: 'Menu' },
-      global: { components: { OcDrop } }
-    })
-    for (const clientX of [1, 2, 3]) {
-      vm.show(new MouseEvent('contextmenu', { clientX }))
-    }
-    expect(show.mock.calls).toEqual([
-      ['menu-1', 1],
-      ['menu-2', 2],
-      ['menu-1', 3]
-    ])
   })
 
   it.each([
-    ['<div class="oc-sidebar-nav-scroll-area"><i /></div>', 'oc-sidebar-nav-scroll-area'],
-    ['<i />', 'nav']
-  ])('finds what scrolls the navigation', (content, expected) => {
-    document.body.innerHTML = `<aside id="web-nav-sidebar" class="nav">${content}</aside>`
-    expect(findNavScroller(document.querySelector('i')!)?.className).toBe(expected)
+    ['<div class="oc-sidebar-nav-scroll-area" id="inner" />', 'inner'],
+    ['', 'web-nav-sidebar']
+  ])('has one scroll area in the navigation', (content, expected) => {
+    document.body.innerHTML = `<aside id="web-nav-sidebar">${content}</aside>`
+    provideNavScrollArea()
+    const areas = [...document.querySelectorAll('.oc-sidebar-nav-scroll-area')]
+    expect(areas.map(({ id }) => id)).toEqual([expected])
   })
 })
