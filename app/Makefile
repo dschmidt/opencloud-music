@@ -1,5 +1,5 @@
 ifndef VERSION_CONFIG
-export VERSION_CONFIG := $(shell ./version.sh)
+export VERSION_CONFIG := {"version":"$(shell ../dev/version.sh)"}
 endif
 
 .PHONY: install icons web generate music dist dist-web dev linux android-image android android-emulator-up android-emulator-down android-e2e

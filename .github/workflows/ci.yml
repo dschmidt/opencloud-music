@@ -25,6 +25,8 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
@@ -41,7 +43,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm check:types
       - run: pnpm test:unit --watch=false
-      - run: pnpm version "$(../dev/version.sh)" --no-git-tag-version --no-git-checks
+      - run: jq --arg version "$(../dev/version.sh)" '.version = $version' package.json > package.json.new && mv package.json.new package.json
       - run: pnpm build
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -58,6 +60,8 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
@@ -242,6 +246,8 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - name: Download OpenCloud Web
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -287,7 +293,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: make icons
-      - run: pnpm tauri build --bundles appimage --config "$(./version.sh)"
+      - run: pnpm tauri build --bundles appimage --config "{\"version\":\"$(../dev/version.sh)\"}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -309,6 +315,8 @@ jobs:
       NDK_VERSION: 30.0.16248370
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - name: Download OpenCloud Web
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -367,7 +375,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm tauri android init --ci
       - run: make icons
-      - run: pnpm tauri android build --apk --debug --target ${{ matrix.target }} --config "$(./version.sh)"
+      - run: pnpm tauri android build --apk --debug --target ${{ matrix.target }} --config "{\"version\":\"$(../dev/version.sh)\"}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
