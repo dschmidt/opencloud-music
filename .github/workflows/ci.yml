@@ -387,9 +387,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: make android-project
       - name: Sign with the debug key of the repository
-        run: mkdir -p ~/.android && cp android/debug.keystore ~/.android/
+        run: |
+          mkdir -p "$RUNNER_TEMP/android-user-home"
+          cp android/debug.keystore "$RUNNER_TEMP/android-user-home/"
+          echo "ANDROID_USER_HOME=$RUNNER_TEMP/android-user-home" >> "$GITHUB_ENV"
       - run: pnpm tauri android build --apk --debug --target ${{ matrix.target }} --config "{\"version\":\"$(../dev/version.sh)\"}"
 
+      - name: Check the signature
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk \
+            | grep -q "SHA-256 digest: ef2ec7da34e95e9d6b8b335fb67953888504394bb20aba78052ebd007b16c06b"
       - run: mv src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk "$RUNNER_TEMP/opencloud-music-$(../dev/version.sh)-${{ matrix.target }}.apk"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
