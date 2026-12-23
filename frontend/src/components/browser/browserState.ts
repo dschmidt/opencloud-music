@@ -44,6 +44,8 @@ export const fold = (text: string) =>
     .toLowerCase()
 
 export const activeTab = ref<TabId>('collection')
+/** only the tabs are left of the browser */
+export const isCollapsed = ref(false)
 export const collectionFilter = ref('')
 export const expandedCollection = ref<string[]>([])
 /** the artists as loaded last, shown until they are loaded again */

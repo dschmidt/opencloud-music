@@ -46,13 +46,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, unref, useTemplateRef, watch } from 'vue'
+import { computed, ref, shallowRef, unref, useTemplateRef, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { Album, Artist, Track } from '../../library/types'
 import { useLibrary } from '../../library/useLibrary'
 import BrowserTree from './BrowserTree.vue'
 import {
   activeTab,
+  isCollapsed,
   collectionFilter,
   collectionIndexes,
   expandedCollection,
@@ -79,12 +80,13 @@ async function load() {
     loadError.value = getMessage(reason)
   }
 }
-onMounted(load)
+load()
 
 const tree = useTemplateRef<InstanceType<typeof BrowserTree>>('tree')
 const searchCount = ref(0)
-watch(activeTab, (tab) => {
-  if (tab === 'collection') {
+const isShown = computed(() => unref(activeTab) === 'collection' && !unref(isCollapsed))
+watch(isShown, (shown) => {
+  if (shown) {
     load()
     unref(tree)?.reload()
     searchCount.value++

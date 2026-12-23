@@ -1,6 +1,8 @@
 <template>
   <div
+    ref="root"
     class="music-library-browser ext:-mt-3 ext:flex ext:h-0 ext:min-h-80 ext:grow"
+    :class="{ 'music-library-browser-collapsed': !isOpen }"
     :style="{ '--music-browser-overlap': `${overlap}px` }"
     data-testid="music-browser"
     @click="keepFromNavigation"
@@ -21,15 +23,16 @@
           type="button"
           role="tab"
           :aria-selected="tab.id === activeTab"
+          :aria-expanded="tab.id === activeTab && isOpen"
           aria-controls="music-browser-panel"
           class="ext:flex ext:cursor-pointer ext:flex-col-reverse ext:items-center ext:gap-2 ext:border-y ext:border-s ext:px-0 ext:py-3 ext:text-sm"
           :class="
-            tab.id === activeTab
+            tab.id === activeTab && isOpen
               ? 'ext:relative ext:z-10 ext:-me-px ext:rounded-s-xl ext:border-role-surface-container-highest ext:bg-role-surface-container ext:font-semibold ext:text-role-on-surface'
               : 'ext:rounded-lg ext:border-transparent ext:bg-transparent ext:text-role-on-surface-variant ext:hover:bg-role-surface-container-highest'
           "
           :data-testid="`music-browser-tab-${tab.id}`"
-          @click="activeTab = tab.id"
+          @click="toggle(tab.id)"
         >
           <oc-icon :name="tab.icon" fill-type="line" size="small" />
           <span class="ext:rotate-180 ext:[writing-mode:vertical-rl]" v-text="tab.label" />
@@ -47,6 +50,7 @@
       </router-link>
     </div>
     <div
+      v-show="isOpen"
       id="music-browser-panel"
       role="tabpanel"
       :aria-labelledby="`music-browser-tab-${activeTab}`"
@@ -58,19 +62,19 @@
         v-text="activeLabel"
       />
       <collection-browser v-show="activeTab === 'collection'" />
-      <radio-browser v-if="activeTab === 'radio'" />
+      <radio-browser v-if="activeTab === 'radio' && isOpen" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, unref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, unref, useTemplateRef } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useRoute } from '@opencloud-eu/web-pkg'
 import { provideNavScrollArea } from '../../compat'
 import CollectionBrowser from './CollectionBrowser.vue'
 import RadioBrowser from './RadioBrowser.vue'
-import { activeTab, type TabId } from './browserState'
+import { activeTab, isCollapsed, type TabId } from './browserState'
 
 const { $gettext } = useGettext()
 const tabs = computed((): { id: TabId; label: string; icon: string }[] => [
@@ -79,6 +83,19 @@ const tabs = computed((): { id: TabId; label: string; icon: string }[] => [
 ])
 
 const activeLabel = computed(() => unref(tabs).find(({ id }) => id === unref(activeTab))?.label)
+
+// the navigation of a small screen is a dialog, which has the room and gets closed as a whole
+const root = useTemplateRef<HTMLElement>('root')
+const canCollapse = ref(true)
+onMounted(() => {
+  canCollapse.value = !unref(root)?.closest('dialog')
+})
+const isOpen = computed(() => !unref(isCollapsed) || !unref(canCollapse))
+
+function toggle(id: TabId) {
+  isCollapsed.value = unref(canCollapse) && unref(isOpen) && id === unref(activeTab)
+  activeTab.value = id
+}
 
 const route = useRoute()
 
@@ -160,6 +177,16 @@ const pageLink = computed(() =>
   .music-browser-list {
     scrollbar-width: thin;
   }
+}
+
+/* collapsed, the navigation is as wide as the tabs, whatever width Web gives it */
+#web-nav-sidebar:has(.music-library-browser-collapsed) {
+  min-width: 48px !important;
+  max-width: 48px !important;
+}
+#web-nav-sidebar:has(.music-library-browser-collapsed) + .oc-sidebar-nav-resize-handle,
+.oc-sidebar-nav-scroll-area:has(.music-library-browser-collapsed) > :last-child {
+  display: none;
 }
 
 /* the navigation of a small screen has the level of a modal and would lie on top of ours */

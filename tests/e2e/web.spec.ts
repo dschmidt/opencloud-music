@@ -464,6 +464,30 @@ test("the dialogs of the radio stations open on top of the navigation of a small
   await expect(stations).toBeVisible();
 });
 
+test("the browser collapses to its tabs", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/music");
+  const tab = page.getByRole("tab", { name: "Collection" });
+  const browser = page.getByTestId("music-collection-browser");
+  const getWidth = async () =>
+    (await page.locator("#web-nav-sidebar").boundingBox())!.width;
+  await expect(browser).toBeVisible();
+  const width = await getWidth();
+
+  await tab.click();
+  await expect(browser).toBeHidden();
+  await expect(tab).toBeVisible();
+  expect(await getWidth()).toBeLessThan(60);
+
+  const reloaded = page.waitForResponse((response) =>
+    response.url().includes("/rest/getArtists"),
+  );
+  await tab.click();
+  await reloaded;
+  await expect(browser).toBeVisible();
+  expect(await getWidth()).toBe(width);
+});
+
 test("a station plays once the service answers again", async ({
   page,
   request,

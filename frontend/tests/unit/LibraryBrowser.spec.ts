@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { enableAutoUnmount, mount, RouterLinkStub } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, unref, type Component } from 'vue'
 import { createLibrary, type Library } from '../../src/library/library'
 import { createFakeEngine } from './fixtures/fakeEngine'
@@ -25,6 +25,7 @@ vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
 import LibraryBrowser from '../../src/components/browser/LibraryBrowser.vue'
 import {
   activeTab,
+  isCollapsed,
   collectionFilter,
   collectionIndexes,
   expandedCollection,
@@ -35,6 +36,7 @@ import { connectEngine, usePlayer } from '../../src/player/usePlayer'
 import { createDataTransfer } from './fixtures/dataTransfer'
 
 connectEngine(createFakeEngine)
+enableAutoUnmount(afterEach)
 
 const reloadChildren = vi.fn()
 const OcTree = defineComponent({
@@ -63,8 +65,12 @@ const settle = async () => {
   await nextTick()
 }
 
-const mountBrowser = async (components: Record<string, Component> = { OcTree }) => {
+const mountBrowser = async (
+  components: Record<string, Component> = { OcTree },
+  attachTo?: HTMLElement
+) => {
   const wrapper = mount(LibraryBrowser, {
+    attachTo,
     global: {
       components: { OcDrop, ...components },
       stubs: { RouterLink: RouterLinkStub, OcIcon: true },
@@ -135,6 +141,7 @@ describe('LibraryBrowser', () => {
     reloadChildren.mockClear()
     route.value = { name: 'music-index' }
     activeTab.value = 'collection'
+    isCollapsed.value = false
     collectionFilter.value = ''
     collectionIndexes.value = undefined
     expandedCollection.value = []
@@ -625,6 +632,88 @@ describe('LibraryBrowser', () => {
 
     await wrapper.findComponent(RouterLinkStub).trigger('click')
     expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('collapses to its tabs with a click on the active one, and opens with any', async () => {
+    const wrapper = await mountBrowser()
+    const panel = wrapper.find<HTMLElement>('#music-browser-panel')
+    const click = (tab: string) =>
+      wrapper.find(`[data-testid="music-browser-tab-${tab}"]`).trigger('click')
+    const isOpen = () => panel.element.style.display !== 'none'
+    expect(isOpen()).toBe(true)
+
+    await click('collection')
+    expect(isOpen()).toBe(false)
+    expect(
+      wrapper.find('[data-testid="music-browser-tab-collection"]').attributes('aria-expanded')
+    ).toBe('false')
+    await click('collection')
+    expect(isOpen()).toBe(true)
+
+    await click('collection')
+    await click('radio')
+    expect(isOpen()).toBe(true)
+    expect(unref(activeTab)).toBe('radio')
+  })
+
+  it('loads what it shows again when it gets opened again', async () => {
+    const wrapper = await mountBrowser()
+    await getChildren(wrapper, getNodes(wrapper)[1])
+    getTree(wrapper).vm.$emit('update:expanded', ['ar-motorhead'])
+    await nextTick()
+    const click = async (tab: string) => {
+      service.requests.length = 0
+      await wrapper.find(`[data-testid="music-browser-tab-${tab}"]`).trigger('click')
+      await settle()
+    }
+
+    await click('collection')
+    expect(service.requests).toEqual([])
+    await click('collection')
+    expect(service.requests).toContain('getArtists')
+    expect(reloadChildren).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'ar-motorhead' })
+    )
+
+    await click('radio')
+    await click('radio')
+    expect(service.requests).toEqual([])
+    await click('radio')
+    expect(service.requests).toContain('getInternetRadioStations')
+  })
+
+  it('asks the server again for what is expanded when the navigation gets rendered again', async () => {
+    const RenderingTree = defineComponent({
+      ...OcTree,
+      mounted() {
+        const [, node] = (this.data ?? []) as BrowserNode[]
+        if (node) {
+          this.loadChildren?.(node, { reason: 'show' })
+        }
+      }
+    })
+    const first = await mountBrowser()
+    await getChildren(first, getNodes(first)[1])
+    first.unmount()
+    service.requests.length = 0
+
+    await mountBrowser({ OcTree: RenderingTree })
+    expect(service.requests).toContain('getArtists')
+    expect(service.requests).toContain('getArtist ar-motorhead')
+  })
+
+  it('stays open in the navigation of a small screen', async () => {
+    isCollapsed.value = true
+    const wrapper = await mountBrowser()
+    expect(wrapper.find<HTMLElement>('#music-browser-panel').element.style.display).toBe('none')
+    wrapper.unmount()
+
+    const navigation = document.createElement('dialog')
+    const inDialog = await mountBrowser({ OcTree }, navigation)
+    const panel = inDialog.find<HTMLElement>('#music-browser-panel')
+    expect(panel.element.style.display).toBe('')
+    await inDialog.find('[data-testid="music-browser-tab-collection"]').trigger('click')
+    expect(panel.element.style.display).toBe('')
   })
 
   it('names the browser the tab shows', async () => {
