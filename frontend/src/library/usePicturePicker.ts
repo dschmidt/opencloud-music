@@ -9,7 +9,15 @@ import {
 } from '@opencloud-eu/web-pkg'
 import type { Resource } from '@opencloud-eu/web-client'
 
-const pictureTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+const pictureTypes = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'image/bmp',
+  'image/x-ms-bmp',
+  'image/tiff'
+]
 
 /** Lets the user pick a picture in OpenCloud. The ID of a file is a cover art ID of our service. */
 export function usePicturePicker() {
