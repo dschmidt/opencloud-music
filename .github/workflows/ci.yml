@@ -450,6 +450,42 @@ jobs:
             emulator.log
           if-no-files-found: ignore
 
+  app-downloads:
+    name: App Downloads
+    runs-on: ubuntu-latest
+    needs: [app-linux, app-android]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      actions: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Link the apps in the pull request
+        run: |
+          run="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          links=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '
+            {"app-linux-appimage": ["Linux (AppImage)", "chmod +x OpenCloud*.AppImage && ./OpenCloud*.AppImage"],
+             "app-android-apk-aarch64": ["Android (APK for phones, arm64)", "adb install app-universal-debug.apk"],
+             "app-android-apk-x86_64": ["Android (APK for the emulator, x86_64)", "adb install app-universal-debug.apk"]} as $apps
+            | .artifacts[] | select($apps[.name]) as $artifact | $apps[.name] as [$label, $start]
+            | "- [\($label)]('"$run"'/artifacts/\($artifact.id))\n  ```sh\n  cd \"$(mktemp -d)\" && gh run download '"$GITHUB_RUN_ID"' -R '"$GH_REPO"' -n \($artifact.name) && \($start)\n  ```"')
+          body="<!-- app-downloads -->
+          ### Apps of this pull request
+
+          $links
+
+          Built from $SHA, kept for 7 days. The APKs are debug builds: a phone installs them without adb once it allows apps from unknown sources."
+          comment=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- app-downloads -->")) | .id' | head -1)
+          if [ -n "$comment" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$comment" -f body="$body" >/dev/null
+          else
+            gh pr comment "$PR" --body "$body"
+          fi
+
   docker-push:
     name: Docker Push
     runs-on: ubuntu-latest
@@ -483,7 +519,7 @@ jobs:
   all-checks-passed:
     name: All Checks Passed
     runs-on: ubuntu-latest
-    needs: [frontend, backend, web, docker-build, e2e, docker-push, app-linux, app-android, app-android-e2e]
+    needs: [frontend, backend, web, docker-build, e2e, docker-push, app-linux, app-android, app-android-e2e, app-downloads]
     if: always()
     steps:
       - name: Check for failures
