@@ -1,6 +1,7 @@
 import { useClientService, useSpacesStore } from '@opencloud-eu/web-pkg'
+import { createFolders } from './createFolders'
 
-const FOLDERS = ['/.apps', '/.apps/music', '/.apps/music/radio', '/.apps/music/radio/covers']
+const FOLDER = '/.apps/music/radio/covers'
 
 const hasNoFolder = (reason: unknown) =>
   [404, 409].includes((reason as { statusCode?: number })?.statusCode ?? 0)
@@ -14,7 +15,7 @@ export function usePictureUpload() {
     const { webdav } = clientService
     const { personalSpace } = spacesStore
     const extension = picture.name.split('.').at(-1)?.toLowerCase()
-    const path = `${FOLDERS.at(-1)}/${crypto.randomUUID()}.${extension}`
+    const path = `${FOLDER}/${crypto.randomUUID()}.${extension}`
     const content = await picture.arrayBuffer()
     const put = () => webdav.putFileContents(personalSpace, { path, content })
 
@@ -22,12 +23,7 @@ export function usePictureUpload() {
       if (!hasNoFolder(reason)) {
         throw reason
       }
-      for (const folder of FOLDERS) {
-        // one that exists is refused, and without the folder the upload fails again
-        await webdav
-          .createFolder(personalSpace, { path: folder, fetchFolder: false })
-          .catch((): undefined => undefined)
-      }
+      await createFolders(webdav, personalSpace, FOLDER)
       return put()
     })
     return fileId ?? id

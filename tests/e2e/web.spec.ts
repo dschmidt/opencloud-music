@@ -466,6 +466,97 @@ test("a station plays once the service answers again", async ({
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
+test("the collection loads again when its tab opens again", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/music");
+  const browser = page.getByTestId("music-collection-browser");
+  const artist = browser.getByRole("treeitem", { name: /Test Artist/ }).first();
+  await artist.getByText("Test Artist", { exact: true }).click();
+  await page.keyboard.press("ArrowRight");
+  const album = browser.getByText("Test Album", { exact: true });
+  await expect(album).toBeVisible();
+
+  await page.getByRole("tab", { name: "Radio" }).click();
+  const reloaded = ["getArtists", "getArtist"].map((endpoint) =>
+    page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith(`/${endpoint}`),
+    ),
+  );
+  await page.getByRole("tab", { name: "Collection" }).click();
+  await expect(album).toBeVisible();
+  await Promise.all(reloaded);
+});
+
+test("the radio stations follow changes from elsewhere", async ({
+  page,
+  request,
+}) => {
+  const authorization = await signIn(page);
+  const { value: drives } = await (
+    await request.get("/graph/v1.0/me/drives", { headers: { authorization } })
+  ).json();
+  const { root } = drives.find(
+    ({ driveType }: { driveType: string }) => driveType === "personal",
+  );
+  const coverUrl = `${root.webDavUrl}/web-radio-cover.png`;
+  const picture = readFileSync(
+    new URL("./fixtures/station-cover.png", import.meta.url),
+  );
+  const upload = () =>
+    request.put(coverUrl, { headers: { authorization }, data: picture });
+  const id = (await upload()).headers()["oc-fileid"];
+
+  const watching = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PROPFIND" &&
+      response.url().endsWith("/.apps/music/radio") &&
+      response.status() === 207,
+  );
+  await page.goto("/music");
+  await page.getByRole("tab", { name: "Radio" }).click();
+  await watching;
+  const browser = page.getByTestId("music-radio-browser");
+  let loads = 0;
+  page.on("request", (sent) => {
+    if (sent.url().includes("getInternetRadioStations")) loads++;
+  });
+
+  await subsonic(request, "createInternetRadioStation", {
+    name: "Web Radio Elsewhere",
+    streamUrl: "https://radio.example.com/live",
+    coverArt: id,
+  });
+  await expect(browser.getByText("Web Radio Elsewhere")).toBeVisible();
+  const cover = browser
+    .getByRole("treeitem", { name: /Web Radio Elsewhere/ })
+    .locator("img");
+  await expect(cover).toBeVisible();
+
+  const before = await cover.getAttribute("src");
+  await upload();
+  await expect(cover).not.toHaveAttribute("src", before!);
+  await request.delete(coverUrl, { headers: { authorization } });
+  await expect(cover).toBeHidden();
+
+  loads = 0;
+  await page.getByTestId("music-radio-add").click();
+  const dialog = page.getByRole("dialog", { name: "Add station" });
+  await dialog.getByLabel("Name").fill("Web Radio Here");
+  await dialog
+    .getByLabel("Address of the stream")
+    .fill("https://radio.example.com/live");
+  const changed = page.waitForResponse((response) =>
+    response.url().includes("createInternetRadioStation"),
+  );
+  await dialog.getByRole("button", { name: "Add" }).click();
+  await changed;
+  await expect(browser.getByText("Web Radio Here")).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(loads).toBe(1);
+});
+
 test("a radio station shows the song it plays", async ({ page }) => {
   const allowAll = { "Access-Control-Allow-Origin": "*" };
   let song: object = {};

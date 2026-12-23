@@ -70,6 +70,10 @@ OpenSubsonic. `getOpenSubsonicExtensions` lists it as `opencloudRadioCoverArt`.
 
 Anything else is an error.
 
+`getOpenSubsonicExtensions` also lists `opencloudServer`. It tells a player that
+IDs of songs and covers are IDs of files in OpenCloud, and that the stations are
+in the file above. The web player goes by it to follow changes of that file.
+
 Players connect to the stream themselves. [Internet radio](user/radio.md) tells
 what that means for listeners.
 

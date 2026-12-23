@@ -23,6 +23,7 @@
       <browser-tree
         v-else
         :key="treeKey"
+        ref="tree"
         v-model:expanded="expanded"
         :label="$gettext('Collection')"
         :nodes="nodes"
@@ -45,12 +46,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, unref, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, unref, useTemplateRef, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { Album, Artist, Track } from '../../library/types'
 import { useLibrary } from '../../library/useLibrary'
 import BrowserTree from './BrowserTree.vue'
 import {
+  activeTab,
   collectionFilter,
   collectionIndexes,
   expandedCollection,
@@ -68,12 +70,24 @@ const getMessage = (reason: unknown) => (reason instanceof Error ? reason.messag
 const byYear = (a: { year?: number }, b: { year?: number }) => (a.year ?? 9999) - (b.year ?? 9999)
 const toPrefix = (year?: number) => (year === undefined ? undefined : String(year))
 
-onMounted(async () => {
+async function load() {
+  library.forgetCollection()
   try {
     collectionIndexes.value = await library.getArtistIndexes()
     loadError.value = undefined
   } catch (reason) {
     loadError.value = getMessage(reason)
+  }
+}
+onMounted(load)
+
+const tree = useTemplateRef<InstanceType<typeof BrowserTree>>('tree')
+const searchCount = ref(0)
+watch(activeTab, (tab) => {
+  if (tab === 'collection') {
+    load()
+    unref(tree)?.reload()
+    searchCount.value++
   }
 })
 
@@ -112,8 +126,8 @@ const term = computed(() => unref(collectionFilter).trim())
 const search = shallowRef<{ term: string; tracks: Track[]; isCut: boolean }>()
 
 watch(
-  term,
-  (text, _previous, onCleanup) => {
+  [term, searchCount],
+  ([text], _previous, onCleanup) => {
     searchError.value = undefined
     if (!text) {
       search.value = undefined
@@ -214,8 +228,10 @@ const nodes = computed(() => unref(found)?.nodes ?? unref(artistNodes))
 const treeKey = computed(() => (unref(found) ? 'search' : 'collection'))
 
 const expandedFound = ref<string[]>([])
-watch(found, (result) => {
-  expandedFound.value = result?.expanded ?? []
+watch(search, (result, previous) => {
+  if (result?.term !== previous?.term) {
+    expandedFound.value = unref(found)?.expanded ?? []
+  }
 })
 
 const expanded = computed({

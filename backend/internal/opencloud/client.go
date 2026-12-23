@@ -213,6 +213,7 @@ func (c *Client) do(ctx context.Context, method, path string, header http.Header
 	}
 	req.Header = header
 	creds.Authorize(req)
+	setInitiator(req)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("opencloud: %w", err)

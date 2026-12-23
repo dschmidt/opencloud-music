@@ -5,20 +5,28 @@ import { CustomComponentTarget as WebComponentTarget } from '@opencloud-eu/web-p
 import type { OcDrop as WebDrop } from '@opencloud-eu/design-system/components'
 import {
   defineAsyncComponent,
+  defineComponent,
   getCurrentInstance,
   h,
+  ref,
   resolveComponent,
+  unref,
   type FunctionalComponent
 } from 'vue'
 import OcDropShim from './OcDropShim.vue'
 
 const OwnTree = defineAsyncComponent(() => import('./tree/OcTree.vue'))
 
-export const OcTree: FunctionalComponent<any> = (_, { attrs, slots }) => {
-  const webTree: any = getCurrentInstance()?.appContext.components.OcTree
-  return h(webTree?.props?.multiple ? webTree : OwnTree, attrs, slots)
-}
-OcTree.inheritAttrs = false
+export const OcTree: any = defineComponent({
+  inheritAttrs: false,
+  setup(_, { attrs, slots, expose }) {
+    const tree = ref<any>()
+    expose({ reloadChildren: (node: object) => unref(tree)?.reloadChildren(node) })
+    const webTree: any = getCurrentInstance()?.appContext.components.OcTree
+    const component = webTree?.props?.multiple ? webTree : OwnTree
+    return () => h(component, { ...attrs, ref: tree }, slots)
+  }
+})
 
 export const OcDrop = OcDropShim as unknown as typeof WebDrop
 

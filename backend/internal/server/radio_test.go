@@ -232,3 +232,19 @@ func TestStationCovers(t *testing.T) {
 		}
 	}
 }
+
+func TestInitiatorReachesOpenCloud(t *testing.T) {
+	for _, want := range []string{"tab-1", ""} {
+		var got []string
+		handler := handlerFor(t, func(w http.ResponseWriter, r *http.Request) {
+			got = append(got, r.Header.Get("Initiator-ID"))
+			(&fakeSpace{}).ServeHTTP(w, r)
+		})
+		r := httptest.NewRequest(http.MethodGet, "/rest/getInternetRadioStations?u=alan&p=token", nil)
+		r.Header.Set("Initiator-ID", want)
+		handler.ServeHTTP(httptest.NewRecorder(), r)
+		if !slices.Equal(got, []string{want, want}) {
+			t.Errorf("got %q, want %q on every request", got, want)
+		}
+	}
+}

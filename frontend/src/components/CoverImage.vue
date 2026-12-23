@@ -29,14 +29,20 @@ const library = useLibrary()
 const url = ref<string>()
 
 watch(
-  () => coverArt,
-  async (id) => {
-    url.value = undefined
+  [() => coverArt, () => coverArt && library.getCoverVersion(coverArt)],
+  async ([id], [previousId], onCleanup) => {
+    if (id !== previousId) {
+      url.value = undefined
+    }
     if (!id) {
       return
     }
+    let isOutdated = false
+    onCleanup(() => {
+      isOutdated = true
+    })
     const loaded = await library.getCoverUrl(id, size)
-    if (id === coverArt) {
+    if (!isOutdated) {
       url.value = loaded
     }
   },

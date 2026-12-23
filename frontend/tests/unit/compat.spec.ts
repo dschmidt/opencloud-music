@@ -11,9 +11,14 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
     return WebTarget
   }
 }))
+const reloadChildren = vi.hoisted(() => vi.fn())
 vi.mock('../../src/compat/tree/OcTree.vue', () => ({
   __esModule: true,
-  default: { props: ['data'], template: '<div data-testid="own-tree">{{ data }}</div>' }
+  default: {
+    props: ['data'],
+    methods: { reloadChildren: (node: object) => reloadChildren('own', node) },
+    template: '<div data-testid="own-tree">{{ data }}</div>'
+  }
 }))
 
 import { CustomComponentTarget, OcDrop, OcTree, provideNavScrollArea } from '../../src/compat'
@@ -41,6 +46,22 @@ describe('compat', () => {
         expect(wrapper.find('[data-testid="own-tree"]').text()).toContain('node')
       }
     )
+  })
+
+  it('passes the wish to reload a node on to either tree', async () => {
+    const webTree = {
+      props: { data: Array, multiple: Boolean },
+      methods: { reloadChildren: (node: object) => reloadChildren('web', node) },
+      template: '<div />'
+    }
+    for (const components of [{}, { OcTree: webTree }]) {
+      const wrapper = await mountTree(components)
+      ;(wrapper.vm as any).reloadChildren('node')
+    }
+    expect(reloadChildren.mock.calls).toEqual([
+      ['own', 'node'],
+      ['web', 'node']
+    ])
   })
 
   describe('OcDrop', () => {
