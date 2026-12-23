@@ -64,7 +64,7 @@ The packages the frontend builds against are patched (see Frontend dev workflow)
 - `PointerMenu`: the menu of a right click. An older Web closes an open `oc-drop` on a second right click instead of moving it ([opencloud-eu/web#4895](https://github.com/opencloud-eu/web/pull/4895)), so there are two of them that open in turns. That works on every Web and needs no check.
 - `findNavScroller` and `navigation.css`: an older Web scrolls the whole navigation, which is 230 px wide. It gets the width here.
 
-`App.vue` closes the details when the user leaves the app, because Web 9.0.0 keeps them open for the next one. Once OpenCloud 9.3 is no longer supported, delete the folder and use the components of Web.
+Once OpenCloud 9.3 is no longer supported, delete the folder and use the components of Web.
 
 ## opencloud-compose module
 

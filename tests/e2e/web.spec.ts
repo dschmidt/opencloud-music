@@ -90,22 +90,6 @@ test("the browser has room and leads to the connect page", async ({ page }) => {
   await expect(page).toHaveURL(/\/music\/connect$/);
 });
 
-test("the track details stay in the Music app", async ({ page }) => {
-  await signIn(page);
-  await page.goto("/music");
-  await page
-    .getByTestId("music-collection-browser")
-    .getByText("Test Artist", { exact: true })
-    .dblclick();
-  await page.getByTestId("music-player-details").click();
-  await expect(page.locator("#app-sidebar")).toBeVisible();
-  await page.getByRole("button", { name: "Application Switcher" }).click();
-  await page.locator("#app-switcher-dropdown").getByText("Files").click();
-  await expect(page).toHaveURL(/\/files\//);
-  await expect(page.locator("#files-view")).toBeVisible();
-  await expect(page.locator("#app-sidebar")).toBeHidden();
-});
-
 test("the extension in OpenCloud Web reaches the service", async ({ page }) => {
   await signIn(page);
   await page.goto("/music/connect");

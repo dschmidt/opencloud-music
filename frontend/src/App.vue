@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, markRaw, onBeforeUnmount, unref } from 'vue'
+import { computed, markRaw, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { SideBar, useSideBar, type SideBarPanel } from '@opencloud-eu/web-pkg'
 import DragGhost from './components/DragGhost.vue'
@@ -37,8 +37,6 @@ import { usePlaylistSelection } from './components/playlist/playlistSelection'
 
 const { $gettext } = useGettext()
 const sideBarStore = useSideBar()
-// OpenCloud Web 9.0 keeps it open for the next app
-onBeforeUnmount(() => sideBarStore.closeSideBar())
 const { isCurrentSelected } = usePlaylistSelection()
 const detailsTitle = computed(() =>
   unref(isCurrentSelected) ? $gettext('Current track details') : $gettext('Track details')
