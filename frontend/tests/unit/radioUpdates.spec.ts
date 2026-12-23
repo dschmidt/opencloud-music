@@ -24,14 +24,23 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
 import { connectRadioUpdates } from '../../src/library/radioUpdates'
 
 const hasStations = ref(false)
+const isOpenCloudServer = vi.fn()
 const onStations = vi.fn()
 const onFile = vi.fn()
 
 const send = (topic: string, data: object) =>
   events.dispatchEvent(new MessageEvent(topic, { data: JSON.stringify(data) }))
 
+const connect = () =>
+  connectRadioUpdates({
+    hasStations: () => unref(hasStations),
+    isOpenCloudServer,
+    onStations,
+    onFile
+  })
+
 async function start() {
-  connectRadioUpdates({ hasStations: () => unref(hasStations), onStations, onFile })
+  connect()
   hasStations.value = true
   await flushPromises()
 }
@@ -45,6 +54,7 @@ describe('updates of the radio stations', () => {
     spaces = reactive({ personalSpace: { id: 's$p' } })
     listFiles.mockResolvedValue({ resource: { id: FOLDER }, children: [{ id: FILE }] })
     createFolder.mockResolvedValue(undefined)
+    isOpenCloudServer.mockResolvedValue(true)
   })
 
   it('tells when someone else changes or deletes the file', async () => {
@@ -101,7 +111,7 @@ describe('updates of the radio stations', () => {
   })
 
   it('does nothing before there are stations, and starts only once', async () => {
-    connectRadioUpdates({ hasStations: () => unref(hasStations), onStations, onFile })
+    connect()
     await flushPromises()
     send('postprocessing-finished', { itemid: FILE, parentitemid: FOLDER })
     expect(listFiles).not.toHaveBeenCalled()
@@ -120,6 +130,15 @@ describe('updates of the radio stations', () => {
     supportSSE = false
     await start()
     expect(listFiles).not.toHaveBeenCalled()
+  })
+
+  it('does nothing with the server of someone else', async () => {
+    isOpenCloudServer.mockResolvedValue(false)
+    await start()
+    send('postprocessing-finished', { itemid: FILE, parentitemid: FOLDER })
+    expect(listFiles).not.toHaveBeenCalled()
+    expect(createFolder).not.toHaveBeenCalled()
+    expect(onFile).not.toHaveBeenCalled()
   })
 
   it('keeps its errors to itself', async () => {

@@ -41,10 +41,13 @@ async function openFolder(webdav: WebDav, space: Space) {
  */
 export function connectRadioUpdates({
   hasStations,
+  isOpenCloudServer,
   onStations,
   onFile
 }: {
   hasStations: () => boolean
+  /** another server keeps its stations elsewhere */
+  isOpenCloudServer: () => Promise<boolean>
   onStations: () => unknown
   onFile: (id: string) => unknown
 }) {
@@ -84,10 +87,13 @@ export function connectRadioUpdates({
       if (!space || !capabilityStore.supportSSE) {
         return
       }
-      for (const topic of TOPICS) {
-        clientService.sseAuthenticated.addEventListener(topic, onEvent)
-      }
       try {
+        if (!(await isOpenCloudServer())) {
+          return
+        }
+        for (const topic of TOPICS) {
+          clientService.sseAuthenticated.addEventListener(topic, onEvent)
+        }
         const { resource, children } = await openFolder(clientService.webdav, space)
         folderId = resource.id
         children.forEach(({ id }) => radioFiles.add(id))

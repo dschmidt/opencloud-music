@@ -66,6 +66,7 @@ function setup(): ClassicApplicationScript {
   const { stations, load, reloadCover } = useStations()
   connectRadioUpdates({
     hasStations: () => !!unref(stations),
+    isOpenCloudServer: library.isOpenCloudServer,
     onStations: load,
     onFile: reloadCover
   })

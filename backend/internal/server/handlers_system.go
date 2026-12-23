@@ -29,6 +29,10 @@ func (s *Server) GetLicense(w http.ResponseWriter, r *http.Request) {
 	opensubsonic.Write(w, r, "license", opensubsonic.License{Valid: true})
 }
 
+// opencloudServer is our extension that tells a player it talks to OpenCloud:
+// IDs are the ones of files, and the radio stations are in a file of the user.
+const opencloudServer = "opencloudServer"
+
 // GetOpenSubsonicExtensions lists the extensions of the API that we support.
 // apiKeyAuthentication is not one of them: it wants a key without a username,
 // and OpenCloud accepts app tokens only together with one.
@@ -37,6 +41,7 @@ func (s *Server) GetLicense(w http.ResponseWriter, r *http.Request) {
 func (s *Server) GetOpenSubsonicExtensions(w http.ResponseWriter, r *http.Request) {
 	opensubsonic.Write(w, r, "openSubsonicExtensions", []opensubsonic.OpenSubsonicExtension{
 		{Name: "formPost", Versions: []int{1}},
+		{Name: opencloudServer, Versions: []int{1}},
 		{Name: radioCoverArt, Versions: []int{1}},
 	})
 }
