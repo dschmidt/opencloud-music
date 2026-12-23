@@ -495,6 +495,7 @@ async function step(offset: number) {
 
 export function usePlayer() {
   return {
+    now,
     playlist,
     queue,
     stopAfterId,

@@ -167,6 +167,7 @@ import { useGettext } from 'vue3-gettext'
 import { useSideBar } from '@opencloud-eu/web-pkg'
 import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { formatDuration, usePlayer } from '../../player/usePlayer'
+import { useCurrentSong } from '../../player/nowPlaying/useCurrentSong'
 import NowPlaying from './NowPlaying.vue'
 import SeekBar from './SeekBar.vue'
 import TransportButtons from './TransportButtons.vue'
@@ -186,6 +187,7 @@ const {
   toggleMute
 } = usePlayer()
 
+const { song, songPosition } = useCurrentSong()
 const { $gettext } = useGettext()
 
 const repeatLabels = computed(() => ({
@@ -203,9 +205,14 @@ const time = computed(() => {
   if (!track) {
     return ''
   }
-  return track.station
-    ? $gettext('Live')
-    : `${formatDuration(unref(shownPosition))} / ${formatDuration(track.duration)}`
+  if (!track.station) {
+    return `${formatDuration(unref(shownPosition))} / ${formatDuration(track.duration)}`
+  }
+  const { duration } = unref(song) ?? {}
+  const seconds = unref(songPosition)
+  return duration && seconds !== undefined
+    ? `${$gettext('Live')} · ${formatDuration(seconds)} / ${formatDuration(duration)}`
+    : $gettext('Live')
 })
 
 const onVolumeWheel = ({ deltaY }: WheelEvent) =>

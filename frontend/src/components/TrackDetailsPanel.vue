@@ -1,9 +1,15 @@
 <template>
   <div class="ext:px-2">
     <template v-if="track">
+      <current-cover
+        v-if="track.station"
+        :size="400"
+        icon-size="xxlarge"
+        class="ext:mx-auto ext:mb-4 ext:aspect-square ext:w-48 ext:rounded-xl"
+      />
       <cover-image
+        v-else
         :cover-art="track.coverArt"
-        :is-station="!!track.station"
         :size="400"
         icon-size="xxlarge"
         class="ext:mx-auto ext:mb-4 ext:aspect-square ext:w-48 ext:rounded-xl"
@@ -38,9 +44,12 @@ import { computed, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { formatDuration } from '../player/usePlayer'
 import { usePlaylistSelection } from './playlist/playlistSelection'
+import { useCurrentSong } from '../player/nowPlaying/useCurrentSong'
 import CoverImage from './CoverImage.vue'
+import CurrentCover from './CurrentCover.vue'
 
 const { $gettext, $ngettext } = useGettext()
+const { song } = useCurrentSong()
 const { detailedTracks } = usePlaylistSelection()
 
 const track = computed(() => {
@@ -56,6 +65,8 @@ const details = computed(() => {
   const { station } = selected
   if (station) {
     return [
+      ...(unref(song) ? [[$gettext('Title'), unref(song)?.title]] : []),
+      ...(unref(song)?.artist ? [[$gettext('Artist'), unref(song)?.artist]] : []),
       [$gettext('Station'), station.name],
       [$gettext('Stream'), station.streamUrl],
       ...(station.homePageUrl ? [[$gettext('Homepage'), station.homePageUrl]] : [])

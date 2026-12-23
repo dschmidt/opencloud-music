@@ -16,6 +16,19 @@ which only admins can change. In OpenCloud every user has their own list, and al
 of your players show the same one. It is in your personal space, in the file
 `/.apps/music/radio/stations.jspf`.
 
+## The current song
+
+While a station plays, the Music app shows its song with the cover and how far it
+is, if the station tells. During the news or between two songs it shows the
+station itself.
+
+- **Many stations don't tell,** or not to a player in the browser. RADIO BOB! and
+  FluxFM do.
+- **The song can change before you hear it.** A stream arrives with a delay, up to
+  about 45 seconds with RADIO BOB!.
+- **The browser asks the provider of the station** for the song, and loads the
+  cover from its website. Both see your IP address, as the station itself does.
+
 ## Change or delete a station
 
 In the Music app, right-click the station. There you can also give it a cover:

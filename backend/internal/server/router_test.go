@@ -41,7 +41,7 @@ func TestRadioPageAllowsStationsAndNeedsNoCredentials(t *testing.T) {
 		t.Errorf("got %d %s", rec.Code, got)
 	}
 	for header, want := range map[string]string{
-		"Content-Security-Policy": "default-src 'none'; media-src https:; frame-ancestors 'self'",
+		"Content-Security-Policy": "default-src 'none'; media-src https:; connect-src https:; img-src https:; frame-ancestors 'self'",
 		"Referrer-Policy":         "no-referrer",
 		"X-Content-Type-Options":  "nosniff",
 	} {
