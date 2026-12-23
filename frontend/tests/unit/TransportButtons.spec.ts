@@ -60,11 +60,13 @@ describe('TransportButtons', () => {
 
   beforeEach(async () => {
     vi.useFakeTimers()
+    await stop()
     await clear()
     await append(overkill)
   })
 
   afterEach(async () => {
+    await stop()
     await clear()
     vi.useRealTimers()
   })
@@ -184,6 +186,7 @@ describe('TransportButtons', () => {
   })
 
   it('has nothing to stop when nothing plays', async () => {
+    await stop()
     await clear()
     const wrapper = mountButtons()
     expect(getToggle(wrapper).attributes('aria-haspopup')).toBeUndefined()

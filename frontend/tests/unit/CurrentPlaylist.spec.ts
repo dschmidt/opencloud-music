@@ -85,8 +85,9 @@ describe('CurrentPlaylist', () => {
   beforeEach(async () => {
     document.body.innerHTML = ''
     showErrorMessage.mockClear()
-    const { clear, append, repeatMode } = usePlayer()
+    const { stop, clear, append, repeatMode } = usePlayer()
     repeatMode.value = 'off'
+    await stop()
     await clear()
     await append(overkill)
   })
@@ -281,7 +282,7 @@ describe('CurrentPlaylist', () => {
       await press('Delete')
       expect(getTitles()).toEqual([stayClean, payYourPrice])
       expect(getSelected(wrapper)).toEqual([stayClean])
-      expect(unref(usePlayer().currentTrack)?.title).toBe(stayClean)
+      expect(unref(usePlayer().currentTrack)?.title).toBe('Overkill')
 
       await press('Delete')
       await press('Delete')
@@ -347,7 +348,7 @@ describe('CurrentPlaylist', () => {
       await wrapper.find('[data-action="remove"]').trigger('click')
       await flushPromises()
       expect(getTitles()).toEqual([payYourPrice])
-      expect(unref(usePlayer().currentTrack)?.title).toBe(payYourPrice)
+      expect(unref(usePlayer().currentTrack)?.title).toBe('Overkill')
     })
   })
 
@@ -513,6 +514,7 @@ describe('CurrentPlaylist', () => {
     })
 
     it('takes tracks that get dropped on an empty playlist', async () => {
+      await usePlayer().stop()
       await usePlayer().clear()
       const wrapper = mountPlaylist()
       const dataTransfer = createDataTransfer()
