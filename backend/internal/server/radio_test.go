@@ -33,7 +33,7 @@ func (f *fakeSpace) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	etag := fmt.Sprintf(`"%d"`, f.version)
 	switch {
 	case r.URL.Path == "/graph/v1.0/me/drives":
-		_, _ = io.WriteString(w, `{"value":[{"id":"s$project","driveType":"project"},{"id":"s$personal","driveType":"personal"}]}`)
+		_, _ = io.WriteString(w, `{"value":[{"id":"s$project","driveType":"project"},{"id":"s$personal","driveType":"personal","root":{"webDavUrl":"https://cloud.example.com/dav/spaces/s$personal"}}]}`)
 	case r.Method == "MKCOL":
 		f.folders = append(f.folders, r.URL.Path)
 		w.WriteHeader(http.StatusCreated)
@@ -190,5 +190,45 @@ func TestStationConflict(t *testing.T) {
 	conflicts = 9
 	if code, _ := radio(t, cloud, "create", params); code != 0 || conflicts != 9-writeAttempts {
 		t.Errorf("got error %d, %d conflicts left", code, conflicts)
+	}
+}
+
+func TestStationCovers(t *testing.T) {
+	cloud := &fakeSpace{}
+	cover := func() string {
+		t.Helper()
+		_, stations := radio(t, cloud, "get", nil)
+		if len(stations) != 1 {
+			t.Fatalf("got %+v", stations)
+		}
+		if stations[0].CoverArt == nil {
+			return ""
+		}
+		return *stations[0].CoverArt
+	}
+	const picture = "s$personal!picture"
+	const link = "https://cloud.example.com/dav/spaces/s$personal%21picture"
+	station := url.Values{"name": {"One"}, "streamUrl": {"http://one.example.com"}, "coverArt": {picture}}
+	radio(t, cloud, "create", station)
+	if got := cover(); got != picture || !strings.Contains(cloud.content, `"image": "`+link+`"`) {
+		t.Errorf("got %q with %s", got, cloud.content)
+	}
+	_, stations := radio(t, cloud, "get", nil)
+	station.Set("id", stations[0].Id)
+
+	for _, test := range []struct {
+		change       func()
+		cover, image string
+	}{
+		{func() { station.Del("coverArt") }, picture, link},
+		{func() { station.Set("coverArt", "al-one") }, picture, link},
+		{func() { station.Set("coverArt", "s$personal!picture/../other") }, picture, link},
+		{func() { station.Set("coverArt", "") }, "", ""},
+	} {
+		test.change()
+		radio(t, cloud, "update", station)
+		if got := cover(); got != test.cover || strings.Contains(cloud.content, `"image"`) != (test.image != "") || !strings.Contains(cloud.content, test.image) {
+			t.Errorf("%v: got %q with %s", station, got, cloud.content)
+		}
 	}
 }

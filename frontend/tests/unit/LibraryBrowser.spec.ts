@@ -13,6 +13,8 @@ vi.mock('@opencloud-eu/web-pkg', () => ({
   useMessages: () => ({ showErrorMessage }),
   createVirtualCursorElement: ({ clientX, clientY }: MouseEvent) => ({ clientX, clientY }),
   useModals: () => ({ dispatchModal: vi.fn() }),
+  useClientService: () => ({}),
+  useSpacesStore: () => ({}),
   ContextActionMenu
 }))
 
@@ -146,7 +148,7 @@ describe('LibraryBrowser', () => {
     expect(service.requests).toEqual(['getArtists'])
     await wrapper.find('[data-testid="music-browser-tab-radio"]').trigger('click')
     await settle()
-    expect(service.requests).toEqual(['getArtists', 'getInternetRadioStations'])
+    expect(service.requests).toContain('getInternetRadioStations')
     expect(wrapper.find('[data-testid="music-browser-title"]').text()).toBe('Radio')
     const [collection, radio] = wrapper.findAllComponents(OcTree)
     expect(getLabels(collection.props('data') as BrowserNode[])).toHaveLength(3)

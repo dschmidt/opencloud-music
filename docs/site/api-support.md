@@ -17,7 +17,7 @@ Answers are XML, or JSON with `f=json`, as in the Subsonic specification.
 | Search | `search3` |
 | Internet radio | `getInternetRadioStations`, `createInternetRadioStation`, `updateInternetRadioStation`, `deleteInternetRadioStation` |
 | Streaming | `stream` and `download`, with HTTP `Range` support for seeking |
-| Cover art | `getCoverArt`, for JPEG covers embedded in the audio files |
+| Cover art | `getCoverArt`, for JPEG covers embedded in the audio files and the pictures of radio stations |
 | System | `ping`, `tokenInfo`, `getUser`, `getOpenSubsonicExtensions`, `getLicense` |
 
 `getAlbumList2` supports the types `newest`, `recent`, `random`,
@@ -56,6 +56,19 @@ go by it to show or hide functions, what users may do is up to OpenCloud.
 Every user has their own stations. They are in the personal space, in the
 [JSPF](https://www.xspf.org/jspf) file `/.apps/music/radio/stations.jspf`. So
 everyone may change them, where the specification leaves that to admins.
+
+OpenSubsonic returns the cover of a station, but has no way to set it. So
+`createInternetRadioStation` and `updateInternetRadioStation` take one more
+parameter, `coverArt`. This is an extension of our own, not part of
+OpenSubsonic. `getOpenSubsonicExtensions` lists it as `opencloudRadioCoverArt`.
+
+| `coverArt` | Effect |
+|---|---|
+| ID of a file in OpenCloud | Sets this picture as the cover |
+| Empty | Removes the cover |
+| Missing | Keeps the cover |
+
+Anything else is an error.
 
 Players connect to the stream themselves. [Internet radio](user/radio.md) tells
 what that means for listeners.

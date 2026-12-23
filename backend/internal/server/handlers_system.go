@@ -35,7 +35,10 @@ func (s *Server) GetLicense(w http.ResponseWriter, r *http.Request) {
 //
 // (GET /rest/getOpenSubsonicExtensions)
 func (s *Server) GetOpenSubsonicExtensions(w http.ResponseWriter, r *http.Request) {
-	opensubsonic.Write(w, r, "openSubsonicExtensions", []opensubsonic.OpenSubsonicExtension{{Name: "formPost", Versions: []int{1}}})
+	opensubsonic.Write(w, r, "openSubsonicExtensions", []opensubsonic.OpenSubsonicExtension{
+		{Name: "formPost", Versions: []int{1}},
+		{Name: radioCoverArt, Versions: []int{1}},
+	})
 }
 
 // TokenInfo returns the name of the current user.

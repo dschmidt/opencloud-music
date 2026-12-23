@@ -37,6 +37,7 @@ export function createLibrary(http: Http, { searchPageSize = 500, searchLimit = 
     getTracks,
     getStations: subsonic.getStations,
     saveStation: subsonic.saveStation,
+    canSaveStationCovers: subsonic.canSaveStationCovers,
     deleteStation: subsonic.deleteStation,
 
     /**
