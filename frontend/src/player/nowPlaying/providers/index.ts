@@ -1,4 +1,4 @@
-import { azuraCast } from './azuraCast'
+import { azuraCastApi, azuraCastEvents } from './azuraCast'
 import { icecast } from './icecast'
 import { icy } from './icy'
 import type { NowPlayingProvider } from './nowPlayingProvider'
@@ -9,7 +9,8 @@ import { zeno } from './zeno'
 export const nowPlayingProviders: NowPlayingProvider[] = [
   quantumCast,
   zeno,
-  azuraCast,
+  azuraCastEvents,
+  azuraCastApi,
   icecast,
   icy
 ]

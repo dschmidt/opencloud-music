@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { azuraCast } from '../../src/player/nowPlaying/providers/azuraCast'
+import { azuraCastApi, azuraCastEvents } from '../../src/player/nowPlaying/providers/azuraCast'
 import { icecast } from '../../src/player/nowPlaying/providers/icecast'
 import { icy } from '../../src/player/nowPlaying/providers/icy'
 import { quantumCast } from '../../src/player/nowPlaying/providers/quantumCast'
@@ -210,14 +210,24 @@ describe('the providers of a song', () => {
 
       events.readyState = 2
       events.dispatchEvent(new Event('error'))
-      await expect(done).rejects.toThrow('does not know the station')
+      await expect(done).rejects.toThrow('does not tell about the station')
+    })
+
+    it('fails when no message comes', async () => {
+      vi.useFakeTimers()
+      const { events, done } = open()
+      const failed = expect(done).rejects.toThrow('does not tell about the station')
+      await vi.advanceTimersByTimeAsync(10_000)
+      await failed
+      expect(events.close).toHaveBeenCalled()
+      vi.useRealTimers()
     })
 
     it('fails when there is no connection at all', async () => {
       const { events, done } = open()
       events.readyState = 0
       events.dispatchEvent(new Event('error'))
-      await expect(done).rejects.toThrow('does not know the station')
+      await expect(done).rejects.toThrow('does not tell about the station')
       expect(events.close).toHaveBeenCalled()
     })
   })
@@ -227,9 +237,9 @@ describe('the providers of a song', () => {
       const events = Object.assign(new EventTarget(), { CLOSED: 2, readyState: 1, close: vi.fn() })
       const openEvents = vi.fn((_url: string) => events as unknown as EventSource)
       const stream = createStream({ url: 'https://azura.test/listen/rock/radio.mp3', openEvents })
-      expect(azuraCast.matches(stream)).toBe(true)
+      expect(azuraCastEvents.matches(stream)).toBe(true)
       const onTrack = vi.fn()
-      const done = azuraCast.follow(stream, { signal: new AbortController().signal, onTrack })
+      const done = azuraCastEvents.follow(stream, { signal: new AbortController().signal, onTrack })
       const send = (message: unknown) =>
         events.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(message) }))
       return { openEvents, onTrack, done, send }
@@ -273,14 +283,34 @@ describe('the providers of a song', () => {
       expect(onTrack).toHaveBeenCalledWith(undefined)
     })
 
-    it('fails when AzuraCast does not know the station', async () => {
+    it('fails when AzuraCast does not tell about the station', async () => {
       const { done, send } = follow()
       send(connect())
       await expect(done).rejects.toThrow()
     })
 
+    it('gets asked when it sends no changes', async () => {
+      const song = { title: 'Overkill', artist: 'Motörhead', art: '' }
+      const request = vi.fn((_url: string) =>
+        Promise.resolve(Response.json(publish(song).data.np))
+      ) as unknown as typeof fetch
+      const stream = createStream({ url: 'https://azura.test/listen/rock/radio.mp3', request })
+      const following = new AbortController()
+      const track = await new Promise((onTrack) => {
+        azuraCastApi.follow(stream, { signal: following.signal, onTrack })
+      })
+      following.abort()
+      expect(vi.mocked(request).mock.calls[0][0]).toBe('https://azura.test/api/nowplaying/rock')
+      expect(track).toEqual({
+        title: 'Overkill',
+        artist: 'Motörhead',
+        startedAt: 1_000_000,
+        duration: 200
+      })
+    })
+
     it('does not match other addresses', () => {
-      expect(azuraCast.matches(createStream())).toBe(false)
+      expect(azuraCastEvents.matches(createStream())).toBe(false)
     })
   })
 })
