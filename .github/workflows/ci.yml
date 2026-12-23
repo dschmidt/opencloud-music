@@ -296,7 +296,10 @@ jobs:
           retention-days: 7
 
   app-android:
-    name: App (Android)
+    name: App (Android, ${{ matrix.target }})
+    strategy:
+      matrix:
+        target: [x86_64, aarch64]
     runs-on: ubuntu-latest
     needs: [frontend, web]
     defaults:
@@ -340,7 +343,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;37.0.0" >/dev/null
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
-      - run: rustup target add x86_64-linux-android aarch64-linux-android
+      - run: rustup target add ${{ matrix.target }}-linux-android
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -348,8 +351,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             app/src-tauri/target
-          key: app-android-${{ hashFiles('app/src-tauri/Cargo.lock') }}
-          restore-keys: app-android-
+          key: app-android-${{ matrix.target }}-${{ hashFiles('app/src-tauri/Cargo.lock') }}
+          restore-keys: app-android-${{ matrix.target }}-
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
@@ -364,11 +367,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm tauri android init --ci
       - run: make icons
-      - run: pnpm tauri android build --apk --debug --target x86_64 aarch64
+      - run: pnpm tauri android build --apk --debug --target ${{ matrix.target }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: app-android-apk
+          name: app-android-apk-${{ matrix.target }}
           path: app/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
           retention-days: 7
 
@@ -424,10 +427,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          until gh run download "$GITHUB_RUN_ID" --name app-android-apk 2>/dev/null; do
-            build=$(gh run view "$GITHUB_RUN_ID" --json jobs --jq '.jobs[] | select(.name == "App (Android)") | .conclusion')
+          until gh run download "$GITHUB_RUN_ID" --name app-android-apk-x86_64 2>/dev/null; do
+            build=$(gh run view "$GITHUB_RUN_ID" --json jobs --jq '.jobs[] | select(.name == "App (Android, x86_64)") | .conclusion')
             if [ -n "$build" ] && [ "$build" != success ]; then
-              echo "App (Android): $build" >&2
+              echo "App (Android, x86_64): $build" >&2
               exit 1
             fi
             sleep 10
