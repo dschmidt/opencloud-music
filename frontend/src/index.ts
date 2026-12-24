@@ -23,6 +23,8 @@ import { connectRadioUpdates } from './library/radioUpdates'
 import type { Track } from './library/types'
 import { useLibrary } from './library/useLibrary'
 import { createSearchProvider } from './search/searchProvider'
+import { hasNativeMedia } from './app/native'
+import { connectNativePlayer } from './app/player'
 import { createAudioEngine } from './player/audioEngine'
 import type { EngineItem } from './player/engine'
 import { connectMediaSession } from './player/mediaSession'
@@ -46,7 +48,10 @@ function setup({
   const { showErrorMessage } = useMessages()
   const library = useLibrary()
   const getCoverUrl = (coverArt: string) => library.getCoverUrl(coverArt, 512)
-  connectMediaSession({ getCoverUrl })
+  const isNative = hasNativeMedia()
+  if (!isNative) {
+    connectMediaSession({ getCoverUrl })
+  }
   // the browser asks the page that plays about the media, for a station that is the one in the frame
   const getRadioPage = useRadioPage()
   const createStationAudio = async () => {
@@ -86,18 +91,23 @@ function setup({
           'Browsers only play stations over https, and this one does not seem to offer that.'
         )
   }
-  connectEngine(() => {
-    const engine = createAudioEngine({ getUrl, createStationAudio })
-    engine.onError(({ track }: EngineItem, error: Error) => {
-      console.error(error)
-      showErrorMessage({
-        title: $gettext('"%{title}" could not be played', { title: track.title }),
-        desc: track.station ? getFailure(track) : error.message || getFailure(track),
-        errors: [error]
-      })
+  const reportFailure = ({ track }: EngineItem, error: Error) => {
+    console.error(error)
+    showErrorMessage({
+      title: $gettext('"%{title}" could not be played', { title: track.title }),
+      desc: track.station ? getFailure(track) : error.message || getFailure(track),
+      errors: [error]
     })
-    return engine
-  })
+  }
+  if (isNative) {
+    connectNativePlayer({ onError: reportFailure })
+  } else {
+    connectEngine(() => {
+      const engine = createAudioEngine({ getUrl, createStationAudio })
+      engine.onError(reportFailure)
+      return engine
+    })
+  }
 
   const routes = [
     {

@@ -72,6 +72,15 @@
       >
         {{ $gettext('Sign in') }}
       </oc-button>
+      <oc-button
+        v-if="hasOpenCloudApp"
+        appearance="outline"
+        :disabled="isSigningIn"
+        data-testid="music-sign-in-opencloud-app"
+        @click="signInWithApp"
+      >
+        {{ $gettext('Sign in with the OpenCloud app') }}
+      </oc-button>
     </form>
   </div>
 </template>
@@ -79,6 +88,8 @@
 <script setup lang="ts">
 import { computed, ref, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
+import { signInWithOpenCloudApp } from '../app/account'
+import { hasNativeMedia } from '../app/native'
 import { createSubsonic } from '../library/subsonic'
 import { getStandaloneConfig } from './config'
 import { detectServer, type DetectedServer, type Protocol } from './detectServer'
@@ -138,21 +149,13 @@ const passwordLabel = computed(() =>
 
 const canSignIn = computed(() => !!unref(found))
 
-async function signIn() {
-  const server = unref(found)
-  if (!server) {
-    return
-  }
-  const candidate: Session = {
-    serverUrl: unref(serverUrl),
-    protocol: server.protocol,
-    apiUrl: server.apiUrl,
-    username: unref(username),
-    password: unref(password)
-  }
+const hasOpenCloudApp = hasNativeMedia()
+
+async function tryToSignIn(getCandidate: () => Promise<Session>) {
   failure.value = ''
   isSigningIn.value = true
   try {
+    const candidate = await getCandidate()
     await createSubsonic(createSessionHttp(() => candidate)).ping()
     session.value = candidate
   } catch (error) {
@@ -161,6 +164,24 @@ async function signIn() {
     isSigningIn.value = false
   }
 }
+
+function signIn() {
+  const server = unref(found)
+  if (!server) {
+    return
+  }
+  return tryToSignIn(() =>
+    Promise.resolve({
+      serverUrl: unref(serverUrl),
+      protocol: server.protocol,
+      apiUrl: server.apiUrl,
+      username: unref(username),
+      password: unref(password)
+    })
+  )
+}
+
+const signInWithApp = () => tryToSignIn(signInWithOpenCloudApp)
 </script>
 
 <style>
