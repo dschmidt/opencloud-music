@@ -1,8 +1,9 @@
 import type { Album, Artist, ArtistIndex, Station, Track } from './types'
 
+/** sends a request to an endpoint of the Subsonic API, such as `getArtists` */
 export interface Http {
   get<T>(
-    url: string,
+    endpoint: string,
     config?: { params?: Record<string, unknown>; responseType?: 'blob' }
   ): Promise<{ data: T }>
 }
@@ -31,6 +32,7 @@ interface Song {
 type Empty = object
 
 interface Answers {
+  ping: Empty
   getArtists: { artists?: { index?: { name: string; artist?: { id: string; name: string }[] }[] } }
   getArtist: { artist?: { album?: Album[] } }
   getAlbum: { album?: { song?: Song[] } }
@@ -67,14 +69,11 @@ export const toStationTrack = (station: Station): Track => ({
   station
 })
 
-const REST = '/api/music/rest'
-
 export function createSubsonic(http: Http) {
   async function call<E extends keyof Answers>(endpoint: E, params?: Record<string, unknown>) {
-    const { data } = await http.get<{ 'subsonic-response'?: Envelope & Answers[E] }>(
-      `${REST}/${endpoint}`,
-      { params: { f: 'json', ...params } }
-    )
+    const { data } = await http.get<{ 'subsonic-response'?: Envelope & Answers[E] }>(endpoint, {
+      params: { f: 'json', ...params }
+    })
     const response = data['subsonic-response']
     if (response?.status !== 'ok') {
       throw new Error(response?.error?.message ?? `${endpoint} failed`)
@@ -88,6 +87,11 @@ export function createSubsonic(http: Http) {
   }
 
   return {
+    /** throws the message of the server when it refuses the credentials */
+    async ping() {
+      await call('ping')
+    },
+
     async getArtistIndexes(): Promise<ArtistIndex[]> {
       const { artists } = await call('getArtists')
       return (artists?.index ?? []).map(({ name, artist = [] }) => ({
@@ -195,7 +199,7 @@ export function createSubsonic(http: Http) {
 
     /** a missing picture comes as an error envelope, not as a picture */
     async getCover(coverArt: string, size: number): Promise<Blob | undefined> {
-      const { data } = await http.get<Blob>(`${REST}/getCoverArt`, {
+      const { data } = await http.get<Blob>('getCoverArt', {
         params: { id: coverArt, size },
         responseType: 'blob'
       })

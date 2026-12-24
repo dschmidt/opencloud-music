@@ -30,10 +30,16 @@ import { connectRadioTrack } from './player/nowPlaying/useRadioTrack'
 import { useRadioPage } from './player/radioPage'
 import { useStreamUrl } from './player/streamUrl'
 import { connectEngine, usePlayer } from './player/usePlayer'
+import { setStandaloneConfig, type StandaloneConfig } from './standalone/config'
+import { isStandalone } from './standalone/config'
+import { isSignedIn } from './standalone/session'
 import ConnectPlayer from './views/ConnectPlayer.vue'
 import CurrentPlaylist from './components/playlist/CurrentPlaylist.vue'
 
-function setup(): ClassicApplicationScript {
+function setup({
+  applicationConfig
+}: { applicationConfig?: { standalone?: StandaloneConfig } } = {}): ClassicApplicationScript {
+  setStandaloneConfig(applicationConfig?.standalone)
   const gettext = useGettext()
   const { $gettext } = gettext
   const getUrl = useStreamUrl()
@@ -103,14 +109,18 @@ function setup(): ClassicApplicationScript {
           name: `${appId}-index`,
           path: '',
           component: CurrentPlaylist,
-          meta: { title: $gettext('Music') }
+          meta: { title: $gettext('Music'), entryPoint: true }
         },
-        {
-          name: `${appId}-connect`,
-          path: 'connect',
-          component: ConnectPlayer,
-          meta: { title: $gettext('Connect a player') }
-        }
+        ...(isStandalone()
+          ? []
+          : [
+              {
+                name: `${appId}-connect`,
+                path: 'connect',
+                component: ConnectPlayer,
+                meta: { title: $gettext('Connect a player') }
+              }
+            ])
       ]
     }
   ]
@@ -147,7 +157,7 @@ function setup(): ClassicApplicationScript {
   }))
   const extensions = computed<Extension[]>(() => [
     unref(menuItem),
-    libraryBrowser,
+    ...(unref(isSignedIn) ? [libraryBrowser] : []),
     search,
     miniPlayer
   ])

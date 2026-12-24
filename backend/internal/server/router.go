@@ -45,20 +45,23 @@ func secureHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// serveRadioPage answers with the empty page that OpenCloud Web reaches radio stations
-// from: their streams, what they play and the pictures for it. The Content-Security-Policy
-// of OpenCloud Web only allows its own origin, and the one of this page applies to what
-// gets loaded in it.
+// RadioPage is the empty page that OpenCloud Web reaches radio stations from: their streams,
+// what they play and the pictures for it. The Content-Security-Policy of OpenCloud Web only
+// allows its own origin, and the one of this page applies to what gets loaded in it.
+func RadioPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; media-src https:; connect-src https:; img-src https:; frame-ancestors 'self'")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	_, _ = w.Write([]byte("<!doctype html><title>OpenCloud Music Radio</title>"))
+}
+
 func serveRadioPage(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/music/radio" {
 			next.ServeHTTP(w, r)
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; media-src https:; connect-src https:; img-src https:; frame-ancestors 'self'")
-		w.Header().Set("Referrer-Policy", "no-referrer")
-		_, _ = w.Write([]byte("<!doctype html><title>OpenCloud Music Radio</title>"))
+		RadioPage(w, r)
 	})
 }
 

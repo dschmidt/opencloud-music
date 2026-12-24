@@ -23,6 +23,7 @@ let library: Library
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
 
 import LibraryBrowser from '../../src/components/browser/LibraryBrowser.vue'
+import { setStandaloneConfig } from '../../src/standalone/config'
 import {
   activeTab,
   isCollapsed,
@@ -773,5 +774,12 @@ describe('LibraryBrowser', () => {
     route.value = { name: 'music-connect' }
     await nextTick()
     expect(link.props('to')).toEqual({ name: 'music-index' })
+  })
+
+  it('has no page about connecting a player when it is one itself', async () => {
+    setStandaloneConfig({})
+    const wrapper = await mountBrowser()
+    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
+    setStandaloneConfig(undefined)
   })
 })

@@ -6,3 +6,28 @@ services:
       WEB_ASSET_CORE_PATH: /web
     volumes:
       - ./.cache/web/dist:/web:ro
+
+  music-shell:
+    image: ${MUSIC_DOCKER_IMAGE:-ghcr.io/dschmidt/opencloud-music}:${MUSIC_DOCKER_TAG:-latest}
+    networks:
+      opencloud-net:
+    entrypoint:
+      - opencloud-music
+      - shell
+      - --addr=0.0.0.0:9290
+      - --web=/opencloud-web
+      - --music=/web/apps/music
+      - --url=https://${MUSIC_SHELL_DOMAIN:-music-shell.localhost}:${TRAEFIK_PORT_HTTPS:-9500}
+      - --server-url=https://${NAVIDROME_DOMAIN:-navidrome.localhost}:${TRAEFIK_PORT_HTTPS:-9500}
+      - --insecure
+    healthcheck:
+      disable: true
+    volumes:
+      - ./.cache/web/dist:/opencloud-web:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.music-shell.entrypoints=https"
+      - "traefik.http.routers.music-shell.rule=Host(`${MUSIC_SHELL_DOMAIN:-music-shell.localhost}`)"
+      - "traefik.http.routers.music-shell.tls=true"
+      - "traefik.http.routers.music-shell.service=music-shell"
+      - "traefik.http.services.music-shell.loadbalancer.server.port=9290"
