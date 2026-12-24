@@ -1,5 +1,62 @@
 # Changelog
 
+## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-24
+
+### ❤️ Thanks to all contributors! ❤️
+
+@dschmidt
+
+### 📈 Enhancement
+
+- feat(web): show spinners while the browser loads [[#159](https://github.com/dschmidt/opencloud-music/pull/159)]
+- feat(web): collapse the browser to its tabs [[#158](https://github.com/dschmidt/opencloud-music/pull/158)]
+- feat: update the radio stations live [[#149](https://github.com/dschmidt/opencloud-music/pull/149)]
+- feat(web): play a removed track to its end [[#147](https://github.com/dschmidt/opencloud-music/pull/147)]
+- feat(web): show the song a station plays [[#146](https://github.com/dschmidt/opencloud-music/pull/146)]
+- feat: set covers for radio stations [[#145](https://github.com/dschmidt/opencloud-music/pull/145)]
+- feat(web): play internet radio [[#142](https://github.com/dschmidt/opencloud-music/pull/142)]
+- feat(backend): support internet radio [[#141](https://github.com/dschmidt/opencloud-music/pull/141)]
+- feat(web): support OpenCloud 9.3 [[#148](https://github.com/dschmidt/opencloud-music/pull/148)]
+- feat(backend): add security headers to all answers [[#144](https://github.com/dschmidt/opencloud-music/pull/144)]
+- feat(backend): support the admin role [[#138](https://github.com/dschmidt/opencloud-music/pull/138)]
+- feat(web): make the extension translatable [[#134](https://github.com/dschmidt/opencloud-music/pull/134)]
+- feat(backend): filter the lists by music folder [[#130](https://github.com/dschmidt/opencloud-music/pull/130)]
+- feat: browse by folder [[#129](https://github.com/dschmidt/opencloud-music/pull/129)]
+- feat: add a mini player [[#120](https://github.com/dschmidt/opencloud-music/pull/120)]
+- feat: add a search provider [[#119](https://github.com/dschmidt/opencloud-music/pull/119)]
+- feat: implement web player [[#116](https://github.com/dschmidt/opencloud-music/pull/116)]
+- Search in any folder [[#114](https://github.com/dschmidt/opencloud-music/pull/114)]
+- Add infrastructure to build a frontend for OpenCloud 9.4 [[#113](https://github.com/dschmidt/opencloud-music/pull/113)]
+
+### 🐛 Bug Fixes
+
+- fix(web): show station dialogs on top of the navigation [[#157](https://github.com/dschmidt/opencloud-music/pull/157)]
+- fix: correct the type of dependencyDashboard [[#152](https://github.com/dschmidt/opencloud-music/pull/152)]
+- fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
+
+### 📚 Documentation
+
+- docs: split the site into user and admin guide [[#137](https://github.com/dschmidt/opencloud-music/pull/137)]
+- docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
+- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
+
+### ✅ Tests
+
+- test(web): stop the clock in the media session tests [[#133](https://github.com/dschmidt/opencloud-music/pull/133)]
+
+### 📦️ Dependencies
+
+- chore(deps): update dependency vite to v8.4.5 [[#166](https://github.com/dschmidt/opencloud-music/pull/166)]
+- chore(deps): update dependency vue-tsc to v3.4.4 [[#163](https://github.com/dschmidt/opencloud-music/pull/163)]
+- fix(deps): update github.com/opencloud-eu/libre-graph-api-go digest to 2edcb30 [[#26](https://github.com/dschmidt/opencloud-music/pull/26)]
+- chore(deps): update https://github.com/opensubsonic/open-subsonic-api digest to 916f080 [[#123](https://github.com/dschmidt/opencloud-music/pull/123)]
+- chore(deps): update frontend core to v3.5.48 [[#124](https://github.com/dschmidt/opencloud-music/pull/124)]
+- chore(deps): update golangci/golangci-lint-action action to v10 [[#109](https://github.com/dschmidt/opencloud-music/pull/109)]
+- chore(deps): update pnpm to v12.30.1 [[#110](https://github.com/dschmidt/opencloud-music/pull/110)]
+- chore(deps): update traefik docker tag to v3.8.3 [[#122](https://github.com/dschmidt/opencloud-music/pull/122)]
+- chore(deps): update dependency vue-tsc to v3.4.3 [[#111](https://github.com/dschmidt/opencloud-music/pull/111)]
+- chore(deps): update dependency vue-tsc to v3.4.2 [[#106](https://github.com/dschmidt/opencloud-music/pull/106)]
+
 ## [1.1.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.1.0) - 2026-12-18
 
 ### ❤️ Thanks to all contributors! ❤️
