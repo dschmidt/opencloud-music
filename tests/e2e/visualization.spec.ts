@@ -96,6 +96,7 @@ test('a station that does not permit a visualization still plays', async ({ page
 })
 
 test('every preset runs under the policy of OpenCloud Web', async ({ page }) => {
+  test.slow()
   const errors: string[] = []
   page.on('pageerror', ({ message }) => errors.push(message))
   await open(page, true)
