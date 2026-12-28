@@ -12,7 +12,7 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/google/uuid v1.6.0
 	github.com/oapi-codegen/runtime v1.10.0
-	github.com/opencloud-eu/libre-graph-api-go v1.0.9-0.20261218130358-2edcb30df761
+	github.com/opencloud-eu/libre-graph-api-go v1.0.9-0.20261228104529-0b483fb44a08
 	github.com/opencloud-eu/opencloud v1.1.1-0.20261208103011-c7e987da9836
 	github.com/spf13/cobra v1.10.2
 )
