@@ -1,11 +1,5 @@
 import type { Track } from '../library/types'
-import {
-  EngineError,
-  type EngineCapabilities,
-  type EngineItem,
-  type EngineState,
-  type PlaybackEngine
-} from './engine'
+import { EngineError, type EngineItem, type EngineState, type PlaybackEngine } from './engine'
 
 /** how long before the end of an item the next one starts to load, in seconds */
 export const PRELOAD_BEFORE_END = 20
@@ -14,9 +8,6 @@ export const URL_MAX_AGE = 60_000
 export const MAX_FAILURES_IN_A_ROW = 3
 /** while the time passes, a state comes this often, so a player that counts along stays on time, in ms */
 export const RESYNC_INTERVAL = 15_000
-
-const capabilities: EngineCapabilities = { seek: true, gapless: false, volume: 'slider' }
-const liveCapabilities: EngineCapabilities = { ...capabilities, seek: false }
 
 const isLive = (item?: EngineItem) => !!item?.track.station
 
@@ -89,7 +80,8 @@ export function createAudioEngine({
 }: {
   getUrl: (track: Track) => Promise<string>
   createAudio?: () => AudioElement
-  createStationAudio?: () => Promise<AudioElement>
+  /** `cors` asks the station for the permission to listen to it, without it only the user can */
+  createStationAudio?: (cors: boolean) => Promise<AudioElement>
 }): PlaybackEngine {
   const listeners = new Set<(state: EngineState) => void>()
   const errorListeners = new Set<(item: EngineItem, error: EngineError) => void>()
@@ -99,6 +91,10 @@ export function createAudioEngine({
   /** whether the time of the active element passes: it waits for data after a start or a seek */
   let isFlowing = false
   let volume = 1
+  /** An element that got wired up for listening stays so, and is silent for a station that does not
+   * permit it. So these stations have an element of their own. */
+  const stationAudios: { cors?: AudioElement; plain?: AudioElement } = {}
+  const plainStations = new Set<string>()
   let failures = 0
   let active = createDeck()
   let standby = createDeck()
@@ -113,7 +109,12 @@ export function createAudioEngine({
       rate: isPlaying && isFlowing ? 1 : 0
     },
     volume,
-    capabilities: isLive(active.item) ? liveCapabilities : capabilities
+    capabilities: {
+      seek: !isLive(active.item),
+      signal: active.audio !== stationAudios.plain,
+      gapless: false,
+      volume: 'slider'
+    }
   })
 
   let emittedAt = 0
@@ -143,10 +144,9 @@ export function createAudioEngine({
     return { audio, ownAudio: audio, startsAt: 0, hasFailed: false, generation: 0 }
   }
 
-  let stationAudio: AudioElement | undefined
-  async function getStationAudio() {
-    stationAudio ??= listen(await createStationAudio())
-    return stationAudio
+  async function getStationAudio({ track }: EngineItem) {
+    const kind = plainStations.has(track.id) ? 'plain' : 'cors'
+    return (stationAudios[kind] ??= listen(await createStationAudio(kind === 'cors')))
   }
 
   function listen(audio: AudioElement) {
@@ -263,7 +263,7 @@ export function createAudioEngine({
     const { generation } = deck
     try {
       const url = await getUrl(item.track)
-      const audio = isLive(item) ? await getStationAudio() : deck.ownAudio
+      const audio = isLive(item) ? await getStationAudio(item) : deck.ownAudio
       if (deck.generation !== generation) {
         return
       }
@@ -293,6 +293,12 @@ export function createAudioEngine({
       put(deck, item, isLive(item) ? 0 : audio.currentTime)
       return
     }
+    if (isLive(item) && audio === stationAudios.cors) {
+      plainStations.add(item.track.id)
+      put(deck, item)
+      return
+    }
+    plainStations.delete(item.track.id)
     fail(
       deck,
       new EngineError(

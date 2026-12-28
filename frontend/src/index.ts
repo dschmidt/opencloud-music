@@ -24,6 +24,7 @@ import type { Track } from './library/types'
 import { useLibrary } from './library/useLibrary'
 import { createSearchProvider } from './search/searchProvider'
 import { createAudioEngine } from './player/audioEngine'
+import { addToGraph } from './player/audioGraph'
 import type { EngineItem } from './player/engine'
 import { connectMediaSession } from './player/mediaSession'
 import { connectRadioTrack } from './player/nowPlaying/useRadioTrack'
@@ -43,12 +44,19 @@ function setup(): ClassicApplicationScript {
   connectMediaSession({ getCoverUrl })
   // the browser asks the page that plays about the media, for a station that is the one in the frame
   const getRadioPage = useRadioPage()
-  const createStationAudio = async () => {
+  let stationPage: Window | undefined
+  const createStationAudio = async (cors: boolean) => {
     const page = await getRadioPage()
-    if (page !== window) {
+    if (page !== window && page !== stationPage) {
+      stationPage = page
       connectMediaSession({ session: page.navigator.mediaSession, getCoverUrl })
     }
-    return page.document.createElement('audio')
+    const audio = page.document.createElement('audio')
+    if (cors) {
+      audio.crossOrigin = 'anonymous'
+      addToGraph(audio)
+    }
+    return audio
   }
   connectRadioTrack(async () => {
     const page = await getRadioPage()
@@ -70,6 +78,12 @@ function setup(): ClassicApplicationScript {
     onStations: load,
     onFile: reloadCover
   })
+  const createAudio = () => {
+    const audio = new Audio()
+    audio.crossOrigin = 'anonymous'
+    addToGraph(audio)
+    return audio
+  }
   const getFailure = ({ station }: Track) => {
     if (!station) {
       return $gettext('The browser cannot play this file.')
@@ -81,7 +95,7 @@ function setup(): ClassicApplicationScript {
         )
   }
   connectEngine(() => {
-    const engine = createAudioEngine({ getUrl, createStationAudio })
+    const engine = createAudioEngine({ getUrl, createAudio, createStationAudio })
     engine.onError(({ track }: EngineItem, error: Error) => {
       console.error(error)
       showErrorMessage({

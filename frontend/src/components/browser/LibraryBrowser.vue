@@ -67,6 +67,7 @@
         :is-shown="isCollectionShown"
       />
       <radio-browser v-if="activeTab === 'radio' && isOpen" />
+      <visualization-panel v-if="activeTab === 'visualization' && isOpen" />
     </div>
   </div>
 </template>
@@ -78,12 +79,14 @@ import { useRoute } from '@opencloud-eu/web-pkg'
 import { provideNavScrollArea } from '../../compat'
 import CollectionBrowser from './CollectionBrowser.vue'
 import RadioBrowser from './RadioBrowser.vue'
+import VisualizationPanel from './VisualizationPanel.vue'
 import { activeTab, isCollapsed, type TabId } from './browserState'
 
 const { $gettext } = useGettext()
 const tabs = computed((): { id: TabId; label: string; icon: string }[] => [
   { id: 'collection', label: $gettext('Collection'), icon: 'album' },
-  { id: 'radio', label: $gettext('Radio'), icon: 'broadcast' }
+  { id: 'radio', label: $gettext('Radio'), icon: 'broadcast' },
+  { id: 'visualization', label: $gettext('Visualization'), icon: 'pulse' }
 ])
 
 const activeLabel = computed(() => unref(tabs).find(({ id }) => id === unref(activeTab))?.label)

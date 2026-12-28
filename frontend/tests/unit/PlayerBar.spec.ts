@@ -243,7 +243,7 @@ describe('PlayerBar', () => {
 
   it('offers seeking and a volume only where the engine has them', async () => {
     const wrapper = await mountPlayerBar(undefined, {
-      capabilities: { seek: false, gapless: false, volume: 'system' }
+      capabilities: { seek: false, signal: false, gapless: false, volume: 'system' }
     })
     await flushPromises()
     expect(wrapper.find('[data-testid="music-player-seek"]').exists()).toBe(false)

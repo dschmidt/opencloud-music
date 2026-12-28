@@ -10,7 +10,7 @@ const TICK_MS = 250
 
 /** plays nothing: lets the time of an item pass and goes on with the next one */
 export function createFakeEngine({
-  capabilities = { seek: true, gapless: true, volume: 'slider' }
+  capabilities = { seek: true, signal: true, gapless: true, volume: 'slider' }
 }: { capabilities?: EngineCapabilities } = {}): PlaybackEngine & {
   fail(error: EngineError): void
 } {
