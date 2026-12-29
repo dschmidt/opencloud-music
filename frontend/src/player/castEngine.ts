@@ -1,5 +1,10 @@
 import { unref, watch } from 'vue'
-import type { CastMedia, CastPlayback, CastPlaybackState, CastSession } from '../cast/castPkg'
+import type {
+  CastMedia,
+  CastPlayback,
+  CastPlaybackState,
+  CastSession
+} from '@opencloud-eu/cast-pkg'
 import type { Track } from '../library/types'
 import { MAX_FAILURES_IN_A_ROW } from './audioEngine'
 import {

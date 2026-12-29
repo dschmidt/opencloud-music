@@ -21,6 +21,9 @@ const CustomComponentTarget = defineComponent({
 
 const library = createLibrary(createFakeService().http)
 
+// what the cast app registers at the extension point of its button
+let castButtons: { id: string; content: object }[] = []
+
 // the player bar with the last track of an album, waiting at its start
 const mountPlayerBar = async (
   albumId = 'al-british-steel',
@@ -31,6 +34,7 @@ const mountPlayerBar = async (
     progressBarExtensionPoint,
     CustomComponentTarget,
     useSideBar: () => sideBar,
+    useExtensionRegistry: () => ({ requestExtensions: () => castButtons }),
     ContextActionMenu
   }))
   vi.doMock('../../src/library/useLibrary', () => ({ useLibrary: () => library }))
@@ -318,5 +322,29 @@ describe('PlayerBar', () => {
     expect(sideBar.isSideBarOpen).toBe(true)
     expect(unref(detailedTracks)).toEqual([bob])
     expect(button.attributes('aria-pressed')).toBe('true')
+  })
+
+  it('renders the button of the cast app and tells it what plays here', async () => {
+    castButtons = [
+      {
+        id: 'cast-button',
+        content: {
+          props: ['kind', 'localLabel'],
+          template: '<button data-testid="cast-button" :data-kind="kind">{{ localLabel }}</button>'
+        }
+      }
+    ]
+    const wrapper = await mountPlayerBar()
+    castButtons = []
+
+    const button = wrapper.get('[data-testid="cast-button"]')
+    expect(button.attributes('data-kind')).toBe('audio')
+    expect(button.text()).toBe('This browser')
+  })
+
+  it('has no cast button without the cast app', async () => {
+    const wrapper = await mountPlayerBar()
+
+    expect(wrapper.find('[data-testid="cast-button"]').exists()).toBe(false)
   })
 })

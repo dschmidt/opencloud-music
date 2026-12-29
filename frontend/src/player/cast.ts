@@ -1,5 +1,5 @@
 import { computed, shallowRef, unref, watch, type Ref } from 'vue'
-import type { CastMedia, CastProvider } from '../cast/castPkg'
+import type { CastMedia, CastProvider } from '@opencloud-eu/cast-pkg'
 import type { Track } from '../library/types'
 import { canPlay, createCastEngine, type CastEngine, type PlayingSession } from './castEngine'
 import type { EngineError, EngineItem } from './engine'

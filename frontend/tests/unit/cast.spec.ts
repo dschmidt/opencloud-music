@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref, shallowRef } from 'vue'
-import type { CastProvider, CastSession, CastSessionClose } from '../../src/cast/castPkg'
+import type { CastProvider, CastSession, CastSessionClose } from '@opencloud-eu/cast-pkg'
 import { castDevice, connectCast } from '../../src/player/cast'
 
 const handOver = vi.fn()

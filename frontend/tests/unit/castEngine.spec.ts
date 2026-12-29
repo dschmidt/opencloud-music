@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CastMedia } from '../../src/cast/castPkg'
+import type { CastMedia } from '@opencloud-eu/cast-pkg'
 import { MAX_FAILURES_IN_A_ROW } from '../../src/player/audioEngine'
 import { canPlay, createCastEngine, type CastEngine } from '../../src/player/castEngine'
 import type { EngineItem, EngineState } from '../../src/player/engine'

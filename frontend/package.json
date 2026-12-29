@@ -22,6 +22,7 @@
     "@opencloud-eu/extension-sdk": "9.0.0",
     "@opencloud-eu/prettier-config": "9.0.0",
     "@opencloud-eu/tsconfig": "9.0.0",
+    "@opencloud-eu/cast-pkg": "file:../.cache/cast-pkg-local.tgz",
     "@opencloud-eu/web-client": "9.0.0",
     "@opencloud-eu/web-pkg": "9.0.0",
     "@types/node": "26.6.12",

@@ -6,7 +6,7 @@ import type {
   CastSessionClose,
   CastShowOptions,
   CastTarget
-} from '../../../src/cast/castPkg'
+} from '@opencloud-eu/cast-pkg'
 import type { PlayingSession } from '../../../src/player/castEngine'
 
 /**

@@ -1,6 +1,6 @@
 import { urlJoin } from '@opencloud-eu/web-client'
 import { useClientService, useConfigStore, useUserStore } from '@opencloud-eu/web-pkg'
-import type { CastMedia } from '../cast/castPkg'
+import type { CastMedia } from '@opencloud-eu/cast-pkg'
 import type { Track } from '../library/types'
 
 /**
