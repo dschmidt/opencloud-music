@@ -99,3 +99,34 @@ func TestTheRadioPageHasItsOwnPolicy(t *testing.T) {
 		t.Errorf("policy %q", answer.Header().Get("Content-Security-Policy"))
 	}
 }
+
+func TestTheCastAppIsOfferedWhenTheBuildOfWebCarriesIt(t *testing.T) {
+	handler, err := Handler("http://127.0.0.1:1234", Options{
+		Web: fstest.MapFS{
+			"index.html":                             {Data: []byte("<html><head></head></html>")},
+			"assets/apps/cast/js/remoteEntry-xy.mjs": {Data: []byte("cast")},
+		},
+		Music: fstest.MapFS{"js/remoteEntry-abc.mjs": {Data: []byte("music")}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := get(handler, http.MethodGet, "/config.json").Body.String()
+	if !strings.Contains(config, `{"id":"cast","path":"/assets/apps/cast/js/remoteEntry-xy.mjs"}`) {
+		t.Errorf("the config does not offer the Cast app: %s", config)
+	}
+	if config := get(newShell(t), http.MethodGet, "/config.json").Body.String(); strings.Contains(config, `"cast"`) {
+		t.Errorf("a shell without the Cast app offers it: %s", config)
+	}
+}
+
+func TestPagesGetThePresentationAPIOfTheShell(t *testing.T) {
+	page := get(newShell(t), http.MethodGet, "/music").Body.String()
+	if !strings.Contains(page, `<script src="/presentation.js"></script>`) {
+		t.Errorf("the page does not load presentation.js: %s", page)
+	}
+	script := get(newShell(t), http.MethodGet, "/presentation.js")
+	if script.Code != http.StatusOK || !strings.Contains(script.Body.String(), "PresentationRequest") {
+		t.Errorf("presentation.js answers %d", script.Code)
+	}
+}

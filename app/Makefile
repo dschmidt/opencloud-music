@@ -24,8 +24,12 @@ music:
 dist-web: web
 	rm -rf dist && cp -r ../.cache/web/dist dist
 
+# a build of the Cast app of opencloud-cast, for playing on other devices: CAST_DIST=<its frontend/dist>
+CAST_DIST ?=
+
 dist: dist-web music
 	mkdir -p dist/assets/apps && cp -r ../frontend/dist dist/assets/apps/music
+	[ -z "$(CAST_DIST)" ] || cp -r "$(CAST_DIST)" dist/assets/apps/cast
 
 # the Music app comes from its dev server: MUSIC_EXTENSION_ENTRY=<URL of its remoteEntry.mjs>
 dev: install icons dist-web generate

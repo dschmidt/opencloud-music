@@ -22,7 +22,7 @@ import (
 	"github.com/dschmidt/opencloud-music/internal/server"
 )
 
-//go:embed standalone.css
+//go:embed standalone.css presentation.js
 var own embed.FS
 
 // Options says what the shell serves.
@@ -34,6 +34,11 @@ type Options struct {
 	// MusicEntry is the URL of the remote entry of a Music app served elsewhere, such as the
 	// dev server of the extension.
 	MusicEntry string
+	// Cast is a build of the Cast app, which offers the devices to play on. Leave it out for
+	// CastEntry, for a build of Web that has it among its apps, or for a player without it.
+	Cast fs.FS
+	// CastEntry is the URL of the remote entry of a Cast app served elsewhere.
+	CastEntry string
 	// ServerURL is filled in on the sign-in page, empty leaves it to the user.
 	ServerURL string
 	// URL is where the shell is reached, when a proxy sits in front of it.
@@ -45,6 +50,7 @@ type Options struct {
 const (
 	userID    = "listener"
 	musicPath = "/assets/apps/music/"
+	castPath  = "/assets/apps/cast/"
 )
 
 // Start serves the shell on addr, such as 127.0.0.1:0 for a free port, until the process ends,
@@ -70,9 +76,10 @@ func Handler(origin string, options Options) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &shell{origin: origin, entry: entry, options: options}
+	s := &shell{origin: origin, entry: entry, castEntry: castEntry(options), options: options}
 	servers := newServers(options.Insecure)
 	mux := http.NewServeMux()
+	newPresentation(origin, &http.Client{Transport: servers.http.Transport}).routes(mux)
 	mux.HandleFunc("GET /api/standalone/detect", servers.detect)
 	mux.HandleFunc(adapterPath+"{server}/{path...}", servers.adapter)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -108,18 +115,37 @@ func musicEntry(options Options) (string, error) {
 	return musicPath + entries[0], nil
 }
 
+func castEntry(options Options) string {
+	if options.CastEntry != "" {
+		return options.CastEntry
+	}
+	if options.Cast != nil {
+		if entries, _ := fs.Glob(options.Cast, "js/remoteEntry*.mjs"); len(entries) > 0 {
+			return castPath + entries[0]
+		}
+	}
+	// the apps carry it among the apps of their build of Web
+	if entries, _ := fs.Glob(options.Web, strings.TrimPrefix(castPath, "/")+"js/remoteEntry*.mjs"); len(entries) > 0 {
+		return "/" + entries[0]
+	}
+	return ""
+}
+
 type shell struct {
-	origin  string
-	entry   string
-	options Options
+	origin    string
+	entry     string
+	castEntry string
+	options   Options
 }
 
 // contentSecurityPolicy lets the player reach any music server, the one to sign in to is up
 // to the user.
 func (s *shell) contentSecurityPolicy() string {
 	scripts := "'self' 'unsafe-inline'"
-	if u, err := url.Parse(s.entry); err == nil && u.Host != "" {
-		scripts += " " + u.Scheme + "://" + u.Host
+	for _, entry := range []string{s.entry, s.castEntry} {
+		if u, err := url.Parse(entry); err == nil && u.Host != "" {
+			scripts += " " + u.Scheme + "://" + u.Host
+		}
 	}
 	return strings.Join([]string{
 		"default-src 'none'",
@@ -144,6 +170,14 @@ func writeJSON(w http.ResponseWriter, value any) {
 type object = map[string]any
 
 func (s *shell) config(w http.ResponseWriter, _ *http.Request) {
+	apps := []object{{
+		"id":     "music",
+		"path":   s.entry,
+		"config": object{"standalone": object{"serverUrl": s.options.ServerURL}},
+	}}
+	if s.castEntry != "" {
+		apps = append(apps, object{"id": "cast", "path": s.castEntry})
+	}
 	writeJSON(w, object{
 		"server": s.origin + "/",
 		"theme":  s.origin + "/themes/opencloud/theme.json",
@@ -154,14 +188,10 @@ func (s *shell) config(w http.ResponseWriter, _ *http.Request) {
 			"response_type": "code",
 			"scope":         "openid profile email",
 		},
-		"apps":    []string{},
-		"options": object{"defaultAppId": "music"},
-		"external_apps": []object{{
-			"id":     "music",
-			"path":   s.entry,
-			"config": object{"standalone": object{"serverUrl": s.options.ServerURL}},
-		}},
-		"styles": []object{{"href": s.origin + "/standalone.css"}},
+		"apps":          []string{},
+		"options":       object{"defaultAppId": "music"},
+		"external_apps": apps,
+		"styles":        []object{{"href": s.origin + "/standalone.css"}},
 	})
 }
 
@@ -263,6 +293,10 @@ func (s *shell) file(w http.ResponseWriter, r *http.Request) {
 		s.serve(w, r, s.options.Music, path.Clean(rest))
 		return
 	}
+	if rest, ok := strings.CutPrefix(r.URL.Path, castPath); ok && s.options.Cast != nil {
+		s.serve(w, r, s.options.Cast, path.Clean(rest))
+		return
+	}
 	for _, files := range []fs.FS{own, s.options.Web} {
 		if info, err := fs.Stat(files, name); err == nil && !info.IsDir() {
 			s.serve(w, r, files, name)
@@ -293,7 +327,7 @@ func (s *shell) serve(w http.ResponseWriter, r *http.Request, files fs.FS, name 
 		return
 	}
 	// OpenCloud adds the base, without one Web routes by hash
-	page = []byte(strings.Replace(string(page), "<head>", `<head><base href="/">`, 1))
+	page = []byte(strings.Replace(string(page), "<head>", `<head><base href="/"><script src="/presentation.js"></script>`, 1))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", s.contentSecurityPolicy())
 	_, _ = w.Write(page)
