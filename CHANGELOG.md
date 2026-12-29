@@ -6,6 +6,13 @@
 
 @dschmidt
 
+### 📚 Documentation
+
+- docs: split the menu of the docs by reader [[#175](https://github.com/dschmidt/opencloud-music/pull/175)]
+- docs: split the site into user and admin guide [[#137](https://github.com/dschmidt/opencloud-music/pull/137)]
+- docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
+- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
+
 ### 📈 Enhancement
 
 - feat(web): show spinners while the browser loads [[#159](https://github.com/dschmidt/opencloud-music/pull/159)]
@@ -33,12 +40,6 @@
 - fix(web): show station dialogs on top of the navigation [[#157](https://github.com/dschmidt/opencloud-music/pull/157)]
 - fix: correct the type of dependencyDashboard [[#152](https://github.com/dschmidt/opencloud-music/pull/152)]
 - fix: space the parts of a search hit [[#121](https://github.com/dschmidt/opencloud-music/pull/121)]
-
-### 📚 Documentation
-
-- docs: split the site into user and admin guide [[#137](https://github.com/dschmidt/opencloud-music/pull/137)]
-- docs: name the component in branches and pull requests [[#131](https://github.com/dschmidt/opencloud-music/pull/131)]
-- docs: add a security policy [[#103](https://github.com/dschmidt/opencloud-music/pull/103)]
 
 ### ✅ Tests
 
