@@ -81,14 +81,10 @@ func verify(state tls.ConnectionState) error {
 	return err
 }
 
-// dialLocalhost reaches a name under localhost that resolves nowhere on the loopback interface,
-// as browsers do: the player could reach it otherwise, but the shell could not tell what runs there.
-func dialLocalhost(ctx context.Context, network, address string) (net.Conn, error) {
-	return dialer(false)(ctx, network, address)
-}
-
-// dialer does the same for every name when the shell runs for development: an emulator knows
-// no name of the machine it runs on, and a forwarded port of its loopback interface leads there.
+// dialer reaches a name under localhost that resolves nowhere on the loopback interface, as
+// browsers do: the player could reach it otherwise, but the shell could not tell what runs there.
+// It does the same for every name when the shell runs for development: an emulator knows no name
+// of the machine it runs on, and a forwarded port of its loopback interface leads there.
 func dialer(insecure bool) func(ctx context.Context, network, address string) (net.Conn, error) {
 	return func(ctx context.Context, network, address string) (net.Conn, error) {
 		dialer := &net.Dialer{Timeout: 10 * time.Second}
