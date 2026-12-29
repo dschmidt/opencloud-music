@@ -24,6 +24,8 @@ type Device struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Model string `json:"model,omitempty"`
+	// AudioOnly is true for a device without a screen, like a speaker or a group.
+	AudioOnly bool `json:"audioOnly,omitempty"`
 	// Addr is where the device takes connections, host and port.
 	Addr string `json:"addr"`
 }
@@ -138,11 +140,14 @@ func devices(records []dns.RR) []Device {
 		if !strings.HasSuffix(strings.ToLower(name), service) || ip == nil || it.port == 0 || it.text["fn"] == "" {
 			continue
 		}
+		// the first bit of the capabilities says that the device shows video
+		capabilities, err := strconv.Atoi(it.text["ca"])
 		found = append(found, Device{
-			ID:    it.text["id"],
-			Name:  it.text["fn"],
-			Model: it.text["md"],
-			Addr:  net.JoinHostPort(ip.String(), strconv.Itoa(int(it.port))),
+			ID:        it.text["id"],
+			Name:      it.text["fn"],
+			Model:     it.text["md"],
+			AudioOnly: err == nil && capabilities&1 == 0,
+			Addr:      net.JoinHostPort(ip.String(), strconv.Itoa(int(it.port))),
 		})
 	}
 	return found

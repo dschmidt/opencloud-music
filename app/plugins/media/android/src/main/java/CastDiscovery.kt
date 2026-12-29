@@ -86,7 +86,13 @@ class CastDiscovery(context: Context, private val origin: String) {
     val name = text("fn") ?: return
     val address = if (host.contains(':')) "[$host]:${service.port}" else "$host:${service.port}"
     ids[service.serviceName] = id
-    send("PUT", id, JSONObject().put("name", name).put("model", text("md") ?: "").put("addr", address))
+    // the first bit of the capabilities says that the device shows video
+    val audioOnly = text("ca")?.toIntOrNull()?.let { it and 1 == 0 } ?: false
+    send(
+      "PUT",
+      id,
+      JSONObject().put("name", name).put("model", text("md") ?: "").put("audioOnly", audioOnly).put("addr", address),
+    )
   }
 
   private fun send(method: String, id: String, body: JSONObject?) {
