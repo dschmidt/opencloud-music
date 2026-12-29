@@ -59,7 +59,7 @@ function follow(target: PlaybackEngine) {
     target.subscribe((state) => {
       hasState = true
       engineState.value = state
-      if (state.itemId === undefined) {
+      if (state.itemId === undefined && !isHandingOver) {
         wantsToPlay = false
       }
     }),
@@ -100,7 +100,17 @@ export function connectEngine(create: () => PlaybackEngine) {
  * track where playback was, and plays when the player was to play. Without one the page plays
  * again. `autoplay` is for a caller that knows that playback has to wait.
  */
-export async function handOver(remote?: PlaybackEngine, autoplay = wantsToPlay) {
+export function handOver(remote?: PlaybackEngine, autoplay?: boolean) {
+  // one after the other: a device that takes over from another one ends that one's session first
+  const run = handingOver.then(() => moveTo(remote, autoplay))
+  handingOver = run.catch(() => {})
+  return run
+}
+
+let handingOver: Promise<void> = Promise.resolve()
+let isHandingOver = false
+
+async function moveTo(remote?: PlaybackEngine, autoplay = wantsToPlay) {
   const target = remote ?? pageEngine
   if (!target || target === engine) {
     return
@@ -111,12 +121,17 @@ export async function handOver(remote?: PlaybackEngine, autoplay = wantsToPlay) 
   const options = { autoplay, position: isTunedIn ? 0 : unref(position) }
   const upcoming = unref(nextEntry)
   const previous = engine
-  unfollow()
-  follow(target)
-  await previous.load(undefined)
-  await target.load(entry, options)
-  wantsToPlay = autoplay && !!entry
-  await target.setNext(upcoming)
+  isHandingOver = true
+  try {
+    unfollow()
+    follow(target)
+    await previous.load(undefined)
+    await target.load(entry, options)
+    wantsToPlay = autoplay && !!entry
+    await target.setNext(upcoming)
+  } finally {
+    isHandingOver = false
+  }
 }
 
 let nextEntryId = 0
