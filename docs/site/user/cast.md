@@ -23,6 +23,6 @@ While a device plays:
   player waits. Press play to take it back.
 - **When the device is gone,** the player waits in your browser, paused.
 
-[Play on another device](https://dominik-schmidt.de/opencloud-cast/play) in the
+[Play on another device](https://dschmidt.github.io/opencloud-cast/play) in the
 docs of OpenCloud Cast has the rest: which devices you see, rooms, and what to do
 when something does not work.

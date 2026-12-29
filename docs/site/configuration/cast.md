@@ -27,14 +27,14 @@ Pick what you want to play on. Its docs have the steps:
 
 | You want to play on                                                 | Install                            | Steps                                                                                                      |
 | ------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| The Chromecasts in the network of your browser                      | the web app `cast`                 | [Only Chromecasts](https://dominik-schmidt.de/opencloud-cast/install#only-chromecasts-without-the-service) |
-| Speakers of your server: AirPlay, Chromecasts, sound cards, in sync | the cast service with its web apps | [Install](https://dominik-schmidt.de/opencloud-cast/install)                                               |
+| The Chromecasts in the network of your browser                      | the web app `cast`                 | [Only Chromecasts](https://dschmidt.github.io/opencloud-cast/install#only-chromecasts-without-the-service) |
+| Speakers of your server: AirPlay, Chromecasts, sound cards, in sync | the cast service with its web apps | [Install](https://dschmidt.github.io/opencloud-cast/install)                                               |
 
 The service plays on the speakers of an
-[OwnTone](https://dominik-schmidt.de/opencloud-cast/owntone) or an
-[MPD](https://dominik-schmidt.de/opencloud-cast/mpd). Your users reach those from
+[OwnTone](https://dschmidt.github.io/opencloud-cast/owntone) or an
+[MPD](https://dschmidt.github.io/opencloud-cast/mpd). Your users reach those from
 everywhere, also from outside your home.
-[Devices](https://dominik-schmidt.de/opencloud-cast/devices) lists what each kind
+[Devices](https://dschmidt.github.io/opencloud-cast/devices) lists what each kind
 of device can do.
 
 The Music app needs OpenCloud Cast 0.1.0 or newer. The players that connect with
