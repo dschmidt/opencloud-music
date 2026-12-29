@@ -1,5 +1,6 @@
 import '@opencloud-eu/extension-sdk/tailwind.css'
 import {
+  useExtensionRegistry,
   defineWebApplication,
   type AppMenuItemExtension,
   type ClassicApplicationScript,
@@ -15,6 +16,7 @@ import translations from '../l10n/translations.json'
 import iconUrl from './assets/icon.svg'
 import playingIconUrl from './assets/icon-playing.svg'
 import App from './App.vue'
+import { castProviderExtensionPoint } from './cast/castPkg'
 import { appId } from './appId'
 import LibraryBrowser from './components/browser/LibraryBrowser.vue'
 import { useStations } from './components/browser/useStations'
@@ -28,7 +30,8 @@ import type { EngineItem } from './player/engine'
 import { connectMediaSession } from './player/mediaSession'
 import { connectRadioTrack } from './player/nowPlaying/useRadioTrack'
 import { useRadioPage } from './player/radioPage'
-import { useStreamUrl } from './player/streamUrl'
+import { connectCast } from './player/cast'
+import { useCastMedia, useStreamUrl } from './player/streamUrl'
 import { connectEngine, usePlayer } from './player/usePlayer'
 import { setStandaloneConfig, type StandaloneConfig } from './standalone/config'
 import { isStandalone } from './standalone/config'
@@ -86,17 +89,28 @@ function setup({
           'Browsers only play stations over https, and this one does not seem to offer that.'
         )
   }
+  const onError = ({ track }: EngineItem, error: Error) => {
+    console.error(error)
+    showErrorMessage({
+      title: $gettext('"%{title}" could not be played', { title: track.title }),
+      desc: track.station ? getFailure(track) : error.message || getFailure(track),
+      errors: [error]
+    })
+  }
   connectEngine(() => {
     const engine = createAudioEngine({ getUrl, createStationAudio })
-    engine.onError(({ track }: EngineItem, error: Error) => {
-      console.error(error)
-      showErrorMessage({
-        title: $gettext('"%{title}" could not be played', { title: track.title }),
-        desc: track.station ? getFailure(track) : error.message || getFailure(track),
-        errors: [error]
-      })
-    })
+    engine.onError(onError)
     return engine
+  })
+  const extensionRegistry = useExtensionRegistry()
+  connectCast({
+    providers: computed(() =>
+      extensionRegistry
+        .requestExtensions(castProviderExtensionPoint)
+        .map(({ provider }) => provider)
+    ),
+    getMedia: useCastMedia(),
+    onError
   })
 
   const routes = [

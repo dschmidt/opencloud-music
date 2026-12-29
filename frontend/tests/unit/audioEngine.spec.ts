@@ -228,6 +228,25 @@ describe('audio engine', () => {
     expect(state.volume).toBe(0.4)
   })
 
+  it('goes silent and comes back to the volume it had', async () => {
+    await engine.setVolume(0.4)
+    await engine.toggleMute()
+    expect(state.volume).toBe(0)
+
+    await engine.toggleMute()
+    expect(state.volume).toBe(0.4)
+    await engine.setVolume(1)
+  })
+
+  it('starts the next visit with the last volume that was to be heard', async () => {
+    await engine.setVolume(0.3)
+    await engine.setVolume(0)
+
+    const later = createAudioEngine({ getUrl, createAudio: () => new FakeAudio() as never })
+    expect((await later.getState()).volume).toBe(0.3)
+    localStorage.clear()
+  })
+
   it('plays the item that was asked for last, however long the URLs take', async () => {
     let giveFirstUrl = (_url: string) => {}
     getUrl.mockReturnValueOnce(new Promise((resolve) => (giveFirstUrl = resolve)))

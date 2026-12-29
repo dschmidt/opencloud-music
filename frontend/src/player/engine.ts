@@ -19,8 +19,8 @@ export interface EngineCapabilities {
   seek: boolean
   /** whether the next item starts without a gap */
   gapless: boolean
-  /** a slider of the player, the volume of the system, or the one of a remote device */
-  volume: 'slider' | 'system' | 'remote'
+  /** a slider of the player, or the volume of the system */
+  volume: 'slider' | 'system'
 }
 
 export interface EngineState {
@@ -67,6 +67,8 @@ export interface PlaybackEngine {
   seek(position: number): Promise<void>
   /** 0 is silent, 1 is full */
   setVolume(volume: number): Promise<void>
+  /** goes silent, and comes back to the volume that was heard last */
+  toggleMute(): Promise<void>
   /** returns what ends the subscription */
   subscribe(listener: (state: EngineState) => void): () => void
   /**
