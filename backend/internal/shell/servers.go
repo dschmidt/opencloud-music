@@ -46,7 +46,7 @@ type servers struct {
 
 func newServers(insecure bool) *servers {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.DialContext = dialLocalhost
+	transport.DialContext = dialer(insecure)
 	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // verified in VerifyConnection
 	transport.TLSClientConfig.VerifyConnection = func(state tls.ConnectionState) error {
 		if insecure || isLocalhost(state.ServerName) {
@@ -84,13 +84,21 @@ func verify(state tls.ConnectionState) error {
 // dialLocalhost reaches a name under localhost that resolves nowhere on the loopback interface,
 // as browsers do: the player could reach it otherwise, but the shell could not tell what runs there.
 func dialLocalhost(ctx context.Context, network, address string) (net.Conn, error) {
-	dialer := &net.Dialer{Timeout: 10 * time.Second}
-	conn, err := dialer.DialContext(ctx, network, address)
-	var dnsError *net.DNSError
-	if host, port, splitErr := net.SplitHostPort(address); errors.As(err, &dnsError) && splitErr == nil && isLocalhost(host) {
-		return dialer.DialContext(ctx, network, net.JoinHostPort("127.0.0.1", port))
+	return dialer(false)(ctx, network, address)
+}
+
+// dialer does the same for every name when the shell runs for development: an emulator knows
+// no name of the machine it runs on, and a forwarded port of its loopback interface leads there.
+func dialer(insecure bool) func(ctx context.Context, network, address string) (net.Conn, error) {
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		dialer := &net.Dialer{Timeout: 10 * time.Second}
+		conn, err := dialer.DialContext(ctx, network, address)
+		var dnsError *net.DNSError
+		if host, port, splitErr := net.SplitHostPort(address); errors.As(err, &dnsError) && splitErr == nil && (insecure || isLocalhost(host)) {
+			return dialer.DialContext(ctx, network, net.JoinHostPort("127.0.0.1", port))
+		}
+		return conn, err
 	}
-	return conn, err
 }
 
 func (s *servers) detect(w http.ResponseWriter, r *http.Request) {
@@ -134,7 +142,7 @@ func (s *servers) openCloud(ctx context.Context, base string) (Detected, bool) {
 	s.mu.Lock()
 	if s.adapters[id] == nil {
 		client := opencloud.New(base, s.insecure || isLocalhost(hostname(base)), s.logger)
-		client.DialWith(dialLocalhost)
+		client.DialWith(dialer(s.insecure))
 		s.adapters[id] = http.StripPrefix(adapterPath+id, server.NewHandler(client, s.logger, server.Options{}))
 	}
 	s.mu.Unlock()

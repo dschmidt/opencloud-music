@@ -27,14 +27,14 @@ import "unsafe"
 // start it by themselves.
 //
 //export Java_io_github_dschmidt_opencloud_1music_media_Shell_start
-func Java_io_github_dschmidt_opencloud_1music_media_Shell_start(env *C.JNIEnv, _ C.jclass, web, music C.jstring) C.jstring {
+func Java_io_github_dschmidt_opencloud_1music_media_Shell_start(env *C.JNIEnv, _ C.jclass, web, music C.jstring, insecure C.jboolean) C.jstring {
 	webChars := C.musicGetString(env, web)
 	defer C.musicReleaseString(env, web, webChars)
 	musicChars := C.musicGetString(env, music)
 	defer C.musicReleaseString(env, music, musicChars)
 	empty := C.CString("")
 	defer C.free(unsafe.Pointer(empty))
-	answer := MusicShellStart(webChars, musicChars, empty, empty)
+	answer := MusicShellStart(webChars, musicChars, empty, empty, C.int(insecure))
 	defer C.free(unsafe.Pointer(answer))
 	return C.musicNewString(env, answer)
 }

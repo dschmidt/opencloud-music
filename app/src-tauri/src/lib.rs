@@ -57,6 +57,9 @@ pub fn run() {
                 music: &web.join("assets/apps/music"),
                 music_entry: &music_entry,
                 server_url: &var("MUSIC_SERVER_URL").unwrap_or_default(),
+                // a debug build for Android only meets the servers of a developer, in an emulator
+                insecure: cfg!(all(debug_assertions, target_os = "android"))
+                    || var("OC_INSECURE").is_ok_and(|value| value == "true"),
             })?;
             let mut window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External("about:blank".parse()?));
             #[cfg(desktop)]

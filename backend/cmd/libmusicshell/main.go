@@ -5,8 +5,6 @@ package main
 import "C"
 
 import (
-	"os"
-
 	"github.com/dschmidt/opencloud-music/internal/shell"
 )
 
@@ -15,9 +13,8 @@ import (
 // address, or with an error that starts with "error: ". The caller frees the answer.
 //
 //export MusicShellStart
-func MusicShellStart(web, music, musicEntry, serverURL *C.char) *C.char {
-	// OC_INSECURE is for a server with a certificate of its own, as a stack for development has
-	options := shell.Options{MusicEntry: C.GoString(musicEntry), ServerURL: C.GoString(serverURL), Insecure: os.Getenv("OC_INSECURE") == "true"}
+func MusicShellStart(web, music, musicEntry, serverURL *C.char, insecure C.int) *C.char {
+	options := shell.Options{MusicEntry: C.GoString(musicEntry), ServerURL: C.GoString(serverURL), Insecure: insecure != 0}
 	var err error
 	if options.Web, err = shell.Dir("web", C.GoString(web)); err != nil {
 		return C.CString("error: " + err.Error())
