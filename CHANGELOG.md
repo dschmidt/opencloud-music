@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-28
+## [1.2.0](https://github.com/dschmidt/opencloud-music/releases/tag/v1.2.0) - 2026-12-29
 
 ### ❤️ Thanks to all contributors! ❤️
 
@@ -46,6 +46,7 @@
 
 ### 📦️ Dependencies
 
+- chore(deps): update dependency vue-tsc to v3.4.5 [[#173](https://github.com/dschmidt/opencloud-music/pull/173)]
 - fix(deps): update github.com/opencloud-eu/libre-graph-api-go digest to 0b483fb [[#170](https://github.com/dschmidt/opencloud-music/pull/170)]
 - chore(deps): update dependency vite to v8.4.6 [[#167](https://github.com/dschmidt/opencloud-music/pull/167)]
 - chore(deps): update dependency vite to v8.4.5 [[#166](https://github.com/dschmidt/opencloud-music/pull/166)]
