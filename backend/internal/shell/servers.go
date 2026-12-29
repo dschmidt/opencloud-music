@@ -133,7 +133,9 @@ func (s *servers) openCloud(ctx context.Context, base string) (Detected, bool) {
 	id := base64.RawURLEncoding.EncodeToString([]byte(base))
 	s.mu.Lock()
 	if s.adapters[id] == nil {
-		s.adapters[id] = http.StripPrefix(adapterPath+id, server.NewHandler(opencloud.New(base, s.insecure || isLocalhost(hostname(base)), s.logger), s.logger, server.Options{}))
+		client := opencloud.New(base, s.insecure || isLocalhost(hostname(base)), s.logger)
+		client.DialWith(dialLocalhost)
+		s.adapters[id] = http.StripPrefix(adapterPath+id, server.NewHandler(client, s.logger, server.Options{}))
 	}
 	s.mu.Unlock()
 	return Detected{Protocol: "opencloud", Name: status.Product, Version: status.ProductVersion, API: adapterPath + id, AppToken: true}, true

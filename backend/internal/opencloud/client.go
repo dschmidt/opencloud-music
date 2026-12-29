@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -54,6 +55,11 @@ func New(baseURL string, insecure bool, logger log.Logger) *Client {
 		baseURL: strings.TrimRight(baseURL, "/"),
 		logger:  logger,
 	}
+}
+
+// DialWith sets how the client reaches OpenCloud, for a host that needs its own way.
+func (c *Client) DialWith(dial func(ctx context.Context, network, address string) (net.Conn, error)) {
+	c.http.Transport.(*http.Transport).DialContext = dial
 }
 
 // Username returns the name of the current user. It doesn't use libregraph.User,
