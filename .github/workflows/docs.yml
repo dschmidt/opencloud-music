@@ -36,7 +36,7 @@ jobs:
         run: make backend-generate
 
       - id: build
-        uses: dschmidt/opencloud-service-docs-action@1239a711e1f01c5ad30a140e22c3eea2761508d2 # v1.0.0
+        uses: dschmidt/opencloud-service-docs-action@537f868083a942e58e0415df3b7bdea128ac0347 # v1.1.0
 
       # PR dry-run: downloadable site preview, never published.
       - name: Upload PR preview artifact

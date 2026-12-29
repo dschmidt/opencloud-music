@@ -252,7 +252,7 @@ test('answers in XML that fits the Subsonic schema', async ({ request }) => {
   const schema = await request.get(
     'https://raw.githubusercontent.com/airsonic/airsonic/5ccca059d5cfe3dd19734c27861b434ea21b43d8/subsonic-rest-api/src/main/resources/subsonic-rest-api.xsd'
   )
-  // Ours is the ID of a space, see docs/site/api-support.md
+  // Ours is the ID of a space, see docs/site/developers/api-support.md
   const adapted = (await schema.text()).replace(
     /(<xs:complexType name="MusicFolder">\s*<xs:attribute name="id" type=")xs:int"/,
     '$1xs:string"'
