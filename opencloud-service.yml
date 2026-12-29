@@ -20,6 +20,14 @@ site:
   # Overlay pages for the generated site. intro.md replaces the stock
   # overview page.
   docs_dir: docs/site
+  # One entry in the navbar and one sidebar per reader, as on docs.opencloud.eu.
+  sections:
+    - label: User
+      dir: user
+    - label: Admin
+      dir: configuration
+    - label: Developer
+      dir: developers
 
 pins:
   # opencloud-eu/markdown-docs-generator

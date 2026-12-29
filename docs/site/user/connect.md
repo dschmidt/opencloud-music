@@ -45,6 +45,6 @@ recordings, are left out. New uploads appear after a few seconds.
 
 [Internet radio](radio.md) stations are saved in your OpenCloud. Playlists,
 favourites, ratings and play counts are not saved yet.
-[API support](../api-support.md) has the full list.
+[API support](../developers/api-support.md) has the full list.
 
 Doesn't connect? See [Troubleshooting](troubleshooting.md).
