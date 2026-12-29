@@ -33,6 +33,7 @@ type Device struct {
 	media   map[string]any
 	state   string
 	time    float64
+	since   time.Time
 	session int
 	types   []string
 }
@@ -40,24 +41,33 @@ type Device struct {
 // Start serves a device until the test ends.
 func Start(t *testing.T) *Device {
 	t.Helper()
+	device, stop, err := Listen("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(stop)
+	return device
+}
+
+// Listen serves a device at addr until stop gets called.
+func Listen(addr string) (device *Device, stop func(), err error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, err
 	}
-	template := &x509.Certificate{SerialNumber: big.NewInt(1), NotAfter: time.Now().Add(time.Hour)}
+	template := &x509.Certificate{SerialNumber: big.NewInt(1), NotAfter: time.Now().Add(24 * time.Hour)}
 	certificate, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, err
 	}
-	listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
+	listener, err := tls.Listen("tcp", addr, &tls.Config{
 		Certificates: []tls.Certificate{{Certificate: [][]byte{certificate}, PrivateKey: key}},
 		MinVersion:   tls.VersionTLS12,
 	})
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, err
 	}
-	t.Cleanup(func() { _ = listener.Close() })
-	device := &Device{Addr: listener.Addr().String(), level: 0.3}
+	device = &Device{Addr: listener.Addr().String(), level: 0.3}
 	go func() {
 		for {
 			conn, err := listener.Accept()
@@ -67,7 +77,28 @@ func Start(t *testing.T) *Device {
 			go device.serve(conn)
 		}
 	}()
-	return device
+	return device, func() { _ = listener.Close() }, nil
+}
+
+// State is what the device does, for a look from outside.
+type State struct {
+	Running bool     `json:"running"`
+	Level   float64  `json:"level"`
+	Loaded  string   `json:"loaded"`
+	Player  string   `json:"player"`
+	Types   []string `json:"types"`
+}
+
+// State tells what the device does.
+func (d *Device) State() State {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	address, _ := d.media["contentId"].(string)
+	state := State{Running: d.appID != "", Level: d.level, Loaded: address, Types: append([]string{}, d.types...)}
+	if d.media != nil {
+		state.Player = d.state
+	}
+	return state
 }
 
 // Loaded is the address of the media the device was asked to play last.
@@ -157,17 +188,26 @@ func (d *Device) answer(namespace string, payload map[string]any) map[string]any
 				d.state = "PLAYING"
 			}
 		case "PLAY":
-			d.state = "PLAYING"
+			d.time, d.state = d.now(), "PLAYING"
 		case "PAUSE":
-			d.state = "PAUSED"
+			d.time, d.state = d.now(), "PAUSED"
 		case "SEEK":
 			d.time, _ = payload["currentTime"].(float64)
 		case "STOP":
 			d.media = nil
 		}
+		d.since = time.Now()
 		return d.mediaStatus()
 	}
 	return nil
+}
+
+// now is where the media is: time passes while it plays.
+func (d *Device) now() float64 {
+	if d.state != "PLAYING" || d.since.IsZero() {
+		return d.time
+	}
+	return d.time + time.Since(d.since).Seconds()
 }
 
 func (d *Device) receiverStatus() map[string]any {
@@ -187,7 +227,7 @@ func (d *Device) mediaStatus() map[string]any {
 		statuses = append(statuses, map[string]any{
 			"mediaSessionId": d.session,
 			"playerState":    d.state,
-			"currentTime":    d.time,
+			"currentTime":    d.now(),
 			"media":          map[string]any{"contentId": d.media["contentId"]},
 		})
 	}

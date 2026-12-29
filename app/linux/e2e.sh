@@ -12,6 +12,12 @@ pulseaudio --start --exit-idle-time=-1 2>/dev/null || true
 tauri-driver --port 4444 >"${TAURI_DRIVER_LOG:-/tmp/tauri-driver.log}" 2>&1 &
 timeout 30 sh -c 'until curl -fs http://127.0.0.1:4444/status >/dev/null; do sleep 0.5; done'
 
+# a Cast device that plays nothing, for the app to find and play on
+(cd "$root/backend" && go build -o /tmp/fakecast ./internal/tools/fakecast)
+/tmp/fakecast -addr 127.0.0.1:8009 -http 127.0.0.1:8010 >/dev/null &
+export APP_CAST_DEVICE=127.0.0.1:8009 APP_CAST_STATUS=http://127.0.0.1:8010
+timeout 30 sh -c 'until curl -fs "$APP_CAST_STATUS" >/dev/null; do sleep 0.5; done'
+
 cd "$root/tests/e2e"
 if [ -n "${E2E_WORKDIR:-}" ]; then
   mkdir -p "$E2E_WORKDIR" && cp package.json pnpm-lock.yaml pnpm-workspace.yaml ./*.ts "$E2E_WORKDIR"

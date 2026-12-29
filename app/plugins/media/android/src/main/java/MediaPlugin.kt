@@ -107,8 +107,38 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
   private var controller: MediaController? = null
   private val waiting = mutableListOf<(MediaController) -> Unit>()
   private var currentItem: Long? = null
+  private var page: WebView? = null
+  private var devices: CastDiscovery? = null
+  private var isShown = false
+
+  /** looks for Cast devices while the app is on the screen, once the page of the shell is there */
+  private fun findDevices() {
+    if (!isShown) {
+      return
+    }
+    devices?.let { return it.start() }
+    val url = page?.url?.let(Uri::parse)
+    if (url?.scheme == "http" && url.host == "127.0.0.1") {
+      devices = CastDiscovery(activity.applicationContext, "http://${url.authority}").also { it.start() }
+    } else {
+      main.postDelayed(::findDevices, 1000)
+    }
+  }
+
+  override fun onResume() {
+    isShown = true
+    main.post(::findDevices)
+  }
+
+  override fun onPause() {
+    isShown = false
+    devices?.stop()
+  }
 
   override fun load(webView: WebView) {
+    page = webView
+    isShown = true
+    main.post(::findDevices)
     Bridge.onCommand = { command -> main.post { trigger("command", JSObject().put("command", command)) } }
     val token = SessionToken(activity, ComponentName(activity, PlaybackService::class.java))
     val future = MediaController.Builder(activity, token).buildAsync()
@@ -123,6 +153,7 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   override fun onDestroy() {
+    devices?.stop()
     Bridge.onCommand = null
     controller?.release()
     controller = null
