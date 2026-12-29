@@ -45,6 +45,7 @@ fn unpack(app: &App) -> Result<PathBuf, Box<dyn std::error::Error>> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_media::init())
         .setup(|app| {
             let web = match var("MUSIC_WEB_DIST") {
                 Ok(folder) => PathBuf::from(folder),

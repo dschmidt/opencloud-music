@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -46,8 +47,12 @@ type servers struct {
 func newServers(insecure bool) *servers {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DialContext = dialLocalhost
-	if insecure {
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // opt-in for dev
+	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // verified in VerifyConnection
+	transport.TLSClientConfig.VerifyConnection = func(state tls.ConnectionState) error {
+		if insecure || isLocalhost(state.ServerName) {
+			return nil
+		}
+		return verify(state)
 	}
 	return &servers{
 		insecure: insecure,
@@ -57,13 +62,32 @@ func newServers(insecure bool) *servers {
 	}
 }
 
+// isLocalhost tells a name under localhost, which only a stack for development has: its
+// certificate is its own.
+func isLocalhost(host string) bool {
+	return strings.HasSuffix(host, ".localhost")
+}
+
+// verify checks the certificate of a connection as Go does by default.
+func verify(state tls.ConnectionState) error {
+	if len(state.PeerCertificates) == 0 {
+		return errors.New("the server sent no certificate")
+	}
+	intermediates := x509.NewCertPool()
+	for _, certificate := range state.PeerCertificates[1:] {
+		intermediates.AddCert(certificate)
+	}
+	_, err := state.PeerCertificates[0].Verify(x509.VerifyOptions{DNSName: state.ServerName, Intermediates: intermediates})
+	return err
+}
+
 // dialLocalhost reaches a name under localhost that resolves nowhere on the loopback interface,
 // as browsers do: the player could reach it otherwise, but the shell could not tell what runs there.
 func dialLocalhost(ctx context.Context, network, address string) (net.Conn, error) {
 	dialer := &net.Dialer{Timeout: 10 * time.Second}
 	conn, err := dialer.DialContext(ctx, network, address)
 	var dnsError *net.DNSError
-	if host, port, splitErr := net.SplitHostPort(address); errors.As(err, &dnsError) && splitErr == nil && strings.HasSuffix(host, ".localhost") {
+	if host, port, splitErr := net.SplitHostPort(address); errors.As(err, &dnsError) && splitErr == nil && isLocalhost(host) {
 		return dialer.DialContext(ctx, network, net.JoinHostPort("127.0.0.1", port))
 	}
 	return conn, err
@@ -109,10 +133,18 @@ func (s *servers) openCloud(ctx context.Context, base string) (Detected, bool) {
 	id := base64.RawURLEncoding.EncodeToString([]byte(base))
 	s.mu.Lock()
 	if s.adapters[id] == nil {
-		s.adapters[id] = http.StripPrefix(adapterPath+id, server.NewHandler(opencloud.New(base, s.insecure, s.logger), s.logger, server.Options{}))
+		s.adapters[id] = http.StripPrefix(adapterPath+id, server.NewHandler(opencloud.New(base, s.insecure || isLocalhost(hostname(base)), s.logger), s.logger, server.Options{}))
 	}
 	s.mu.Unlock()
 	return Detected{Protocol: "opencloud", Name: status.Product, Version: status.ProductVersion, API: adapterPath + id, AppToken: true}, true
+}
+
+func hostname(base string) string {
+	parsed, err := url.Parse(base)
+	if err != nil {
+		return ""
+	}
+	return parsed.Hostname()
 }
 
 func (s *servers) subsonic(ctx context.Context, base string) (Detected, bool) {

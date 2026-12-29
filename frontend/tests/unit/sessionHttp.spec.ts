@@ -63,4 +63,30 @@ describe('session http', () => {
       'Request failed with status code 502'
     )
   })
+
+  it('sends a token in a header and keeps the credentials out of the URL', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ 'subsonic-response': { status: 'ok' } })))
+    vi.stubGlobal('fetch', fetch)
+    await createSessionHttp(() => ({ ...session, token: 'tkn' })).get('getArtists')
+    const [url, init] = fetch.mock.calls[0]
+    expect(new URL(url).searchParams.has('u')).toBe(false)
+    expect(new URL(url).searchParams.has('p')).toBe(false)
+    expect(init.headers).toEqual({ Authorization: 'Bearer tkn' })
+  })
+
+  it('renews a token the server no longer takes, and asks again', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 401 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ 'subsonic-response': { status: 'ok' } }))
+      )
+    vi.stubGlobal('fetch', fetch)
+    const renewToken = vi.fn().mockResolvedValue('fresh')
+    await createSessionHttp(() => ({ ...session, token: 'old', renewToken })).get('getArtists')
+    expect(renewToken).toHaveBeenCalledOnce()
+    expect(fetch.mock.calls[1][1].headers).toEqual({ Authorization: 'Bearer fresh' })
+  })
 })

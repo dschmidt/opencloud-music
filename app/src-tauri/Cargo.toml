@@ -13,6 +13,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 brotli = "9"
+tauri-plugin-media = { path = "../plugins/media" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = "3"

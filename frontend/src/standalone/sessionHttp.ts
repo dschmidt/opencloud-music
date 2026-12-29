@@ -22,10 +22,19 @@ export function restUrl(serverUrl: string, endpoint: string, params: Record<stri
 
 /** the credentials go along in the query, as the specification wants it for media URLs too */
 export const sessionUrl = (
-  { apiUrl, username, password }: Session,
+  { apiUrl, username, password, token }: Session,
   endpoint: string,
   params: Record<string, unknown> = {}
-) => restUrl(apiUrl, endpoint, { ...params, u: username, p: `enc:${toHex(password)}` })
+) =>
+  restUrl(
+    apiUrl,
+    endpoint,
+    token ? params : { ...params, u: username, p: `enc:${toHex(password)}` }
+  )
+
+/** a token goes in a header: an URL with it is for those who send it along themselves */
+const sessionHeaders = ({ token }: Session): Record<string, string> =>
+  token ? { Authorization: `Bearer ${token}` } : {}
 
 export function createSessionHttp(getSession: () => Session | undefined): Http {
   return {
@@ -37,7 +46,12 @@ export function createSessionHttp(getSession: () => Session | undefined): Http {
       if (!session) {
         throw new Error('Not signed in')
       }
-      const response = await fetch(sessionUrl(session, endpoint, config?.params))
+      const url = sessionUrl(session, endpoint, config?.params)
+      let response = await fetch(url, { headers: sessionHeaders(session) })
+      if (response.status === 401 && session.renewToken) {
+        session.token = await session.renewToken()
+        response = await fetch(url, { headers: sessionHeaders(session) })
+      }
       if (!response.ok) {
         throw new Error(`Request failed with status code ${response.status}`)
       }

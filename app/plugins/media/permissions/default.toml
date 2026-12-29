@@ -1,0 +1,20 @@
+[default]
+description = "Everything the music player of the app needs"
+permissions = [
+    "allow-get-state",
+    "allow-load",
+    "allow-set-next",
+    "allow-play",
+    "allow-pause",
+    "allow-seek",
+    "allow-set-volume",
+    "allow-set-library",
+    "allow-get-saved-session",
+    "allow-choose-account",
+    "allow-get-auth-token",
+    "allow-invalidate-auth-token",
+    "allow-choose-cast-device",
+    "allow-browse",
+    "allow-register-listener",
+    "allow-remove-listener",
+]
