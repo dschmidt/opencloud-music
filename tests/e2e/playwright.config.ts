@@ -11,6 +11,7 @@ export default defineConfig({
     baseURL: process.env.OPENCLOUD_URL ?? 'https://cloud.localhost:9500',
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] }
   }
 })

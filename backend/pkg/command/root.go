@@ -12,6 +12,7 @@ import (
 func GetCommands(cfg *config.Config) []*cobra.Command {
 	return []*cobra.Command{
 		Server(cfg),
+		Shell(cfg),
 		Health(cfg),
 		Version(cfg),
 	}

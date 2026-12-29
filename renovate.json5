@@ -45,6 +45,14 @@
       "datasourceTemplate": "docker"
     },
     {
+      // the theme OpenCloud serves, for Web in the shell
+      "customType": "regex",
+      "managerFilePatterns": ["/^dev/build-web\\.sh$/"],
+      "matchStrings": ["theme_ref=(?<currentValue>v\\S+)"],
+      "depNameTemplate": "opencloud-eu/opencloud",
+      "datasourceTemplate": "github-releases"
+    },
+    {
       "customType": "regex",
       "managerFilePatterns": ["/^dev/spec-diff\\.sh$/"],
       "matchStrings": ["DYFF_VERSION=(?<currentValue>v\\S+)"],

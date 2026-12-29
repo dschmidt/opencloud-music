@@ -1,5 +1,6 @@
 <template>
-  <main class="ext:flex ext:size-full ext:flex-col ext:overflow-hidden">
+  <sign-in v-if="!isSignedIn" />
+  <main v-else class="ext:flex ext:size-full ext:flex-col ext:overflow-hidden">
     <div class="ext:flex ext:min-h-0 ext:flex-1">
       <div class="ext:relative ext:min-w-0 ext:flex-1">
         <logo-watermark
@@ -35,6 +36,8 @@ import PlayerBar from './components/playerBar/PlayerBar.vue'
 import TrackDetailsPanel from './components/TrackDetailsPanel.vue'
 import { usePlaylistSelection } from './components/playlist/playlistSelection'
 import { usePlayer } from './player/usePlayer'
+import SignIn from './standalone/SignIn.vue'
+import { isSignedIn } from './standalone/session'
 
 const { $gettext } = useGettext()
 const sideBarStore = useSideBar()
