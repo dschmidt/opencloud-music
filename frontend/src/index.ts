@@ -38,6 +38,7 @@ import { connectEngine, usePlayer } from './player/usePlayer'
 import { setStandaloneConfig, type StandaloneConfig } from './standalone/config'
 import { isStandalone } from './standalone/config'
 import { isSignedIn } from './standalone/session'
+import { shareSessionWithShell } from './standalone/shellSession'
 import ConnectPlayer from './views/ConnectPlayer.vue'
 import CurrentPlaylist from './components/playlist/CurrentPlaylist.vue'
 
@@ -45,6 +46,9 @@ function setup({
   applicationConfig
 }: { applicationConfig?: { standalone?: StandaloneConfig } } = {}): ClassicApplicationScript {
   setStandaloneConfig(applicationConfig?.standalone)
+  if (isStandalone()) {
+    shareSessionWithShell()
+  }
   const gettext = useGettext()
   const { $gettext } = gettext
   const getUrl = useStreamUrl()

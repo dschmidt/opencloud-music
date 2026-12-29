@@ -154,7 +154,7 @@ export interface CastProvider {
    * Connecting to the connected target answers its session, unless the target is a `picker`.
    */
   connect(target: CastTarget): Promise<CastSession>
-  /** looks for targets again, the button asks for it when its menu opens */
+  /** looks for targets again, the button asks for it when it appears and when its menu opens */
   refresh?(): Promise<void>
   /** settings of the connected target, like the rooms of a multiroom system */
   panel?: Component

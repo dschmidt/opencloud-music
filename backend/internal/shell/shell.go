@@ -80,6 +80,7 @@ func Handler(origin string, options Options) (http.Handler, error) {
 	servers := newServers(options.Insecure)
 	mux := http.NewServeMux()
 	newPresentation(origin, &http.Client{Transport: servers.http.Transport}).routes(mux)
+	(&cast{origin: origin, http: servers.http}).routes(mux)
 	mux.HandleFunc("GET /api/standalone/detect", servers.detect)
 	mux.HandleFunc(adapterPath+"{server}/{path...}", servers.adapter)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
