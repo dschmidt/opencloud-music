@@ -8,7 +8,7 @@ title: Play on another device
 
 The Music app of OpenCloud Web can play on a speaker or a Chromecast instead of
 your browser. The cast button in the player bar is there when your admin has set
-that up, see [Play on other devices](../configuration/cast.md).
+that up, see [Add OpenCloud Cast](../configuration/cast.md).
 
 1. Click the cast button in the player bar.
 2. Pick a device. The current track goes on there, at the position it was at.

@@ -1,10 +1,10 @@
 ---
-sidebar_position: 0.25
+sidebar_position: 0.15
 slug: /cast
-title: Play on other devices
+title: Add OpenCloud Cast
 ---
 
-# Play on other devices
+# Add OpenCloud Cast
 
 The **Music** app in OpenCloud can play on the devices around you: Chromecasts,
 AirPlay speakers, the sound card of a Raspberry Pi. It does not do that by itself.
@@ -21,26 +21,61 @@ Read the notes of a release before you update.
 
 :::
 
-## What to install
+The music service has to be [installed](install.md) first.
 
-With opencloud-compose, [Add OpenCloud Cast](install.md#add-opencloud-cast) on the
-install page has the short way to the speakers of your server. Otherwise pick what
-you want to play on, its docs have the steps:
+## 1. Add the module
 
-| You want to play on                                                 | Install                            | Steps                                                                                                      |
-| ------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| The Chromecasts in the network of your browser                      | the web app `cast`                 | [Only Chromecasts](https://dschmidt.github.io/opencloud-cast/install#only-chromecasts-without-the-service) |
-| Speakers of your server: AirPlay, Chromecasts, sound cards, in sync | the cast service with its web apps | [Install](https://dschmidt.github.io/opencloud-cast/install)                                               |
+In your opencloud-compose folder:
 
-The service plays on the speakers of an
-[OwnTone](https://dschmidt.github.io/opencloud-cast/owntone) or an
-[MPD](https://dschmidt.github.io/opencloud-cast/mpd). Your users reach those from
-everywhere, also from outside your home.
-[Devices](https://dschmidt.github.io/opencloud-cast/devices) lists what each kind
-of device can do.
+```bash
+curl -fsSL --create-dirs -o "custom/#1.yml" \
+  "https://raw.githubusercontent.com/dschmidt/opencloud-cast/main/deployments/opencloud-compose/{cast,traefik/cast}.yml"
+```
+
+## 2. Enable it
+
+Append both files to `COMPOSE_FILE` in your `.env`:
+
+```bash
+COMPOSE_FILE=<what is already there>:custom/cast.yml:custom/traefik/cast.yml
+```
+
+## 3. Say who may play and where
+
+In the same file:
+
+```bash
+CAST_GROUP_ID=<the ID of the group whose members may use the devices>
+CAST_OWNTONE_URLS=http://192.168.0.10:3689
+```
+
+Nobody may use the devices without a group. The second line names an
+[OwnTone](https://dschmidt.github.io/opencloud-cast/owntone) server, which plays
+on AirPlay speakers, Chromecasts and its own sound card. For a single speaker an
+[MPD](https://dschmidt.github.io/opencloud-cast/mpd) is enough:
+`CAST_MPD_ADDRS=192.168.0.10:6600`.
+
+## 4. Start it
+
+```bash
+docker compose up -d
+```
+
+The player bar of the Music app now has a cast button.
+
+The [install page of OpenCloud Cast](https://dschmidt.github.io/opencloud-cast/install)
+has the details: where to find the ID of a group, your own reverse proxy, and how
+to check that it works. [Devices](https://dschmidt.github.io/opencloud-cast/devices)
+lists what each kind of device can do.
 
 The Music app needs OpenCloud Cast 0.1.0 or newer. The players that connect with
 an app token, like Aonsoku or a phone app, do not use it: they play where they run.
+
+## Only Chromecasts
+
+For the Chromecasts in the network of your browser you need no service and no
+group, the web app `cast` alone does it:
+[Only Chromecasts](https://dschmidt.github.io/opencloud-cast/install#only-chromecasts-without-the-service).
 
 ## What your devices have to reach
 

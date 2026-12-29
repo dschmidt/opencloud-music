@@ -64,7 +64,7 @@ Press play. 🎶
 
 **Prefer another player in the browser?** [Add a web player](docs/site/configuration/web-player.md). [Aonsoku](https://github.com/victoralvesf/aonsoku) and [Feishin](https://github.com/jeffvli/feishin) are ready to use with opencloud-compose, too.
 
-**Want to hear it on your speakers?** [Add OpenCloud Cast](docs/site/configuration/install.md#add-opencloud-cast): the Music app then plays on Chromecasts, AirPlay speakers and the sound card of a Raspberry Pi.
+**Want to hear it on your speakers?** [Add OpenCloud Cast](docs/site/configuration/cast.md): the Music app then plays on Chromecasts, AirPlay speakers and the sound card of a Raspberry Pi.
 
 **Not the admin of your OpenCloud?** [Run it standalone](docs/site/configuration/alternative-setups.md#standalone) on your own machine, an account is all you need.
 
