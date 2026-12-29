@@ -6,6 +6,10 @@
 
 @dschmidt
 
+### ✨ Features
+
+- feat(web): play on the devices of OpenCloud Cast [[#172](https://github.com/dschmidt/opencloud-music/pull/172)]
+
 ### 📚 Documentation
 
 - docs: split the menu of the docs by reader [[#175](https://github.com/dschmidt/opencloud-music/pull/175)]
