@@ -11,6 +11,8 @@ import {
 const pkg = "io.github.dschmidt.opencloud_music";
 const navidromeUrl = process.env.ANDROID_NAVIDROME_URL ?? "";
 const recording = "/sdcard/music-e2e.mp4";
+const castDevice = process.env.ANDROID_CAST_DEVICE ?? "";
+const castStatus = process.env.ANDROID_CAST_STATUS ?? "";
 
 test.skip(
   !navidromeUrl,
@@ -22,6 +24,10 @@ let device: AndroidDevice;
 test.beforeAll(async () => {
   [device] = await android.devices();
   await device.shell(`pm clear ${pkg}`);
+  // without it the question for the permission lies on top of the app
+  await device.shell(
+    `pm grant ${pkg} android.permission.ACCESS_LOCAL_NETWORK`,
+  );
 });
 
 test.afterAll(async () => {
@@ -108,6 +114,60 @@ test("the Android app signs in to Navidrome and plays from there", async ({}, te
   } finally {
     await stopRecording();
   }
+});
+
+test("the Android app plays on a Cast device of the network", async ({}, testInfo) => {
+  test.skip(
+    !castDevice,
+    "runs with the fake device of app/android, which sets ANDROID_CAST_DEVICE",
+  );
+  const page = await (await device.webView({ pkg })).page();
+  const fake = async () =>
+    (await (await fetch(castStatus)).json()) as {
+      running: boolean;
+      player: string;
+      loaded: string;
+    };
+  const reported = await page.evaluate(
+    (addr) =>
+      fetch("/api/presentation/receivers/test-speaker", {
+        method: "PUT",
+        body: JSON.stringify({ name: "Test Speaker", model: "Speaker", addr }),
+      }).then((response) => response.status),
+    castDevice,
+  );
+  expect(reported).toBe(204);
+
+  await page.getByTestId("cast-button").click();
+  const target = page.locator(".cast-menu-target", { hasText: "Test Speaker" });
+  await expect(target).toBeVisible();
+  await device.screenshot({ path: testInfo.outputPath("android-cast-menu.png") });
+  await target.click();
+
+  await expect
+    .poll(async () => (await fake()).player, { timeout: 30_000 })
+    .toBe("PLAYING");
+  const { loaded } = await fake();
+  expect(loaded).not.toContain("p=enc");
+  const song = await page.evaluate(
+    (url) =>
+      fetch(url).then((response) => [
+        response.status,
+        response.headers.get("content-type"),
+      ]),
+    loaded,
+  );
+  expect(song).toEqual([200, expect.stringMatching(/^audio\//)]);
+  await device.screenshot({
+    path: testInfo.outputPath("android-cast-playing.png"),
+  });
+
+  await page.locator(".cast-menu-target").first().click();
+  await expect.poll(async () => (await fake()).running).toBe(false);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("music-player-time")).toHaveText(
+    /^0:\d\d \/ 0:20$/,
+  );
 });
 
 /** what the media session of the app tells the system: its state and the title of its track */

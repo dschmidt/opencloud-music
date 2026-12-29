@@ -26,6 +26,13 @@ run() {
   booted
   adb install -r "$apk" >/dev/null
   url=${ANDROID_NAVIDROME_URL:-http://$(getent hosts navidrome | cut -d' ' -f1):4533}
+  # a Cast device that plays nothing: the emulator reaches this machine at 10.0.2.2
+  if [ -z "${ANDROID_CAST_STATUS:-}" ]; then
+    (cd "$root/backend" && go build -o /tmp/fakecast ./internal/tools/fakecast)
+    /tmp/fakecast -addr 0.0.0.0:8009 -http 127.0.0.1:8010 >/dev/null &
+    export ANDROID_CAST_DEVICE=10.0.2.2:8009 ANDROID_CAST_STATUS=http://127.0.0.1:8010
+    timeout 30 sh -c 'until curl -fs "$ANDROID_CAST_STATUS" >/dev/null; do sleep 0.5; done'
+  fi
   cd "$root/tests/e2e"
   if [ -n "${E2E_WORKDIR:-}" ]; then
     mkdir -p "$E2E_WORKDIR" && cp package.json pnpm-lock.yaml pnpm-workspace.yaml ./*.ts "$E2E_WORKDIR"

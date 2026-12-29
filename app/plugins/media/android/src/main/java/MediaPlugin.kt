@@ -4,12 +4,15 @@ import android.accounts.Account
 import android.accounts.AccountManager
 import android.app.Activity
 import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
@@ -34,6 +37,8 @@ import com.google.android.gms.cast.framework.CastContext
 
 /** the accounts of the OpenCloud Android app and its test builds, see res/values/setup.xml there */
 private val ACCOUNT_TYPES = arrayOf("eu.opencloud", "eu.opencloud.qa")
+
+private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
 private fun accessToken(accountType: String) = "$accountType.oauth2.access_token"
 
@@ -110,6 +115,25 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
   private var page: WebView? = null
   private var devices: CastDiscovery? = null
   private var isShown = false
+  private var askedForNetwork = false
+
+  /**
+   * Since Android 16 an app needs a permission for the devices of the local network. Without it
+   * the system would open a picker of its own for every search.
+   */
+  private fun mayUseLocalNetwork(): Boolean {
+    if (Build.VERSION.SDK_INT < 36) {
+      return true
+    }
+    if (ContextCompat.checkSelfPermission(activity, LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) {
+      return true
+    }
+    if (!askedForNetwork) {
+      askedForNetwork = true
+      ActivityCompat.requestPermissions(activity, arrayOf(LOCAL_NETWORK), 0)
+    }
+    return false
+  }
 
   /** looks for Cast devices while the app is on the screen, once the page of the shell is there */
   private fun findDevices() {
@@ -118,7 +142,7 @@ class MediaPlugin(private val activity: Activity) : Plugin(activity) {
     }
     devices?.let { return it.start() }
     val url = page?.url?.let(Uri::parse)
-    if (url?.scheme == "http" && url.host == "127.0.0.1") {
+    if (url?.scheme == "http" && url.host == "127.0.0.1" && mayUseLocalNetwork()) {
       devices = CastDiscovery(activity.applicationContext, "http://${url.authority}").also { it.start() }
     } else {
       main.postDelayed(::findDevices, 1000)
