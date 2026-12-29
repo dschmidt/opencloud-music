@@ -1,7 +1,11 @@
 // TODO: delete this folder once OpenCloud 9.3 is no longer supported, see https://github.com/dschmidt/opencloud-music/issues/118
 import './navigation.css'
 import './progressBar.css'
-import { CustomComponentTarget as WebComponentTarget } from '@opencloud-eu/web-pkg'
+import { castButtonExtensionPoint, type CastButtonProps } from '@opencloud-eu/cast-pkg'
+import {
+  CustomComponentTarget as WebComponentTarget,
+  useExtensionRegistry
+} from '@opencloud-eu/web-pkg'
 import type { OcDrop as WebDrop } from '@opencloud-eu/design-system/components'
 import {
   defineAsyncComponent,
@@ -11,7 +15,8 @@ import {
   ref,
   resolveComponent,
   unref,
-  type FunctionalComponent
+  type FunctionalComponent,
+  type PropType
 } from 'vue'
 import OcDropShim from './OcDropShim.vue'
 
@@ -56,6 +61,21 @@ const ProgressBarTarget: FunctionalComponent<ProgressBarTargetProps> = (props) =
 }
 ProgressBarTarget.props = ['extensionPoint', 'componentProps']
 export const CustomComponentTarget = ProgressBarTarget
+
+// CustomComponentTarget of OpenCloud Web 9.3 passes no props on, and the button needs its kind
+export const CastButtonTarget = defineComponent({
+  props: {
+    kind: { type: String as PropType<CastButtonProps['kind']>, required: true },
+    localLabel: { type: String, default: undefined }
+  },
+  setup(props) {
+    const extensionRegistry = useExtensionRegistry()
+    return () =>
+      extensionRegistry
+        .requestExtensions(castButtonExtensionPoint)
+        .map(({ id, content }) => h(content as any, { key: id, ...props }))
+  }
+})
 
 export function provideNavScrollArea() {
   const nav = document.querySelector('#web-nav-sidebar')

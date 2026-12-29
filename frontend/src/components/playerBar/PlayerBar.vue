@@ -58,7 +58,7 @@
 
       <div class="ext:flex ext:items-center ext:justify-end ext:gap-1">
         <div
-          v-if="capabilities.volume === 'slider'"
+          v-if="capabilities.volume !== 'system'"
           class="ext:flex ext:items-center ext:gap-1"
           data-testid="music-player-volume-area"
           @wheel.prevent="onVolumeWheel"
@@ -138,6 +138,7 @@
           data-testid="music-player-time"
           v-text="time"
         />
+        <cast-button-target kind="audio" :local-label="$gettext('This browser')" />
         <oc-button
           v-if="canOpenWindow"
           v-oc-tooltip="windowLabel"
@@ -164,6 +165,7 @@
 import { computed, ref, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useSideBar } from '@opencloud-eu/web-pkg'
+import { CastButtonTarget } from '../../compat'
 import { canOpenPlayerWindow, playerWindow, togglePlayerWindow } from '../../player/playerWindow'
 import { formatDuration, usePlayer } from '../../player/usePlayer'
 import { useRadioTrack } from '../../player/nowPlaying/useRadioTrack'

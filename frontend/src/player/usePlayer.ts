@@ -17,7 +17,6 @@ export interface PlaylistSorting {
   sortDir: 'asc' | 'desc'
 }
 
-const volumeKey = 'music.volume'
 /** how often the position moves on while the time passes, in ms */
 const CLOCK_MS = 250
 
@@ -43,36 +42,96 @@ watch(
     }
   }
 )
-/** the volume to come back to from silence, and the one of the next visit */
-let audibleVolume = Number(localStorage.getItem(volumeKey)) || 1
+/**
+ * Whether the player is to play: what the user asked for last, until playback came to its end.
+ * An engine that pauses by itself leaves it alone, so playback goes on when another one takes over.
+ */
+let wantsToPlay = false
+
+/** what plays in the page, the player comes back to it from a device */
+let pageEngine: PlaybackEngine | undefined
+let unfollow = () => {}
+
+function follow(target: PlaybackEngine) {
+  engine = target
+  let hasState = false
+  const stops = [
+    target.subscribe((state) => {
+      hasState = true
+      engineState.value = state
+      if (state.itemId === undefined && !isHandingOver) {
+        wantsToPlay = false
+      }
+    }),
+    target.onEnded(({ id }) => {
+      if (!unref(engineState).isPlaying) {
+        wantsToPlay = false
+      }
+      const isLast = id === unref(currentId) && id === unref(removedCurrent)?.entry.id
+      if (id === unref(stopAfterId)) {
+        stopAfterId.value = undefined
+        target.load(undefined)
+      } else if (isLast) {
+        target.load(undefined)
+      }
+    })
+  ]
+  // the engine may play already, e.g. a native one that went on while the page was away
+  target.getState().then((state) => {
+    if (!hasState && engine === target) {
+      engineState.value = state
+      wantsToPlay ||= state.isPlaying
+    }
+  })
+  unfollow = () => stops.forEach((stop) => stop())
+}
 
 /** gives the player what plays its tracks in the page. it keeps the first one it gets. */
 export function connectEngine(create: () => PlaybackEngine) {
-  if (engine) {
+  if (pageEngine) {
     return
   }
-  engine = create()
-  let hasState = false
-  engine.subscribe((state) => {
-    hasState = true
-    engineState.value = state
-  })
-  // the engine may play already, e.g. a native one that went on while the page was away
-  engine.getState().then((state) => {
-    if (!hasState) {
-      engineState.value = state
-    }
-  })
-  engine.onEnded(({ id }) => {
-    const isLast = id === unref(currentId) && id === unref(removedCurrent)?.entry.id
-    if (id === unref(stopAfterId)) {
-      stopAfterId.value = undefined
-      engine.load(undefined)
-    } else if (isLast) {
-      engine.load(undefined)
-    }
-  })
-  engine.setVolume(audibleVolume)
+  pageEngine = create()
+  follow(pageEngine)
+}
+
+/**
+ * Lets an engine somewhere else play, on a cast device for example: it goes on with the current
+ * track where playback was, and plays when the player was to play. Without one the page plays
+ * again. `autoplay` is for a caller that knows that playback has to wait.
+ */
+export function handOver(remote?: PlaybackEngine, autoplay?: boolean) {
+  // one after the other: a device that takes over from another one ends that one's session first
+  const run = handingOver.then(() => moveTo(remote, autoplay))
+  handingOver = run.catch(() => {})
+  return run
+}
+
+let handingOver: Promise<void> = Promise.resolve()
+let isHandingOver = false
+
+async function moveTo(remote?: PlaybackEngine, autoplay = wantsToPlay) {
+  const target = remote ?? pageEngine
+  if (!target || target === engine) {
+    return
+  }
+  const station = unref(tunedIn)
+  const isTunedIn = station?.id === unref(currentId)
+  const entry = isTunedIn ? station : unref(playingEntry)
+  const options = { autoplay, position: isTunedIn ? 0 : unref(position) }
+  const upcoming = unref(nextEntry)
+  const previous = engine
+  isHandingOver = true
+  try {
+    unfollow()
+    follow(target)
+    await previous.load(undefined)
+    await target.load(entry, options)
+    wantsToPlay = autoplay && !!entry
+    await target.setNext(upcoming)
+  } finally {
+    isHandingOver = false
+  }
 }
 
 let nextEntryId = 0
@@ -309,7 +368,10 @@ watch(
   { flush: 'sync' }
 )
 
-const playEntry = (entry: PlaylistEntry) => engine.load(entry, { autoplay: true })
+function playEntry(entry: PlaylistEntry) {
+  wantsToPlay = true
+  return engine.load(entry, { autoplay: true })
+}
 
 const seek = (seconds: number) => engine.seek(seconds)
 
@@ -335,6 +397,7 @@ const append = (tracks: Track[]) => insert(tracks)
 /** plays a station in place of the playlist, which stays as it is */
 async function tuneIn(track: Track) {
   if (unref(currentTrack)?.id === track.id) {
+    wantsToPlay = true
     await engine.play()
     return
   }
@@ -455,7 +518,10 @@ function toggleStopAfterQueue() {
 }
 
 /** ends playback: nothing is current then */
-const stop = () => engine.load(undefined)
+function stop() {
+  wantsToPlay = false
+  return engine.load(undefined)
+}
 
 /**
  * Takes entries out of the playlist. What plays goes on to its end, and the playlist after it. An
@@ -492,26 +558,14 @@ function cycleRepeat() {
   repeatMode.value = repeatModes[next % repeatModes.length]
 }
 
-async function setVolume(value: number) {
-  const newVolume = Math.min(Math.max(value, 0), 1)
-  if (newVolume > 0) {
-    audibleVolume = newVolume
-    localStorage.setItem(volumeKey, String(newVolume))
-  }
-  await engine.setVolume(newVolume)
-}
+const setVolume = (value: number) => engine.setVolume(Math.min(Math.max(value, 0), 1))
 
-function toggleMute() {
-  const heard = unref(volume)
-  if (heard > 0) {
-    audibleVolume = heard
-  }
-  return setVolume(heard > 0 ? 0 : audibleVolume)
-}
+const toggleMute = () => engine.toggleMute()
 
 async function togglePlay() {
   if (unref(currentTrack)) {
-    await (unref(isPlaying) ? engine.pause() : engine.play())
+    wantsToPlay = !unref(isPlaying)
+    await (wantsToPlay ? engine.play() : engine.pause())
     return
   }
   const first = unref(queuedEntry) ?? unref(playOrder)[0]
