@@ -4,14 +4,18 @@ import { createApp, unref } from 'vue'
 import translations from '../../l10n/translations.json'
 import { gettext } from './fixtures/gettext'
 
-vi.mock('../../src/player/streamUrl', () => ({ useStreamUrl: () => vi.fn() }))
+vi.mock('../../src/player/streamUrl', () => ({
+  useStreamUrl: () => vi.fn(),
+  useCastMedia: () => vi.fn()
+}))
 vi.mock('../../src/player/radioPage', () => ({ useRadioPage: () => vi.fn() }))
 vi.mock('../../src/player/mediaSession', () => ({ connectMediaSession: vi.fn() }))
 vi.mock('../../src/library/radioUpdates', () => ({ connectRadioUpdates: vi.fn() }))
 vi.mock('../../src/library/useLibrary', () => ({ useLibrary: () => ({}) }))
 vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useMessages: () => ({ showErrorMessage: vi.fn() })
+  useMessages: () => ({ showErrorMessage: vi.fn() }),
+  useExtensionRegistry: () => ({ requestExtensions: (): unknown[] => [] })
 }))
 
 const setup = async () => {

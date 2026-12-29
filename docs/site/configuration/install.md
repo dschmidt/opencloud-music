@@ -87,16 +87,17 @@ That's it. OpenCloud has a **Music** app in its menu now, which plays your
 collection in the browser.
 
 To listen in another app, [connect a player](../user/connect.md). You can also
-[add another web player](web-player.md).
+[add another web player](web-player.md), or [add OpenCloud Cast](cast.md) to hear
+it on your speakers.
 
 ## Options
 
 Set these in your `.env` if you need them:
 
-| Variable | Purpose | Default |
-|---|---|---|
-| `MUSIC_DOMAIN` | Serve players on a separate domain, for example `music.example.com`. Needs its own DNS entry. | your OpenCloud domain |
-| `MUSIC_DOCKER_TAG` | Image version: `latest` is the newest release, `main` the current development state. | `latest` |
+| Variable           | Purpose                                                                                       | Default               |
+| ------------------ | --------------------------------------------------------------------------------------------- | --------------------- |
+| `MUSIC_DOMAIN`     | Serve players on a separate domain, for example `music.example.com`. Needs its own DNS entry. | your OpenCloud domain |
+| `MUSIC_DOCKER_TAG` | Image version: `latest` is the newest release, `main` the current development state.          | `latest`              |
 
 Players always call `/rest/` on the server, that is fixed by the Subsonic API.
 With `MUSIC_DOMAIN` set, `/rest/` is no longer served on your OpenCloud domain.

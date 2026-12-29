@@ -22,6 +22,7 @@ export function createFakeEngine({
   let isPlaying = false
   let position = 0
   let volume = 1
+  let audibleVolume = 1
   let startedAt = 0
   let timer: ReturnType<typeof setInterval> | undefined
 
@@ -117,8 +118,12 @@ export function createFakeEngine({
     },
     setVolume(newVolume) {
       volume = newVolume
+      audibleVolume = newVolume || audibleVolume
       emit()
       return done
+    },
+    toggleMute() {
+      return this.setVolume(volume > 0 ? 0 : audibleVolume)
     },
     subscribe(listener) {
       listeners.add(listener)

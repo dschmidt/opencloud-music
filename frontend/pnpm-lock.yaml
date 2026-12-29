@@ -216,6 +216,9 @@ importers:
 
   .:
     devDependencies:
+      '@opencloud-eu/cast-pkg':
+        specifier: https://github.com/dschmidt/opencloud-cast/releases/download/v0.1.0/cast-pkg-0.1.0.tgz
+        version: https://github.com/dschmidt/opencloud-cast/releases/download/v0.1.0/cast-pkg-0.1.0.tgz(@opencloud-eu/web-pkg@9.0.0(patch_hash=5ad303969fde15974caa9517ce0657f8760b39b8f9722bbb04f2dc0c2fcf2f8a)(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@tiptap/extensions@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@vue/compiler-sfc@3.5.47)(@vue/devtools-api@8.2.1)(debug@4.4.3)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4)(rolldown@1.6.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))
       '@opencloud-eu/design-system':
         specifier: 9.0.0
         version: 9.0.0(patch_hash=ba07edbe7b91c320fb2c1f1b32cabf84c3825aca14b08670581d79cd3819d2e0)(@vue/compiler-sfc@3.5.47)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
@@ -517,6 +520,13 @@ packages:
 
   '@one-ini/wasm@0.2.1':
     resolution: {integrity: sha512-TUqERXGNTifZ9y2g3wPxQrw3HpHv/02DsW3D90T9x0hhonrL1ZqpSmNrU2XkoIq0fP1N6gZfVQzy2Fw1ZvGBNg==}
+
+  '@opencloud-eu/cast-pkg@https://github.com/dschmidt/opencloud-cast/releases/download/v0.1.0/cast-pkg-0.1.0.tgz':
+    resolution: {integrity: sha512-ZInmpsd08C+NkQQXc5CoiQ5vBCuoXDm4UGNv2aJddOnaIauebQiGXNRCNFki71dBr/A8hohojj86zpvKoo38JQ==, tarball: https://github.com/dschmidt/opencloud-cast/releases/download/v0.1.0/cast-pkg-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      '@opencloud-eu/web-pkg': '*'
+      vue: '*'
 
   '@opencloud-eu/design-system@9.0.0':
     resolution: {integrity: sha512-h5WD+lhp/EWYeR8/Or8swvBKkeaKb3UhXfGH1E3sT21HXRUFQFuMwc2K2dnLEUJN5HTHUkp0rxIzCOPJ1sImqQ==}
@@ -3061,6 +3071,11 @@ snapshots:
   '@nodable/entities@3.1.0': {}
 
   '@one-ini/wasm@0.2.1': {}
+
+  '@opencloud-eu/cast-pkg@https://github.com/dschmidt/opencloud-cast/releases/download/v0.1.0/cast-pkg-0.1.0.tgz(@opencloud-eu/web-pkg@9.0.0(patch_hash=5ad303969fde15974caa9517ce0657f8760b39b8f9722bbb04f2dc0c2fcf2f8a)(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@tiptap/extensions@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@vue/compiler-sfc@3.5.47)(@vue/devtools-api@8.2.1)(debug@4.4.3)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4)(rolldown@1.6.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))':
+    dependencies:
+      '@opencloud-eu/web-pkg': 9.0.0(patch_hash=5ad303969fde15974caa9517ce0657f8760b39b8f9722bbb04f2dc0c2fcf2f8a)(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@tiptap/extensions@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@vue/compiler-sfc@3.5.47)(@vue/devtools-api@8.2.1)(debug@4.4.3)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4)(rolldown@1.6.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
+      vue: 3.5.48(typescript@6.0.3)
 
   '@opencloud-eu/design-system@9.0.0(patch_hash=ba07edbe7b91c320fb2c1f1b32cabf84c3825aca14b08670581d79cd3819d2e0)(@vue/compiler-sfc@3.5.47)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))':
     dependencies:
