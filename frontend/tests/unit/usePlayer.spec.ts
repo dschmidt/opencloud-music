@@ -881,6 +881,21 @@ describe('playback on another device', () => {
     expect(await second.getState()).toMatchObject({ isPlaying: true })
   })
 
+  it('plays on the last device when one hand over follows another at once', async () => {
+    await start()
+    pass(10)
+    const first = createRemote()
+    const second = createRemote()
+
+    const moved = handOver(first)
+    handOver()
+    await handOver(second)
+    await moved
+
+    expect(await second.getState()).toMatchObject({ isPlaying: true, position: { seconds: 10 } })
+    expect(await first.getState()).toMatchObject({ itemId: undefined })
+  })
+
   it('waits when the caller says so, and stays waiting after it', async () => {
     await start()
     await handOver(createRemote())
