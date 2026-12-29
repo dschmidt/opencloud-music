@@ -23,7 +23,9 @@ Read the notes of a release before you update.
 
 ## What to install
 
-Pick what you want to play on. Its docs have the steps:
+With opencloud-compose, [Add OpenCloud Cast](install.md#add-opencloud-cast) on the
+install page has the short way to the speakers of your server. Otherwise pick what
+you want to play on, its docs have the steps:
 
 | You want to play on                                                 | Install                            | Steps                                                                                                      |
 | ------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |

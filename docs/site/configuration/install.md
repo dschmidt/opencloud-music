@@ -89,14 +89,54 @@ collection in the browser.
 To listen in another app, [connect a player](../user/connect.md). You can also
 [add another web player](web-player.md).
 
+## Add OpenCloud Cast
+
+Optional: with [OpenCloud Cast](https://github.com/dschmidt/opencloud-cast) the
+Music app plays on your speakers and Chromecasts. It is a module of its own, added
+the same way.
+
+**1. Add its module**, in your opencloud-compose folder:
+
+```bash
+curl -fsSL --create-dirs -o "custom/#1.yml" \
+  "https://raw.githubusercontent.com/dschmidt/opencloud-cast/main/deployments/opencloud-compose/{cast,traefik/cast}.yml"
+```
+
+**2. Append both files to `COMPOSE_FILE`** in your `.env`:
+
+```bash
+COMPOSE_FILE=<what is already there>:custom/cast.yml:custom/traefik/cast.yml
+```
+
+**3. Say who may play and where**, in the same file:
+
+```bash
+CAST_GROUP_ID=<the ID of the group whose members may use the devices>
+CAST_OWNTONE_URLS=http://192.168.0.10:3689
+```
+
+Nobody may use the devices without a group. The second line names an
+[OwnTone](https://dschmidt.github.io/opencloud-cast/owntone) server, which plays
+on AirPlay speakers, Chromecasts and its own sound card. For a single speaker an
+[MPD](https://dschmidt.github.io/opencloud-cast/mpd) is enough:
+`CAST_MPD_ADDRS=192.168.0.10:6600`.
+
+**4. Run `docker compose up -d`.** The player bar of the Music app now has a cast
+button.
+
+The [install page of OpenCloud Cast](https://dschmidt.github.io/opencloud-cast/install)
+has the details: where to find the ID of a group, your own reverse proxy, and how
+to check that it works. [Play on other devices](cast.md) says what your devices
+have to reach.
+
 ## Options
 
 Set these in your `.env` if you need them:
 
-| Variable | Purpose | Default |
-|---|---|---|
-| `MUSIC_DOMAIN` | Serve players on a separate domain, for example `music.example.com`. Needs its own DNS entry. | your OpenCloud domain |
-| `MUSIC_DOCKER_TAG` | Image version: `latest` is the newest release, `main` the current development state. | `latest` |
+| Variable           | Purpose                                                                                       | Default               |
+| ------------------ | --------------------------------------------------------------------------------------------- | --------------------- |
+| `MUSIC_DOMAIN`     | Serve players on a separate domain, for example `music.example.com`. Needs its own DNS entry. | your OpenCloud domain |
+| `MUSIC_DOCKER_TAG` | Image version: `latest` is the newest release, `main` the current development state.          | `latest`              |
 
 Players always call `/rest/` on the server, that is fixed by the Subsonic API.
 With `MUSIC_DOMAIN` set, `/rest/` is no longer served on your OpenCloud domain.
