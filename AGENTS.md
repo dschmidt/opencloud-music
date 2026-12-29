@@ -122,6 +122,18 @@ For a quick visual test, put a throwaway extension with its own name and port in
 - Every text of the extension goes through `$gettext`, or `$ngettext` with a number, with the English text as the message. Translate where a text is shown: a list with labels is a `computed`, and nothing keeps a translated text, so that all of it follows a change of the language. OpenCloud Web runs `setup` in `index.ts` before it loads the translations, so `$gettext` there only marks a text (the title of a route), or runs later, inside a function (the label of the app menu). Web merges the translations of all apps into one dictionary per language: the same message in another app shares its translation, and ours can change theirs. So a message that Web uses with another meaning gets other words: `Track` is the track number in the Files app, a search hit says `Song`.
 - Take router and store helpers from web-pkg (`useRoute`, `useRouter`, `useSideBar`): the extension has `vue-router` and `pinia` only through it.
 
+## Casting from the apps
+
+The apps (`app/`, Tauri) show the web player in a web view, served by `music shell` (`backend/internal/shell/`). A web view has no Presentation API, so the shell brings one, and the cast app of [OpenCloud Cast](https://github.com/dschmidt/opencloud-cast) runs in the apps unchanged:
+
+- `make app-linux CAST_DIST=<frontend/dist of opencloud-cast>` puts the cast app into the build of Web (`assets/apps/cast`). The shell adds it to `config.json` when it is there, or with `--cast` and `--cast-entry`.
+- `presentation.js` is served with every page and installs `window.PresentationRequest` for `cast:` addresses, only where the web view has none. On top of the standard it has `getReceivers()` and `start(id)`, so the menu lists the devices and no picker is needed.
+- `presentation.go` is the other end: `/api/presentation/receivers` (the devices, as an event stream) and `/api/presentation/connections` (one stream per connection, messages by POST). It speaks the messages that Chromium hands a page, so the provider sees no difference to a browser. Requests from another origin get 403.
+- `backend/internal/googlecast/` is the Cast protocol: `discover.go` asks mDNS on every real interface, `session.go` launches the receiver app and holds the connection.
+- Linux finds the devices itself. On Android mDNS from Go does not work, so `CastDiscovery.kt` of the media plugin asks `NsdManager` and reports what it finds to the shell (`PUT /api/presentation/receivers/<id>`). Android 16 wants the permission `ACCESS_LOCAL_NETWORK` for that, the app asks once.
+- A device reaches neither the loopback address of the shell nor may it get credentials, so the shell hands it a ticket address on the interface towards the device and fetches the media itself (`relay`). The app has to live while it casts.
+- `backend/internal/tools/fakecast` is a Cast device that plays nothing. The e2e tests of both apps report it to the shell and play on it.
+
 ## Translations
 
 `frontend/l10n/translations.json` holds the translations of the web extension and is the only file of them in git, as in OpenCloud Web. After adding or changing a text:
