@@ -64,6 +64,8 @@ export function createNativeEngine({
     pause: () => bridge.call('pause'),
     seek: (position) => bridge.call('seek', { position }),
     setVolume: (volume) => bridge.call('set_volume', { volume }),
+    // the volume is the one of the system, which has its own way to go silent
+    toggleMute: () => Promise.resolve(),
     subscribe: (listener) => bridge.on<EngineState>('state', listener),
     onError(listener: (item: EngineItem, error: EngineError) => void) {
       return bridge.on<{ itemId: number; reason: EngineErrorReason; message: string }>(
