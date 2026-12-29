@@ -16,13 +16,17 @@ import type { Component, Ref } from 'vue'
 /** what an app wants to play, a device that cannot play it is not offered */
 export type CastKind = 'audio' | 'video' | 'image'
 
-/** a device, or a group of devices that play together */
+/**
+ * A device, or a group of devices that play together. Or a way to one: a provider that cannot
+ * list its devices offers one target with `picker`.
+ */
 export interface CastTarget {
   /** unique within its provider */
   id: string
   name: string
   /** a second line below the name, like the kind of device */
   description?: string
+  /** what this device can play: a speaker only takes `audio` */
   kinds: CastKind[]
   /**
    * Connecting opens a picker of the browser with the devices. Picking the target again while it
@@ -32,9 +36,11 @@ export interface CastTarget {
 }
 
 /**
- * Something to show or play. The device fetches it by itself: the address has to be reachable
- * from its network and must not need more authentication than it carries, so a signed URL. A
- * provider may refuse an address that does not lead to OpenCloud.
+ * Something to show or play. The device fetches it by itself, or the provider does that for it:
+ * the address has to work from another machine and must not need more authentication than it
+ * carries, so no cookie and no header. A signed URL does, and so does one with credentials in
+ * it: a provider keeps such an address from the device where it can, and may refuse one that
+ * does not lead to OpenCloud. Two media with the same `url` are the same media.
  */
 export interface CastMedia {
   url: string
@@ -67,7 +73,7 @@ export type CastPlaybackStatus = 'loading' | 'playing' | 'paused' | 'ended' | 'f
 
 /** how media that takes time is doing on the device, like a song or a video */
 export interface CastPlaybackState {
-  /** the media in question, as it was handed to `show` or `setNext` */
+  /** the media in question, as it was handed to `show` or `setNext`: compare its `url` */
   media: CastMedia
   status: CastPlaybackStatus
   /** where the media was at the time `at`, in seconds: it moves on by itself while it plays */
@@ -96,7 +102,9 @@ export interface CastPlayback {
   /**
    * What the device goes on with by itself when it is through with the current media, nothing
    * without a media. The state names that media then. A device that cannot do that has no
-   * `setNext`: it reports `ended`, and the app shows what comes next.
+   * `setNext`: it reports `ended`, and the app shows what comes next. The last call counts.
+   * When a call fails the device keeps what it had, so it can still go on with media that the
+   * app does not expect any more.
    */
   setNext?(media?: CastMedia): Promise<void>
 }
@@ -107,7 +115,10 @@ export interface CastPlayback {
  */
 export type CastSessionClose = 'ended' | 'lost'
 
-/** the connection to one target */
+/**
+ * The connection to one target. It lasts while the page does: what a device plays on after the
+ * page is gone is not part of this contract.
+ */
 export interface CastSession {
   target: CastTarget
   /**
@@ -134,7 +145,14 @@ export interface CastProvider {
    */
   state: Readonly<Ref<'unavailable' | 'available' | 'connecting' | 'connected'>>
   targets: Readonly<Ref<CastTarget[]>>
+  /** a provider has one session at a time */
   session: Readonly<Ref<CastSession | null>>
+  /**
+   * Connects to a target. A session with another target of this provider closes as `ended`
+   * then, without a call of `end`. Sessions of other providers are not its business: whoever
+   * calls `connect` ends them, after the new session is there, so nothing plays in between.
+   * Connecting to the connected target answers its session, unless the target is a `picker`.
+   */
   connect(target: CastTarget): Promise<CastSession>
   /** looks for targets again, the button asks for it when its menu opens */
   refresh?(): Promise<void>
