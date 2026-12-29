@@ -46,9 +46,10 @@ export function createCastEngine({
   let next: EngineItem | undefined
   /** what the device got for the current item, and for the one it goes on with */
   let media: CastMedia | undefined
-  let nextMedia: CastMedia | undefined
+  let handed: { item: EngineItem; media: CastMedia } | undefined
   /** whether the device told about the media of the current item */
   let isOnDevice = false
+  let isBuffering = false
   /** the device let go of the current item: playing it means handing it over again */
   let isResting = false
   let isPlaying = false
@@ -65,7 +66,7 @@ export function createCastEngine({
     itemId: current?.id,
     nextItemId: next?.id,
     isPlaying,
-    position: { ...position, rate: isPlaying && isOnDevice ? 1 : 0 },
+    position: { ...position, rate: isPlaying && isOnDevice && !isBuffering ? 1 : 0 },
     volume: unref(playback.volume),
     capabilities
   })
@@ -85,7 +86,6 @@ export function createCastEngine({
     handing += 1
     const mine = handing
     const item = next
-    nextMedia = undefined
     if (!playback.setNext) {
       return
     }
@@ -95,14 +95,13 @@ export function createCastEngine({
       if (mine !== handing || !media) {
         return
       }
-      nextMedia = described
       await playback.setNext(described)
-    } catch (error) {
-      // the device waits for nothing then, and the engine hands the item over when it is its turn
-      console.error(error)
       if (mine === handing) {
-        nextMedia = undefined
+        handed = item && described ? { item, media: described } : undefined
       }
+    } catch (error) {
+      // the device keeps what it had, and the engine hands the item over when it is its turn
+      console.error(error)
     }
   }
 
@@ -111,8 +110,9 @@ export function createCastEngine({
     const mine = generation
     current = item
     media = undefined
-    nextMedia = undefined
+    handed = undefined
     isOnDevice = false
+    isBuffering = false
     isResting = false
     position = { seconds: startsAt, at: Date.now() }
     emit()
@@ -123,7 +123,7 @@ export function createCastEngine({
           return
         }
         media = described
-        await session.show(described, { position: startsAt, autoplay: isPlaying })
+        await session.show(described, { position: position.seconds, autoplay: isPlaying })
       } catch (error) {
         if (mine === generation) {
           fail(toError(error))
@@ -135,7 +135,7 @@ export function createCastEngine({
 
   function rest() {
     media = undefined
-    nextMedia = undefined
+    handed = undefined
     isResting = true
     isPlaying = false
   }
@@ -176,17 +176,24 @@ export function createCastEngine({
     if (!media) {
       return
     }
-    if (state && nextMedia && next && state.media.url === nextMedia.url) {
+    let ended: EngineItem | undefined
+    if (state && handed && state.media.url === handed.media.url) {
       // the device went on by itself
-      const ended = current
-      current = next
-      media = nextMedia
-      next = undefined
-      nextMedia = undefined
-      generation += 1
-      if (ended) {
-        endListeners.forEach((listener) => listener(ended))
+      if (handed.item.id !== next?.id) {
+        // with an item that is not the next one any more
+        if (!next) {
+          ask(playback.stop())
+        }
+        advance()
+        return
       }
+      ended = current
+      current = next
+      media = handed.media
+      next = undefined
+      handed = undefined
+      generation += 1
+      handing += 1
     } else if (state?.media.url !== media.url) {
       // the device still tells about what it played before, or someone else took it over
       if (isOnDevice) {
@@ -196,6 +203,17 @@ export function createCastEngine({
       return
     }
     isOnDevice = true
+    isBuffering = state.status === 'loading'
+    if (state.status !== 'loading' && state.status !== 'ended' && state.status !== 'failed') {
+      position = { seconds: state.position, at: state.at }
+      isPlaying = state.status === 'playing'
+      failures = isPlaying ? 0 : failures
+    }
+    if (ended) {
+      const item = ended
+      emit()
+      endListeners.forEach((listener) => listener(item))
+    }
     if (state.status === 'ended') {
       advance()
       return
@@ -204,12 +222,9 @@ export function createCastEngine({
       fail(new EngineError('The device cannot play this file.', 'format'))
       return
     }
-    if (state.status !== 'loading') {
-      position = { seconds: state.position, at: state.at }
-      isPlaying = state.status === 'playing'
-      failures = isPlaying ? 0 : failures
+    if (!ended) {
+      emit()
     }
-    emit()
   }
 
   const stops = [
@@ -240,7 +255,7 @@ export function createCastEngine({
       generation += 1
       current = undefined
       media = undefined
-      nextMedia = undefined
+      handed = undefined
       isResting = false
       position = { seconds: 0, at: Date.now() }
       emit()
@@ -271,6 +286,10 @@ export function createCastEngine({
       return media ? ask(playback.play()) : done
     },
     pause() {
+      if (isPlaying && isOnDevice && !isBuffering) {
+        const now = Date.now()
+        position = { seconds: position.seconds + (now - position.at) / 1000, at: now }
+      }
       isPlaying = false
       emit()
       return media ? ask(playback.pause()) : done
@@ -310,6 +329,7 @@ export function createCastEngine({
     },
     release() {
       generation += 1
+      handing += 1
       stops.forEach((stop) => stop())
     }
   }
