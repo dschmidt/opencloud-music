@@ -32,5 +32,5 @@ player.
 
 Troubleshooting helps when something doesn't work, for
 [players](user/troubleshooting.md) and for the
-[server](configuration/server-troubleshooting.md). Curious what your player can do? See [API support](api-support.md). And all the settings
+[server](configuration/server-troubleshooting.md). Curious what your player can do? See [API support](developers/api-support.md). And all the settings
 are listed under [Configuration](/configuration/environment-variables).
