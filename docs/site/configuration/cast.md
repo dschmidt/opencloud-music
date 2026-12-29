@@ -40,22 +40,56 @@ Append both files to `COMPOSE_FILE` in your `.env`:
 COMPOSE_FILE=<what is already there>:custom/cast.yml:custom/traefik/cast.yml
 ```
 
-## 3. Say who may play and where
+## 3. Say who may use the devices
 
 In the same file:
 
 ```bash
-CAST_GROUP_ID=<the ID of the group whose members may use the devices>
+CAST_GROUP_ID=<the ID of the group>
+```
+
+Nobody may use the devices until you name a group. Its members may use all of
+them.
+
+## 4. Add your speakers
+
+Also in `.env`. Pick what you have, or combine them.
+
+An [OwnTone](https://dschmidt.github.io/opencloud-cast/owntone) server, which
+plays on AirPlay speakers, Chromecasts and its own sound card, several at once:
+
+```bash
 CAST_OWNTONE_URLS=http://192.168.0.10:3689
 ```
 
-Nobody may use the devices without a group. The second line names an
-[OwnTone](https://dschmidt.github.io/opencloud-cast/owntone) server, which plays
-on AirPlay speakers, Chromecasts and its own sound card. For a single speaker an
-[MPD](https://dschmidt.github.io/opencloud-cast/mpd) is enough:
-`CAST_MPD_ADDRS=192.168.0.10:6600`.
+The same one with a name of your choice in the menu:
 
-## 4. Start it
+```bash
+CAST_OWNTONE_URLS=Home=http://192.168.0.10:3689
+```
+
+An [MPD](https://dschmidt.github.io/opencloud-cast/mpd), which is enough for a
+single speaker like a Raspberry Pi:
+
+```bash
+CAST_MPD_ADDRS=Kitchen=192.168.0.11:6600
+```
+
+An MPD that asks for a password:
+
+```bash
+CAST_MPD_ADDRS=Kitchen=secret@192.168.0.11:6600
+```
+
+Several devices, separated by commas. Each needs a name and is a device of its
+own in the menu:
+
+```bash
+CAST_OWNTONE_URLS=Home=http://192.168.0.10:3689,Office=http://192.168.0.20:3689
+CAST_MPD_ADDRS=Kitchen=192.168.0.11:6600,Garage=secret@192.168.0.12:6600
+```
+
+## 5. Start it
 
 ```bash
 docker compose up -d
