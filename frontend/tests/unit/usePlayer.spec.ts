@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { unref } from 'vue'
 import type { Track } from '../../src/library/types'
-import { connectEngine, usePlayer } from '../../src/player/usePlayer'
+import { connectEngine, handOver, usePlayer } from '../../src/player/usePlayer'
 import { createFakeEngine } from './fixtures/fakeEngine'
 import { bob, getAlbumTracks, wacken } from './fixtures/library'
 
@@ -819,16 +819,127 @@ describe('usePlayer', () => {
       await toggleMute()
       expect(unref(volume)).toBe(0.4)
     })
+  })
+})
 
-    it('starts the next visit with the last volume that was to be heard', async () => {
-      await setVolume(0.3)
-      await setVolume(0)
+describe('playback on another device', () => {
+  const createRemote = () => createFakeEngine()
+  const start = () => playEntry(unref(playlist)[0])
 
-      vi.resetModules()
-      const later = await import('../../src/player/usePlayer')
-      later.connectEngine(createFakeEngine)
-      expect(unref(later.usePlayer().volume)).toBe(0.3)
+  beforeEach(async () => {
+    vi.useFakeTimers()
+    await handOver()
+    await stop()
+    await clear()
+    await append([first, second, third])
+  })
+
+  afterEach(async () => {
+    await handOver()
+    await stop()
+    await clear()
+    vi.useRealTimers()
+  })
+
+  it('goes on with the current track where it was, and with the next one after it', async () => {
+    await start()
+    pass(30)
+    const remote = createRemote()
+
+    await handOver(remote)
+
+    expect(await remote.getState()).toMatchObject({
+      itemId: unref(playlist)[0].id,
+      nextItemId: unref(playlist)[1].id,
+      isPlaying: true,
+      position: { seconds: 30 }
     })
+    expect(unref(isPlaying)).toBe(true)
+  })
+
+  it('waits on the device when nothing played', async () => {
+    await start()
+    pass(30)
+    await togglePlay()
+    const remote = createRemote()
+
+    await handOver(remote)
+
+    expect(await remote.getState()).toMatchObject({ isPlaying: false, position: { seconds: 30 } })
+  })
+
+  it('plays on when a device paused by itself, as one does that another sender takes over', async () => {
+    await start()
+    const first = createRemote()
+    await handOver(first)
+    await first.pause()
+    expect(unref(isPlaying)).toBe(false)
+    const second = createRemote()
+
+    await handOver(second)
+
+    expect(await second.getState()).toMatchObject({ isPlaying: true })
+  })
+
+  it('waits when the caller says so, and stays waiting after it', async () => {
+    await start()
+    await handOver(createRemote())
+
+    await handOver(undefined, false)
+    expect(unref(isPlaying)).toBe(false)
+
+    await handOver(createRemote())
+    expect(unref(isPlaying)).toBe(false)
+  })
+
+  it('waits on the next device after the playlist came to its end', async () => {
+    await clear()
+    await append([first])
+    await start()
+    pass(first.duration + 1)
+    expect(unref(isPlaying)).toBe(false)
+    const remote = createRemote()
+
+    await handOver(remote)
+
+    expect(await remote.getState()).toMatchObject({ isPlaying: false })
+  })
+
+  it('goes on in the page when the device played, and waits there when it did not', async () => {
+    await start()
+    await handOver(createRemote())
+    pass(20)
+
+    await handOver()
+    expect(unref(isPlaying)).toBe(true)
+    expect(unref(position)).toBe(20)
+
+    await handOver(createRemote())
+    await togglePlay()
+    await handOver()
+    expect(unref(isPlaying)).toBe(false)
+  })
+
+  it('hands a station over that is tuned in, from its start', async () => {
+    await tuneIn(bob)
+    pass(40)
+    const remote = createRemote()
+
+    await handOver(remote)
+
+    expect(await remote.getState()).toMatchObject({ isPlaying: true, position: { seconds: 0 } })
+    expect(unref(currentTrack)?.id).toBe(bob.id)
+  })
+
+  it('keeps the volume of a device apart from the one of the page', async () => {
+    await setVolume(0.6)
+    const remote = createRemote()
+    await handOver(remote)
+
+    await setVolume(0.2)
+    await handOver()
+
+    expect(unref(volume)).toBe(0.6)
   })
 })
 

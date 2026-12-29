@@ -15,6 +15,7 @@ export const MAX_FAILURES_IN_A_ROW = 3
 /** while the time passes, a state comes this often, so a player that counts along stays on time, in ms */
 export const RESYNC_INTERVAL = 15_000
 
+const VOLUME_KEY = 'music.volume'
 const capabilities: EngineCapabilities = { seek: true, gapless: false, volume: 'slider' }
 const liveCapabilities: EngineCapabilities = { ...capabilities, seek: false }
 
@@ -98,7 +99,9 @@ export function createAudioEngine({
   let isPlaying = false
   /** whether the time of the active element passes: it waits for data after a start or a seek */
   let isFlowing = false
-  let volume = 1
+  /** the last volume that was to be heard: silence comes back to it, and so does the next visit */
+  let audibleVolume = Number(localStorage.getItem(VOLUME_KEY)) || 1
+  let volume = audibleVolume
   let failures = 0
   let active = createDeck()
   let standby = createDeck()
@@ -421,10 +424,17 @@ export function createAudioEngine({
     },
     setVolume(newVolume) {
       volume = newVolume
+      if (newVolume > 0) {
+        audibleVolume = newVolume
+        localStorage.setItem(VOLUME_KEY, String(newVolume))
+      }
       active.audio.volume = newVolume
       standby.audio.volume = newVolume
       emit()
       return done
+    },
+    toggleMute() {
+      return this.setVolume(volume > 0 ? 0 : audibleVolume)
     },
     subscribe(listener) {
       listeners.add(listener)
