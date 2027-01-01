@@ -6,7 +6,7 @@
 # Usage: dev/spec-diff.sh <commit>
 set -euo pipefail
 
-DYFF_VERSION=v1.12.0
+DYFF_VERSION=v1.14.0
 # GitHub takes comments of up to 65536 characters
 MAX_BYTES=28000
 
